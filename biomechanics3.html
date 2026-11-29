@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة ميكانيكا العظام التشريحية ثلاثية الأبعاد | Bone Biomechanics 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo for Arabic & Inter for English/Math -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js Core Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #64748B;
+      color: #F1F5F9;
+      overflow: hidden;
+    }
+    body[dir="rtl"] {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    body[dir="ltr"] {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+    .font-math {
+      font-family: 'Inter', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    /* Custom Dark Olive Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #2C3927;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38BDF8;
+      cursor: pointer;
+      border: 2px solid #182015;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Custom thin scrollbar for dark olive control panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: #384831;
+      border-radius: 999px;
+    }
+    canvas {
+      display: block;
+      outline: none;
+    }
+  </style>
+</head>
+<body dir="rtl" class="bg-[#64748B] relative w-screen h-screen overflow-hidden">
+
+  <!-- Full-Viewport 3D WebGL Container (Darker Slate-Gray #64748B) -->
+  <div id="canvas-container" class="absolute inset-0 w-full h-full bg-[#64748B] z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- Floating Top Navigation Tabs (No Top Header Bar) -->
+  <nav class="fixed top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-[#182015]/90 backdrop-blur-md border border-[#384831] shadow-xl rounded-2xl p-1.5 max-w-[95vw] overflow-x-auto">
+    <button onclick="switchTab(0)" id="tab-btn-0" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-sky-600 text-white shadow-sm">
+      <span data-i18n="tab0">١. تركيب العظم وقانون وولف</span>
+    </button>
+    <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-300 hover:bg-[#263221] hover:text-white">
+      <span data-i18n="tab1">٢. النمو الطولي والمحيطي</span>
+    </button>
+    <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-300 hover:bg-[#263221] hover:text-white">
+      <span data-i18n="tab2">٣. ميكانيكا الكسور</span>
+    </button>
+    <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-300 hover:bg-[#263221] hover:text-white">
+      <span data-i18n="tab3">٤. أحمال عظم الظنبوب</span>
+    </button>
+  </nav>
+
+  <!-- Floating Language & Camera Reset Controls (Top Corner) -->
+  <div class="fixed top-3 right-3 z-30 flex items-center gap-2" id="corner-controls">
+    <button onclick="resetCamera()" title="إعادة ضبط الكاميرا / Reset Camera" class="bg-[#182015]/90 backdrop-blur-md border border-[#384831] hover:bg-[#263221] text-slate-200 rounded-xl p-2 shadow-lg transition-all flex items-center justify-center">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    </button>
+    <button onclick="toggleLanguage()" class="bg-[#182015]/90 backdrop-blur-md border border-[#384831] hover:bg-[#263221] text-slate-100 font-bold text-xs px-3 py-2 rounded-xl shadow-lg transition-all">
+      <span id="lang-label">English</span>
+    </button>
+  </div>
+
+  <!-- Floating Translucent Dark Olive Control Panel -->
+  <aside id="control-panel" class="fixed bottom-3 sm:bottom-auto sm:top-16 right-3 z-20 w-[calc(100vw-24px)] sm:w-88 md:w-96 max-h-[48vh] sm:max-h-[calc(100vh-80px)] overflow-y-auto panel-scroll bg-[#182015]/90 backdrop-blur-md border border-[#384831] rounded-2xl shadow-2xl p-4 text-slate-100 transition-all">
+
+    <!-- Simulation Play/Pause & Reset to Normal Action Bar -->
+    <div class="grid grid-cols-2 gap-2 mb-3.5 pb-3 border-b border-[#384831]/80">
+      <button onclick="togglePlaySimulation()" id="btn-play-toggle" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all">
+        <svg id="icon-play-state" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+        </svg>
+        <span id="label-play-state" data-i18n="sim_pause">إيقاف المحاكاة</span>
+      </button>
+      <button onclick="resetToNormal()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#263221] hover:bg-[#31402B] text-slate-100 border border-[#384831] transition-all">
+        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span data-i18n="sim_reset">إعادة الضبط للوضع الطبيعي</span>
+      </button>
+    </div>
+
+    <!-- TAB 0 CONTROLS: Bone Structure & Wolff's Law -->
+    <div id="panel-0" class="tab-panel space-y-4">
+      <div class="border-b border-[#384831]/70 pb-2.5">
+        <h2 class="text-base font-extrabold text-white" data-i18n="t0_title">تركيب العظم وقانون وولف (Wolff's Law)</h2>
+        <p class="text-xs text-slate-300 mt-0.5" data-i18n="t0_sub">مقطع تشريحي لعظم الفخذ يوضح توزيع التربيق الإسفنجي وفق مسارات الإجهاد.</p>
+      </div>
+
+      <!-- View Mode Toggle -->
+      <div>
+        <label class="block text-xs font-bold text-slate-200 mb-1.5" data-i18n="t0_view_mode">مستوى العرض التشريحي:</label>
+        <div class="grid grid-cols-2 gap-1.5 bg-[#121810] border border-[#384831]/60 p-1 rounded-xl">
+          <button onclick="setTab0View('macro')" id="btn-t0-macro" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[#263221] text-sky-300 shadow-sm transition-all" data-i18n="t0_macro">مقطع عياني (Femur)</button>
+          <button onclick="setTab0View('micro')" id="btn-t0-micro" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all" data-i18n="t0_micro">بنية مجهرية (Osteons)</button>
+        </div>
+      </div>
+
+      <!-- Mechanical Loading Slider -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-3 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-200" data-i18n="t0_load_label">مستوى الحمل الميكانيكي:</span>
+          <span id="t0-state-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-950/90 text-sky-300 border border-sky-700/60">توازن طبيعي (Remodeling)</span>
+        </div>
+        <input type="range" id="t0-load-slider" min="0" max="100" value="50" oninput="updateTab0()">
+        <div class="flex justify-between text-[10px] font-semibold text-slate-400">
+          <span data-i18n="t0_low">عدم حركة / ضمور</span>
+          <span data-i18n="t0_mid">طبيعي</span>
+          <span data-i18n="t0_high">تمارين مقاومة / تضخم</span>
+        </div>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="grid grid-cols-3 gap-1.5">
+        <button onclick="setTab0Load(10)" class="py-1.5 px-2 rounded-xl border border-amber-700/60 bg-amber-950/50 hover:bg-amber-900/60 text-amber-200 text-[11px] font-bold transition-all" data-i18n="t0_preset_osteo">هشاشة / ضمور</button>
+        <button onclick="setTab0Load(50)" class="py-1.5 px-2 rounded-xl border border-[#384831] bg-[#263221] hover:bg-[#31402B] text-slate-100 text-[11px] font-bold transition-all" data-i18n="t0_preset_norm">حالة طبيعية</button>
+        <button onclick="setTab0Load(95)" class="py-1.5 px-2 rounded-xl border border-emerald-700/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 text-[11px] font-bold transition-all" data-i18n="t0_preset_hyper">تضخم عظمي</button>
+      </div>
+
+      <!-- Live Structural Metrics -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-300" data-i18n="t0_cortical_thick">سُمك العظم القشري (Cortical)</div>
+          <div id="t0-cortical-val" class="text-sm font-extrabold text-white font-math mt-0.5">5.0 mm</div>
+        </div>
+        <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5">
+          <div class="text-[11px] text-slate-300" data-i18n="t0_trab_density">كثافة الحزم التربيقية</div>
+          <div id="t0-trab-val" class="text-sm font-extrabold text-sky-400 font-math mt-0.5">65%</div>
+        </div>
+      </div>
+
+      <!-- Material Constituents Interactive Legend -->
+      <div class="border-t border-[#384831]/70 pt-2.5 space-y-1.5">
+        <div class="text-xs font-bold text-slate-200" data-i18n="t0_mat_title">المكونات المادية للعظم (Material Constituents):</div>
+        <div class="text-[11px] bg-[#1E281A]/80 p-2 rounded-lg border border-[#384831]/80 flex items-start gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 mt-1 shrink-0"></span>
+          <div><strong class="text-slate-100" data-i18n="t0_min_name">الأملاح المعدنية (Hydroxyapatite):</strong> <span class="text-slate-300" data-i18n="t0_min_desc">تمنح الصلابة ومقاومة الانضغاط (Stiffness & Compression).</span></div>
+        </div>
+        <div class="text-[11px] bg-[#1E281A]/80 p-2 rounded-lg border border-[#384831]/80 flex items-start gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 mt-1 shrink-0"></span>
+          <div><strong class="text-slate-100" data-i18n="t0_col_name">ألياف الكولاجين (Collagen):</strong> <span class="text-slate-300" data-i18n="t0_col_desc">تمنح المتانة ومقاومة الشد وانتشار الشقوق (Toughness & Tension).</span></div>
+        </div>
+        <div class="text-[11px] bg-[#1E281A]/80 p-2 rounded-lg border border-[#384831]/80 flex items-start gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 mt-1 shrink-0"></span>
+          <div><strong class="text-slate-100" data-i18n="t0_wat_name">الماء (Water ~25%):</strong> <span class="text-slate-300" data-i18n="t0_wat_desc">يؤثر على السلوك اللزج المرن (Viscoelasticity).</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1 CONTROLS: Longitudinal & Circumferential Growth -->
+    <div id="panel-1" class="tab-panel hidden space-y-3.5">
+      <div class="border-b border-[#384831]/70 pb-2">
+        <h2 class="text-base font-extrabold text-white" data-i18n="t1_title">النمو الطولي والمحيطي وعزم القصور</h2>
+        <p class="text-xs text-slate-300 mt-0.5" data-i18n="t1_sub">تأثير الصفيحة المشاشية ونصف القطر الخارجي (r⁴) على مقاومة الانحناء.</p>
+      </div>
+
+      <!-- Longitudinal Growth: Age / Epiphyseal Plate -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5 space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-200" data-i18n="t1_age_label">العمر / النمو الطولي (Growth Plate):</span>
+          <span id="t1-age-val" class="text-xs font-bold text-sky-400 font-math">14 yrs</span>
+        </div>
+        <input type="range" id="t1-age-slider" min="4" max="25" value="14" step="1" oninput="updateTab1()">
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="text-slate-400" data-i18n="t1_plate_status">حالة الصفيحة المشاشية:</span>
+          <span id="t1-plate-badge" class="font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-700/60">نشطة (غضروف يتعظم)</span>
+        </div>
+      </div>
+
+      <!-- Circumferential Growth: Outer & Inner Radii -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5 space-y-2">
+        <div>
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200" data-i18n="t1_r_outer">نصف القطر الخارجي (r_outer):</span>
+            <span id="t1-ro-val" class="text-sky-400 font-math">15.0 mm</span>
+          </div>
+          <input type="range" id="t1-ro-slider" min="10" max="24" value="15" step="0.5" oninput="updateTab1()">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200" data-i18n="t1_r_inner">نصف القطر الداخلي النخاعي (r_inner):</span>
+            <span id="t1-ri-val" class="text-slate-300 font-math">7.0 mm</span>
+          </div>
+          <input type="range" id="t1-ri-slider" min="3" max="16" value="7" step="0.5" oninput="updateTab1()">
+        </div>
+      </div>
+
+      <!-- Bending Moment M -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5 space-y-1">
+        <div class="flex justify-between text-xs font-bold">
+          <span class="text-slate-200" data-i18n="t1_moment">عزم الانحناء المسلط (Bending Moment M):</span>
+          <span id="t1-m-val" class="text-rose-400 font-math">0 N·m</span>
+        </div>
+        <input type="range" id="t1-m-slider" min="0" max="100" value="0" step="5" oninput="updateTab1()">
+      </div>
+
+      <!-- Live Formulas & Calculations -->
+      <div class="bg-[#1E281A] border border-sky-700/50 rounded-xl p-3 space-y-2">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-slate-200" data-i18n="t1_inertia_lbl">عزم القصور المساحي (I):</span>
+          <span id="t1-i-val" class="font-extrabold text-sky-300 font-math">37,875 mm⁴</span>
+        </div>
+        <div class="text-[11px] text-slate-200 font-math bg-[#121810] px-2 py-1 rounded border border-[#384831] text-center">
+          I = π(r_o⁴ - r_i⁴)/4 &nbsp;|&nbsp; σ = M·c / I
+        </div>
+        <div class="flex justify-between items-center text-xs pt-1 border-t border-[#384831]">
+          <span class="font-bold text-slate-200" data-i18n="t1_stress_lbl">إجهاد الانحناء الأقصى (σ):</span>
+          <span id="t1-sigma-val" class="font-extrabold text-rose-400 font-math">0.0 MPa</span>
+        </div>
+        <p class="text-[11px] text-slate-300 leading-relaxed" data-i18n="t1_note">
+          ملاحظة هندسية: زيادة طفيفة في نصف القطر الخارجي تضاعف مقاومة الانحناء بشكل هائل لتناسبها مع القوة الرابعة (r⁴).
+        </p>
+      </div>
+    </div>
+
+    <!-- TAB 2 CONTROLS: Biomechanics of Bone Fractures -->
+    <div id="panel-2" class="tab-panel hidden space-y-3.5">
+      <div class="border-b border-[#384831]/70 pb-2">
+        <h2 class="text-base font-extrabold text-white" data-i18n="t2_title">ميكانيكا كسور العظام (Fracture Mechanics)</h2>
+        <p class="text-xs text-slate-300 mt-0.5" data-i18n="t2_sub">اختر نمط التحميل الميكانيكي وزد القوة لمشاهدة التشوه وخط الكسر التشريحي.</p>
+      </div>
+
+      <!-- 5 Loading Modes -->
+      <div>
+        <label class="block text-xs font-bold text-slate-200 mb-1.5" data-i18n="t2_mode_lbl">نمط التحميل الميكانيكي (Loading Mode):</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="setFractureMode('tension')" id="fmode-tension" class="fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-sky-600 text-white border-sky-500 transition-all" data-i18n="fm_tension">١. شد (Tension)</button>
+          <button onclick="setFractureMode('compression')" id="fmode-compression" class="fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-[#1E281A] text-slate-200 border-[#384831] hover:bg-[#263221] transition-all" data-i18n="fm_comp">٢. انضغاط (Compression)</button>
+          <button onclick="setFractureMode('bending')" id="fmode-bending" class="fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-[#1E281A] text-slate-200 border-[#384831] hover:bg-[#263221] transition-all" data-i18n="fm_bend">٣. انحناء (Bending)</button>
+          <button onclick="setFractureMode('torsion')" id="fmode-torsion" class="fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-[#1E281A] text-slate-200 border-[#384831] hover:bg-[#263221] transition-all" data-i18n="fm_torsion">٤. التواء (Torsion)</button>
+          <button onclick="setFractureMode('combined')" id="fmode-combined" class="fmode-btn col-span-2 py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-[#1E281A] text-slate-200 border-[#384831] hover:bg-[#263221] transition-all" data-i18n="fm_comb">٥. حمل مركب (Combined Loading)</button>
+        </div>
+      </div>
+
+      <!-- Load Magnitude Slider -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-3 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-200" data-i18n="t2_force_lbl">مقدار الحمل المسلط:</span>
+          <span id="t2-load-pct" class="text-xs font-extrabold font-math text-sky-400">35%</span>
+        </div>
+        <input type="range" id="t2-load-slider" min="0" max="115" value="35" oninput="updateTab2()">
+        <div class="flex justify-between items-center">
+          <span id="t2-status-text" class="text-xs font-bold text-emerald-400">منطقة المرونة (Elastic Region)</span>
+          <button onclick="resetFracture()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#263221] border border-[#384831] text-slate-100 hover:bg-[#31402B] transition-all" data-i18n="t2_heal">إعادة جبر العظم</button>
+        </div>
+      </div>
+
+      <!-- Biomechanical Explanation Card -->
+      <div class="bg-amber-950/40 border border-amber-700/60 rounded-xl p-2.5 space-y-1">
+        <div id="t2-pattern-title" class="text-xs font-extrabold text-amber-200">نمط الكسر: كسر مستعرض (Transverse Fracture)</div>
+        <p id="t2-pattern-desc" class="text-[11px] text-amber-100/90 leading-relaxed">
+          قوى الشد تسحب العظم في اتجاهين متعاكسين مما يولد شقوقاً عمودية على اتجاه الشد.
+        </p>
+      </div>
+
+      <!-- Stress-Strain Mini Curve Canvas -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2">
+        <div class="text-[11px] font-bold text-slate-200 mb-1 flex justify-between">
+          <span data-i18n="t2_curve_title">منحنى الإجهاد - الانفعال (Stress-Strain Curve)</span>
+          <span class="font-math text-[10px] text-slate-400">σ vs ε</span>
+        </div>
+        <canvas id="stress-strain-canvas" class="w-full h-24 rounded-lg bg-[#121810] border border-[#384831]"></canvas>
+      </div>
+    </div>
+
+    <!-- TAB 3 CONTROLS: Tibia Compressive Load Calculator -->
+    <div id="panel-3" class="tab-panel hidden space-y-3.5">
+      <div class="border-b border-[#384831]/70 pb-2">
+        <h2 class="text-base font-extrabold text-white" data-i18n="t3_title">حساب القوة الانضغاطية على الظنبوب (Tibia)</h2>
+        <p class="text-xs text-slate-300 mt-0.5" data-i18n="t3_sub">تطبيق المسألة الحسابية من المحاضرة مع نموذج تشريحي للطرف السفلي.</p>
+      </div>
+
+      <!-- Quick Lecture Presets -->
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="applyTibiaPreset('standing')" class="py-2 px-2.5 rounded-xl border border-sky-700/60 bg-sky-950/50 hover:bg-sky-900/60 text-sky-200 text-xs font-bold transition-all text-center" data-i18n="t3_preset_stand">
+          وقوف طبيعي (600 N)
+        </button>
+        <button onclick="applyTibiaPreset('groceries')" class="py-2 px-2.5 rounded-xl border border-indigo-700/60 bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-200 text-xs font-bold transition-all text-center" data-i18n="t3_preset_groc">
+          حمل كيس بقالة (+20 N)
+        </button>
+      </div>
+
+      <!-- Body Weight W Slider -->
+      <div class="bg-[#1E281A]/90 border border-[#384831] rounded-xl p-2.5 space-y-2">
+        <div>
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200" data-i18n="t3_bw_lbl">وزن الجسم الكلي (W):</span>
+            <span id="t3-bw-val" class="text-sky-400 font-math">600 N</span>
+          </div>
+          <input type="range" id="t3-bw-slider" min="300" max="1200" value="600" step="10" oninput="updateTab3()">
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200" data-i18n="t3_ext_lbl">الحمل الخارجي الإضافي (F_ext):</span>
+            <span id="t3-ext-val" class="text-indigo-300 font-math">0 N</span>
+          </div>
+          <input type="range" id="t3-ext-slider" min="0" max="300" value="0" step="5" oninput="updateTab3()">
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200" data-i18n="t3_dist_lbl">توزيع الوزن (يمين / يسار):</span>
+            <span id="t3-dist-val" class="text-slate-200 font-math">50% / 50%</span>
+          </div>
+          <input type="range" id="t3-dist-slider" min="0" max="100" value="50" step="5" oninput="updateTab3()">
+          <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+            <span data-i18n="t3_left_leg">القدم اليسرى 100%</span>
+            <span data-i18n="t3_equal">توزيع متساوٍ</span>
+            <span data-i18n="t3_right_leg">القدم اليمنى 100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Mathematical Solution -->
+      <div class="bg-[#121810] border border-[#384831] text-white rounded-xl p-3 space-y-2 shadow-sm">
+        <div class="flex justify-between items-center text-xs border-b border-[#384831] pb-1.5">
+          <span class="text-slate-300" data-i18n="t3_step1">١. القوة فوق الركبتين (88% W + F_ext):</span>
+          <span id="t3-fprox-val" class="font-extrabold text-amber-400 font-math">528.0 N</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <div class="bg-[#1E281A] rounded-lg p-2 border border-[#384831]">
+            <div class="text-[10px] text-slate-300" data-i18n="t3_right_tibia">الظنبوب الأيمن (Right Tibia)</div>
+            <div id="t3-fright-val" class="text-base font-extrabold text-sky-400 font-math mt-0.5">264.0 N</div>
+          </div>
+          <div class="bg-[#1E281A] rounded-lg p-2 border border-[#384831]">
+            <div class="text-[10px] text-slate-300" data-i18n="t3_left_tibia">الظنبوب الأيسر (Left Tibia)</div>
+            <div id="t3-fleft-val" class="text-base font-extrabold text-emerald-400 font-math mt-0.5">264.0 N</div>
+          </div>
+        </div>
+        <div class="text-[10px] text-slate-400 font-math text-center pt-1">
+          F_proximal = (W × 0.88) + F_ext
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Subtle Floating 3D Interaction Hint (Bottom Left) -->
+  <div id="interaction-hint" class="fixed bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 bg-[#182015]/88 backdrop-blur-md border border-[#384831] rounded-xl px-3 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg">
+    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+    <span data-i18n="hint_orbit">اسحب للتدوير ثلاثي الأبعاد • مرر العجلة للتكبير</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. SELF-CONTAINED ORBIT CAMERA CONTROLLER
+    // ==========================================
+    class SimpleOrbitController {
+      constructor(camera, domElement) {
+        this.camera = camera;
+        this.domElement = domElement;
+        this.target = new THREE.Vector3(0, 0, 0);
+        this.spherical = new THREE.Spherical();
+        this.sphericalDelta = new THREE.Spherical();
+        this.scale = 1;
+        this.dampingFactor = 0.08;
+        this.minDistance = 3.5;
+        this.maxDistance = 18;
+        this.isDragging = false;
+        this.prevMouse = { x: 0, y: 0 };
+        this.lastTouchDist = 0;
+
+        this.syncFromCamera();
+        this.bindEvents();
+      }
+
+      syncFromCamera() {
+        const offset = new THREE.Vector3().subVectors(this.camera.position, this.target);
+        this.spherical.setFromVector3(offset);
+      }
+
+      bindEvents() {
+        const el = this.domElement;
+
+        el.addEventListener('mousedown', (e) => {
+          this.isDragging = true;
+          this.prevMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!this.isDragging) return;
+          const dx = e.clientX - this.prevMouse.x;
+          const dy = e.clientY - this.prevMouse.y;
+          this.prevMouse = { x: e.clientX, y: e.clientY };
+
+          this.sphericalDelta.theta -= (2 * Math.PI * dx / el.clientHeight) * 0.85;
+          this.sphericalDelta.phi -= (2 * Math.PI * dy / el.clientHeight) * 0.85;
+        });
+
+        window.addEventListener('mouseup', () => {
+          this.isDragging = false;
+        });
+
+        el.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          if (e.deltaY > 0) this.scale *= 1.08;
+          else this.scale /= 1.08;
+        }, { passive: false });
+
+        el.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            this.isDragging = true;
+            this.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          } else if (e.touches.length === 2) {
+            this.isDragging = false;
+            this.lastTouchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && this.isDragging) {
+            const dx = e.touches[0].clientX - this.prevMouse.x;
+            const dy = e.touches[0].clientY - this.prevMouse.y;
+            this.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+
+            this.sphericalDelta.theta -= (2 * Math.PI * dx / el.clientHeight) * 0.95;
+            this.sphericalDelta.phi -= (2 * Math.PI * dy / el.clientHeight) * 0.95;
+          } else if (e.touches.length === 2) {
+            const dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (this.lastTouchDist > 0) {
+              this.scale *= this.lastTouchDist / dist;
+            }
+            this.lastTouchDist = dist;
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchend', () => {
+          this.isDragging = false;
+          this.lastTouchDist = 0;
+        });
+      }
+
+      update() {
+        this.spherical.theta += this.sphericalDelta.theta * this.dampingFactor;
+        this.spherical.phi += this.sphericalDelta.phi * this.dampingFactor;
+
+        this.spherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, this.spherical.phi));
+        this.spherical.radius = Math.max(
+          this.minDistance,
+          Math.min(this.maxDistance, this.spherical.radius * this.scale)
+        );
+
+        this.sphericalDelta.theta *= (1 - this.dampingFactor);
+        this.sphericalDelta.phi *= (1 - this.dampingFactor);
+        this.scale = 1;
+
+        const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+        this.camera.position.copy(this.target).add(offset);
+        this.camera.lookAt(this.target);
+      }
+    }
+
+    // ==========================================
+    // 1. BILINGUAL DICTIONARY (ARABIC / ENGLISH)
+    // ==========================================
+    let currentLang = 'ar';
+    let isSimulationRunning = true;
+    let simTime = 0;
+
+    const i18n = {
+      ar: {
+        sim_pause: 'إيقاف المحاكاة',
+        sim_play: 'تشغيل المحاكاة',
+        sim_reset: 'إعادة الضبط للوضع الطبيعي',
+        tab0: '١. تركيب العظم وقانون وولف',
+        tab1: '٢. النمو الطولي والمحيطي',
+        tab2: '٣. ميكانيكا الكسور',
+        tab3: '٤. أحمال عظم الظنبوب',
+        hint_orbit: 'اسحب للتدوير ثلاثي الأبعاد • مرر العجلة للتكبير',
+        t0_title: 'تركيب العظم وقانون وولف (Wolff\'s Law)',
+        t0_sub: 'مقطع تشريحي لعظم الفخذ يوضح توزيع التربيق الإسفنجي وفق مسارات الإجهاد.',
+        t0_view_mode: 'مستوى العرض التشريحي:',
+        t0_macro: 'مقطع عياني (Femur)',
+        t0_micro: 'بنية مجهرية (Osteons)',
+        t0_load_label: 'مستوى الحمل الميكانيكي:',
+        t0_low: 'عدم حركة / ضمور',
+        t0_mid: 'طبيعي',
+        t0_high: 'تمارين مقاومة / تضخم',
+        t0_preset_osteo: 'هشاشة / ضمور',
+        t0_preset_norm: 'حالة طبيعية',
+        t0_preset_hyper: 'تضخم عظمي',
+        t0_cortical_thick: 'سُمك العظم القشري (Cortical)',
+        t0_trab_density: 'كثافة الحزم التربيقية',
+        t0_mat_title: 'المكونات المادية للعظم (Material Constituents):',
+        t0_min_name: 'الأملاح المعدنية (Hydroxyapatite):',
+        t0_min_desc: 'تمنح الصلابة ومقاومة الانضغاط (Stiffness & Compression).',
+        t0_col_name: 'ألياف الكولاجين (Collagen):',
+        t0_col_desc: 'تمنح المتانة ومقاومة الشد وانتشار الشقوق (Toughness & Tension).',
+        t0_wat_name: 'الماء (Water ~25%):',
+        t0_wat_desc: 'يؤثر على السلوك اللزج المرن (Viscoelasticity).',
+        t1_title: 'النمو الطولي والمحيطي وعزم القصور',
+        t1_sub: 'تأثير الصفيحة المشاشية ونصف القطر الخارجي (r⁴) على مقاومة الانحناء.',
+        t1_age_label: 'العمر / النمو الطولي (Growth Plate):',
+        t1_plate_status: 'حالة الصفيحة المشاشية:',
+        t1_r_outer: 'نصف القطر الخارجي (r_outer):',
+        t1_r_inner: 'نصف القطر الداخلي النخاعي (r_inner):',
+        t1_moment: 'عزم الانحناء المسلط (Bending Moment M):',
+        t1_inertia_lbl: 'عزم القصور المساحي (I):',
+        t1_stress_lbl: 'إجهاد الانحناء الأقصى (σ):',
+        t1_note: 'ملاحظة هندسية: زيادة طفيفة في نصف القطر الخارجي تضاعف مقاومة الانحناء بشكل هائل لتناسبها مع القوة الرابعة (r⁴).',
+        t2_title: 'ميكانيكا كسور العظام (Fracture Mechanics)',
+        t2_sub: 'اختر نمط التحميل الميكانيكي وزد القوة لمشاهدة التشوه وخط الكسر التشريحي.',
+        t2_mode_lbl: 'نمط التحميل الميكانيكي (Loading Mode):',
+        fm_tension: '١. شد (Tension)',
+        fm_comp: '٢. انضغاط (Compression)',
+        fm_bend: '٣. انحناء (Bending)',
+        fm_torsion: '٤. التواء (Torsion)',
+        fm_comb: '٥. حمل مركب (Combined Loading)',
+        t2_force_lbl: 'مقدار الحمل المسلط:',
+        t2_heal: 'إعادة جبر العظم',
+        t2_curve_title: 'منحنى الإجهاد - الانفعال (Stress-Strain Curve)',
+        t3_title: 'حساب القوة الانضغاطية على الظنبوب (Tibia)',
+        t3_sub: 'تطبيق المسألة الحسابية من المحاضرة مع نموذج تشريحي للطرف السفلي.',
+        t3_preset_stand: 'وقوف طبيعي (600 N)',
+        t3_preset_groc: 'حمل كيس بقالة (+20 N)',
+        t3_bw_lbl: 'وزن الجسم الكلي (W):',
+        t3_ext_lbl: 'الحمل الخارجي الإضافي (F_ext):',
+        t3_dist_lbl: 'توزيع الوزن (يمين / يسار):',
+        t3_left_leg: 'القدم اليسرى 100%',
+        t3_equal: 'توزيع متساوٍ',
+        t3_right_leg: 'القدم اليمنى 100%',
+        t3_step1: '١. القوة فوق الركبتين (88% W + F_ext):',
+        t3_right_tibia: 'الظنبوب الأيمن (Right Tibia)',
+        t3_left_tibia: 'الظنبوب الأيسر (Left Tibia)'
+      },
+      en: {
+        sim_pause: 'Pause Simulation',
+        sim_play: 'Play Simulation',
+        sim_reset: 'Reset to Normal',
+        tab0: '1. Bone Structure & Wolff\'s Law',
+        tab1: '2. Longitudinal & Circumferential Growth',
+        tab2: '3. Bone Fracture Mechanics',
+        tab3: '4. Tibia Compressive Load',
+        hint_orbit: 'Drag to orbit 3D model • Scroll to zoom',
+        t0_title: 'Bone Structure & Wolff\'s Law',
+        t0_sub: 'Proximal femur anatomical cutaway showing stress-aligned trabeculae.',
+        t0_view_mode: 'Anatomical Scale View:',
+        t0_macro: 'Macroscopic (Femur)',
+        t0_micro: 'Microscopic (Osteons)',
+        t0_load_label: 'Mechanical Loading Level:',
+        t0_low: 'Immobilization / Atrophy',
+        t0_mid: 'Normal',
+        t0_high: 'Resistance / Hypertrophy',
+        t0_preset_osteo: 'Osteoporosis',
+        t0_preset_norm: 'Normal State',
+        t0_preset_hyper: 'Hypertrophy',
+        t0_cortical_thick: 'Cortical Shell Thickness',
+        t0_trab_density: 'Trabecular Density',
+        t0_mat_title: 'Material Constituents of Bone:',
+        t0_min_name: 'Mineral Salts (Hydroxyapatite):',
+        t0_min_desc: 'Provides stiffness and compressive strength.',
+        t0_col_name: 'Collagen Fibers:',
+        t0_col_desc: 'Provides toughness and resistance to crack propagation.',
+        t0_wat_name: 'Water (~25%):',
+        t0_wat_desc: 'Influences viscoelastic behavior under loading.',
+        t1_title: 'Longitudinal & Circumferential Growth',
+        t1_sub: 'Epiphyseal plate closure & r⁴ effect on bending resistance.',
+        t1_age_label: 'Age / Longitudinal Growth:',
+        t1_plate_status: 'Epiphyseal Growth Plate:',
+        t1_r_outer: 'Outer Radius (r_outer):',
+        t1_r_inner: 'Medullary Inner Radius (r_inner):',
+        t1_moment: 'Applied Bending Moment (M):',
+        t1_inertia_lbl: 'Area Moment of Inertia (I):',
+        t1_stress_lbl: 'Max Bending Stress (σ):',
+        t1_note: 'Key Principle: Because I depends on r⁴, a small increase in outer radius dramatically reduces bending stress.',
+        t2_title: 'Biomechanics of Bone Fractures',
+        t2_sub: 'Select loading mode and increase load beyond yield threshold.',
+        t2_mode_lbl: 'Mechanical Loading Mode:',
+        fm_tension: '1. Tension',
+        fm_comp: '2. Compression',
+        fm_bend: '3. Bending',
+        fm_torsion: '4. Torsion',
+        fm_comb: '5. Combined Loading',
+        t2_force_lbl: 'Applied Load Magnitude:',
+        t2_heal: 'Reset / Heal Bone',
+        t2_curve_title: 'Stress-Strain Curve',
+        t3_title: 'Tibia Compressive Force Calculator',
+        t3_sub: 'Anatomical 3D lower-limb model solving the lecture problem.',
+        t3_preset_stand: 'Standing (600 N)',
+        t3_preset_groc: '20 N Grocery Sack',
+        t3_bw_lbl: 'Total Body Weight (W):',
+        t3_ext_lbl: 'External Load (F_ext):',
+        t3_dist_lbl: 'Weight Distribution (R / L):',
+        t3_left_leg: '100% Left Leg',
+        t3_equal: 'Equal 50/50',
+        t3_right_leg: '100% Right Leg',
+        t3_step1: '1. Force Proximal to Knees (88% W + F_ext):',
+        t3_right_tibia: 'Right Tibia Force',
+        t3_left_tibia: 'Left Tibia Force'
+      }
+    };
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById('btn-play-toggle');
+      const icon = document.getElementById('icon-play-state');
+      const label = document.getElementById('label-play-state');
+
+      if (isSimulationRunning) {
+        btn.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all';
+        icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+        label.setAttribute('data-i18n', 'sim_pause');
+        label.textContent = i18n[currentLang].sim_pause;
+      } else {
+        btn.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all';
+        icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        label.setAttribute('data-i18n', 'sim_play');
+        label.textContent = i18n[currentLang].sim_play;
+      }
+    }
+
+    function togglePlaySimulation() {
+      isSimulationRunning = !isSimulationRunning;
+      updatePlayButtonUI();
+    }
+
+    function resetToNormal() {
+      if (activeTab === 0) {
+        setTab0View('macro');
+        setTab0Load(50);
+      } else if (activeTab === 1) {
+        document.getElementById('t1-age-slider').value = 14;
+        document.getElementById('t1-ro-slider').value = 15;
+        document.getElementById('t1-ri-slider').value = 7;
+        document.getElementById('t1-m-slider').value = 0;
+        updateTab1();
+      } else if (activeTab === 2) {
+        setFractureMode('tension');
+        document.getElementById('t2-load-slider').value = 35;
+        updateTab2();
+      } else if (activeTab === 3) {
+        applyTibiaPreset('standing');
+      }
+
+      if (tabGroups[activeTab]) {
+        tabGroups[activeTab].rotation.set(0, 0, 0);
+        tabGroups[activeTab].position.set(0, 0, 0);
+      }
+      resetCamera();
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.lang = currentLang;
+      document.getElementById('lang-label').textContent = currentLang === 'ar' ? 'English' : 'العربية';
+
+      const panel = document.getElementById('control-panel');
+      const corner = document.getElementById('corner-controls');
+      const hint = document.getElementById('interaction-hint');
+      if (currentLang === 'ar') {
+        panel.classList.remove('left-3');
+        panel.classList.add('right-3');
+        corner.classList.remove('left-3');
+        corner.classList.add('right-3');
+        hint.classList.remove('right-3');
+        hint.classList.add('left-3');
+      } else {
+        panel.classList.remove('right-3');
+        panel.classList.add('left-3');
+        corner.classList.remove('right-3');
+        corner.classList.add('left-3');
+        hint.classList.remove('left-3');
+        hint.classList.add('right-3');
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) {
+          el.textContent = i18n[currentLang][key];
+        }
+      });
+
+      updatePlayButtonUI();
+      updateTab0();
+      updateTab1();
+      updateTab2();
+      updateTab3();
+    }
+
+    // ==========================================
+    // 2. THREE.JS SCENE SETUP (LIGHT GRAY #E2E8F0)
+    // ==========================================
+    let scene, camera, renderer, controls;
+    let activeTab = 0;
+    const tabGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+
+    // Anatomically Realistic Bone & Tissue Materials
+    const matPeriosteum = new THREE.MeshStandardMaterial({
+      color: 0xEAD9BE,
+      roughness: 0.42,
+      metalness: 0.04,
+      side: THREE.DoubleSide
+    });
+    const matCorticalCut = new THREE.MeshStandardMaterial({
+      color: 0xD9C19E,
+      roughness: 0.52,
+      metalness: 0.03,
+      side: THREE.DoubleSide
+    });
+    const matTrabecular = new THREE.MeshStandardMaterial({
+      color: 0xC97A63,
+      roughness: 0.62,
+      metalness: 0.05
+    });
+    const matMarrow = new THREE.MeshStandardMaterial({
+      color: 0xA82828,
+      roughness: 0.65,
+      metalness: 0.05
+    });
+    const matVesselArtery = new THREE.MeshStandardMaterial({
+      color: 0xDC2626,
+      roughness: 0.35
+    });
+    const matVesselVein = new THREE.MeshStandardMaterial({
+      color: 0x2563EB,
+      roughness: 0.35
+    });
+    const matCartilage = new THREE.MeshStandardMaterial({
+      color: 0x0EA5E9,
+      roughness: 0.25,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.88
+    });
+    const matLigament = new THREE.MeshStandardMaterial({
+      color: 0xCBD5E1,
+      roughness: 0.45
+    });
+
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x64748B); // Darker Slate-Gray Background (#64748B)
+      scene.fog = new THREE.FogExp2(0x64748B, 0.02);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 1.4, 9.6);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Studio Three-Point Lighting + Hemisphere + Rim Light
+      const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x94A3B8, 0.78);
+      hemiLight.position.set(0, 20, 0);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.05);
+      keyLight.position.set(6, 10, 8);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xE0F2FE, 0.55);
+      fillLight.position.set(-8, 2, 5);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xFFFFFF, 0.85);
+      rimLight.position.set(-4, 6, -9);
+      scene.add(rimLight);
+
+      // Darker Slate-Gray Ground Grid (#475569 / #94A3B8)
+      const gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x94A3B8);
+      gridHelper.position.y = -3.35;
+      scene.add(gridHelper);
+
+      // Self-Contained Orbit Controls
+      controls = new SimpleOrbitController(camera, renderer.domElement);
+      updateCameraOffset();
+
+      tabGroups.forEach((grp, idx) => {
+        grp.visible = idx === 0;
+        scene.add(grp);
+      });
+
+      buildTab0Scene();
+      buildTab1Scene();
+      buildTab2Scene();
+      buildTab3Scene();
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function updateCameraOffset() {
+      if (!controls) return;
+      if (window.innerWidth >= 640) {
+        controls.target.set(currentLang === 'ar' ? 1.15 : -1.15, 0, 0);
+      } else {
+        controls.target.set(0, -0.7, 0);
+      }
+      controls.update();
+    }
+
+    function resetCamera() {
+      camera.position.set(0, 1.4, 9.6);
+      updateCameraOffset();
+      if (controls) controls.syncFromCamera();
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCameraOffset();
+    }
+
+    // ==========================================
+    // 3. TAB 0: ANATOMICAL PROXIMAL FEMUR CUTAWAY & OSTEONS
+    // ==========================================
+    let t0MacroGroup, t0MicroGroup;
+    let t0CorticalOuterMesh, t0MarrowCoreMesh;
+    let t0TrabeculaeMeshes = [];
+    let t0OsteonMeshes = [];
+    let t0ViewMode = 'macro';
+
+    function createProximalFemurShape(expandOffset = 0) {
+      // Anatomically accurate 2D silhouette of Proximal Femur (Head, Neck, Greater Trochanter, Lesser Trochanter, Diaphysis)
+      const s = new THREE.Shape();
+      const e = expandOffset;
+      // Start at bottom-left of diaphysis
+      s.moveTo(-0.62 - e, -2.5);
+      // Lateral shaft upward to Greater Trochanter
+      s.lineTo(-0.68 - e, 0.35);
+      s.quadraticCurveTo(-0.98 - e, 0.85, -1.05 - e, 1.45 + e * 0.5);
+      s.quadraticCurveTo(-0.95 - e, 1.85 + e, -0.58, 1.82 + e);
+      // Superior femoral neck saddle
+      s.quadraticCurveTo(-0.22, 1.45, 0.28, 1.55);
+      // Spherical Femoral Head
+      s.absarc(0.88, 1.78, 0.72 + e * 0.6, Math.PI * 1.15, -Math.PI * 0.35, true);
+      // Inferior femoral neck arch (Calcar femorale)
+      s.quadraticCurveTo(0.32, 0.92, -0.05, 0.42);
+      // Lesser Trochanter prominence
+      s.quadraticCurveTo(0.28 + e, 0.18, 0.22 + e, -0.15);
+      s.quadraticCurveTo(0.05, -0.35, -0.04 + e, -0.65);
+      // Medial shaft downward
+      s.lineTo(-0.02 + e, -2.5);
+      s.closePath();
+      return s;
+    }
+
+    function createFemurCutawayGeometry(corticalThickness) {
+      const outerShape = createProximalFemurShape(0.04);
+      // Inner medullary & cancellous cavity hole
+      const t = corticalThickness;
+      const hole = new THREE.Path();
+      hole.moveTo(-0.56 + t, -2.42);
+      hole.lineTo(-0.60 + t, 0.38);
+      hole.quadraticCurveTo(-0.88 + t, 0.85, -0.92 + t, 1.38);
+      hole.quadraticCurveTo(-0.82 + t, 1.68 - t * 0.4, -0.55, 1.65 - t * 0.4);
+      hole.quadraticCurveTo(-0.20, 1.32, 0.28, 1.42);
+      hole.absarc(0.88, 1.78, 0.60, Math.PI * 1.15, -Math.PI * 0.35, true);
+      hole.quadraticCurveTo(0.28, 1.02, -0.12 - t * 0.4, 0.45);
+      hole.quadraticCurveTo(0.10 - t * 0.4, 0.12, -0.12 - t * 0.6, -0.45);
+      hole.lineTo(-0.10 - t, -2.42);
+      hole.closePath();
+
+      outerShape.holes.push(hole);
+
+      const geom = new THREE.ExtrudeGeometry(outerShape, {
+        depth: 0.75,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.04,
+        bevelThickness: 0.04,
+        curveSegments: 28
+      });
+      geom.translate(0, 0, -0.375);
+      return geom;
+    }
+
+    function buildTab0Scene() {
+      const root = tabGroups[0];
+      t0MacroGroup = new THREE.Group();
+      t0MicroGroup = new THREE.Group();
+      t0MicroGroup.visible = false;
+      root.add(t0MacroGroup);
+      root.add(t0MicroGroup);
+
+      // 1. Proximal Femur Cortical Shell Cutaway
+      const femurGeom = createFemurCutawayGeometry(0.16);
+      t0CorticalOuterMesh = new THREE.Mesh(femurGeom, matPeriosteum);
+      t0MacroGroup.add(t0CorticalOuterMesh);
+
+      // 2. Articular Hyaline Cartilage Cap on Femoral Head
+      const capGeom = new THREE.SphereGeometry(0.75, 28, 20, 0, Math.PI * 1.35, 0.15, Math.PI * 0.68);
+      const capMesh = new THREE.Mesh(capGeom, matCartilage);
+      capMesh.position.set(0.88, 1.78, 0);
+      capMesh.rotation.set(0.2, -0.4, -0.6);
+      t0MacroGroup.add(capMesh);
+
+      // 3. Medullary Cavity Marrow & Nutrient Blood Vessels in Diaphysis
+      const marrowGroup = new THREE.Group();
+      const marrowShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 2.3, 18), matMarrow);
+      marrowShaft.position.set(-0.32, -1.25, 0);
+      const artery = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.022, 2.35, 10), matVesselArtery);
+      artery.position.set(-0.27, -1.25, 0.12);
+      const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 2.35, 10), matVesselVein);
+      vein.position.set(-0.37, -1.25, 0.12);
+      marrowGroup.add(marrowShaft, artery, vein);
+      t0MarrowCoreMesh = marrowGroup;
+      t0MacroGroup.add(marrowGroup);
+
+      // 4. Anatomically Oriented Trabecular Lattice (Principal Compressive & Tensile Stress Trajectories)
+      const strutGeom = new THREE.CylinderGeometry(0.024, 0.024, 1.0, 8);
+      // Principal Compressive Arch (from medial femoral neck calcar up to superior femoral head)
+      for (let i = 0; i < 55; i++) {
+        const t = i / 55;
+        const strut = new THREE.Mesh(strutGeom, matTrabecular);
+        const x = -0.15 + t * 1.15 + (Math.random() - 0.5) * 0.28;
+        const y = 0.25 + t * 1.75 + (Math.random() - 0.5) * 0.28;
+        const z = (Math.random() - 0.5) * 0.45;
+        strut.position.set(x, y, z);
+        strut.scale.y = 0.35 + Math.random() * 0.35;
+        strut.rotation.set((Math.random() - 0.5) * 0.4, 0, -0.55 + (Math.random() - 0.5) * 0.3);
+        strut.userData = { threshold: Math.random() * 88 };
+        t0MacroGroup.add(strut);
+        t0TrabeculaeMeshes.push(strut);
+      }
+
+      // Principal Tensile Arch (arcing from lateral cortex below greater trochanter across neck into inferior head)
+      for (let i = 0; i < 55; i++) {
+        const t = i / 55;
+        const strut = new THREE.Mesh(strutGeom, matTrabecular);
+        const angle = Math.PI * 0.85 - t * Math.PI * 0.72;
+        const r = 0.75 + (Math.random() - 0.5) * 0.35;
+        const x = 0.12 + Math.cos(angle) * r;
+        const y = 0.75 + Math.sin(angle) * r * 1.15;
+        const z = (Math.random() - 0.5) * 0.45;
+        strut.position.set(x, y, z);
+        strut.scale.y = 0.32 + Math.random() * 0.32;
+        strut.rotation.set((Math.random() - 0.5) * 0.4, 0, angle - Math.PI / 2);
+        strut.userData = { threshold: Math.random() * 92 };
+        t0MacroGroup.add(strut);
+        t0TrabeculaeMeshes.push(strut);
+      }
+
+      // 5. Microscopic View: Detailed Haversian Systems (Osteons), Lamellae, Volkmann's Canals & Osteocytes
+      const osteonCoords = [
+        [0, 0], [1.02, 0], [-1.02, 0],
+        [0.51, 0.88], [-0.51, 0.88],
+        [0.51, -0.88], [-0.51, -0.88]
+      ];
+      osteonCoords.forEach(([ox, oz], idx) => {
+        const oGroup = new THREE.Group();
+        oGroup.position.set(ox, 0, oz);
+        const h = 3.5 + (idx % 3) * 0.35;
+
+        // Outer Cement Line & Concentric Lamellae Rings
+        const outerRing = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.47, 0.47, h, 28, 1, true),
+          matPeriosteum
+        );
+        const midRing1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.35, h + 0.16, 24, 1, true),
+          matCorticalCut
+        );
+        const midRing2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.23, 0.23, h + 0.32, 24, 1, true),
+          matPeriosteum
+        );
+
+        // Central Haversian Canal + Artery & Vein
+        const canal = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.10, 0.10, h + 0.45, 16),
+          matMarrow
+        );
+        const art = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.025, h + 0.55, 10),
+          matVesselArtery
+        );
+        art.position.set(0.03, 0, 0);
+        const vn = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.028, 0.028, h + 0.55, 10),
+          matVesselVein
+        );
+        vn.position.set(-0.03, 0, 0);
+
+        // Osteocytes inside Lacunae embedded between concentric lamellae
+        const lacunaGeom = new THREE.SphereGeometry(0.032, 8, 8);
+        lacunaGeom.scale(1.3, 0.7, 0.8);
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2;
+          const rad = k % 2 === 0 ? 0.29 : 0.41;
+          const yL = ((k % 5) - 2) * 0.65;
+          const lacuna = new THREE.Mesh(lacunaGeom, matTrabecular);
+          lacuna.position.set(Math.cos(ang) * rad, yL, Math.sin(ang) * rad);
+          lacuna.rotation.y = -ang;
+          oGroup.add(lacuna);
+        }
+
+        oGroup.add(outerRing, midRing1, midRing2, canal, art, vn);
+        t0MicroGroup.add(oGroup);
+        t0OsteonMeshes.push({ group: oGroup, outerRing, midRing1, canal });
+      });
+
+      // Transverse Volkmann's Canals connecting adjacent Osteons
+      const volkGeom = new THREE.CylinderGeometry(0.045, 0.045, 1.05, 12);
+      volkGeom.rotateZ(Math.PI / 2);
+      const v1 = new THREE.Mesh(volkGeom, matVesselArtery);
+      v1.position.set(0.51, 0.45, 0);
+      const v2 = new THREE.Mesh(volkGeom, matVesselVein);
+      v2.position.set(-0.51, -0.55, 0);
+      t0MicroGroup.add(v1, v2);
+
+      updateTab0();
+    }
+
+    function setTab0View(mode) {
+      t0ViewMode = mode;
+      t0MacroGroup.visible = mode === 'macro';
+      t0MicroGroup.visible = mode === 'micro';
+
+      const btnMacro = document.getElementById('btn-t0-macro');
+      const btnMicro = document.getElementById('btn-t0-micro');
+      if (mode === 'macro') {
+        btnMacro.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-[#263221] text-sky-300 shadow-sm transition-all';
+        btnMicro.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+      } else {
+        btnMicro.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-[#263221] text-sky-300 shadow-sm transition-all';
+        btnMacro.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+      }
+    }
+
+    function setTab0Load(val) {
+      document.getElementById('t0-load-slider').value = val;
+      updateTab0();
+    }
+
+    function updateTab0() {
+      const load = parseFloat(document.getElementById('t0-load-slider').value);
+      const norm = load / 100;
+
+      const thickMM = (2.2 + norm * 6.0).toFixed(1);
+      const trabPct = Math.round(25 + norm * 70);
+
+      document.getElementById('t0-cortical-val').textContent = `${thickMM} mm`;
+      document.getElementById('t0-trab-val').textContent = `${trabPct}%`;
+
+      const badge = document.getElementById('t0-state-badge');
+      if (load < 30) {
+        badge.textContent = currentLang === 'ar' ? 'ضمور / هشاشة (Osteoporosis)' : 'Atrophy / Osteoporosis';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-700/60';
+      } else if (load > 72) {
+        badge.textContent = currentLang === 'ar' ? 'تضخم عظمي (Hypertrophy)' : 'Bone Hypertrophy';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-700/60';
+      } else {
+        badge.textContent = currentLang === 'ar' ? 'توازن طبيعي (Remodeling)' : 'Normal Remodeling';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-sky-950/90 text-sky-300 border border-sky-700/60';
+      }
+
+      if (t0CorticalOuterMesh) {
+        const corticalThick = 0.08 + norm * 0.16;
+        t0CorticalOuterMesh.geometry.dispose();
+        t0CorticalOuterMesh.geometry = createFemurCutawayGeometry(corticalThick);
+        const marrowScale = 1.25 - norm * 0.45;
+        t0MarrowCoreMesh.scale.set(marrowScale, 1, marrowScale);
+      }
+
+      t0TrabeculaeMeshes.forEach(strut => {
+        strut.visible = load >= strut.userData.threshold * 0.82;
+        const s = 0.65 + norm * 0.95;
+        strut.scale.set(s, strut.scale.y, s);
+      });
+
+      t0OsteonMeshes.forEach(o => {
+        const wallScale = 0.80 + norm * 0.30;
+        o.outerRing.scale.set(wallScale, 1, wallScale);
+        const canalScale = 1.4 - norm * 0.62;
+        o.canal.scale.set(canalScale, 1, canalScale);
+      });
+    }
+
+    // ==========================================
+    // 4. TAB 1: ANATOMICAL LONG BONE GROWTH & MOMENT OF INERTIA
+    // ==========================================
+    let t1DiaphysisMesh, t1MarrowMesh, t1EpiphysisTop, t1EpiphysisBot, t1PlateTop, t1PlateBot;
+    let t1ForceArrows = [];
+    let t1OrigX = null;
+
+    function buildAnatomicalCondyle(isProximal) {
+      const grp = new THREE.Group();
+      // Flared Metaphysis transition
+      const metaGeom = new THREE.CylinderGeometry(isProximal ? 1.05 : 0.72, isProximal ? 0.72 : 1.05, 0.48, 32);
+      metaGeom.scale(1.18, 1, 0.92);
+      const metaMesh = new THREE.Mesh(metaGeom, matPeriosteum);
+      metaMesh.position.y = isProximal ? -0.18 : 0.18;
+
+      // Medial & Lateral Condyles
+      const condyleGeom = new THREE.SphereGeometry(0.68, 24, 20);
+      condyleGeom.scale(0.95, 0.72, 1.08);
+      const medCondyle = new THREE.Mesh(condyleGeom, matPeriosteum);
+      medCondyle.position.set(0.46, isProximal ? 0.16 : -0.16, 0);
+      const latCondyle = new THREE.Mesh(condyleGeom, matPeriosteum);
+      latCondyle.position.set(-0.46, isProximal ? 0.16 : -0.16, 0);
+
+      // Articular Hyaline Cartilage Coating on Condylar Surfaces
+      const cartGeom = new THREE.SphereGeometry(0.70, 24, 16, 0, Math.PI * 2, isProximal ? 0 : Math.PI * 0.55, Math.PI * 0.45);
+      cartGeom.scale(0.95, 0.72, 1.08);
+      const medCart = new THREE.Mesh(cartGeom, matCartilage);
+      medCart.position.copy(medCondyle.position);
+      const latCart = new THREE.Mesh(cartGeom, matCartilage);
+      latCart.position.copy(latCondyle.position);
+
+      grp.add(metaMesh, medCondyle, latCondyle, medCart, latCart);
+      return grp;
+    }
+
+    function createUndulatingGrowthPlate() {
+      const geom = new THREE.CylinderGeometry(0.96, 0.96, 0.14, 36, 1);
+      geom.scale(1.16, 1, 0.92);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        // Mammillary undulating contour characteristic of epiphyseal physis
+        const wave = Math.sin(x * 4.5) * 0.03 + Math.cos(z * 4.5) * 0.03;
+        pos.setY(i, pos.getY(i) + wave);
+      }
+      geom.computeVertexNormals();
+      return new THREE.Mesh(geom, matCartilage);
+    }
+
+    function buildTab1Scene() {
+      const root = tabGroups[1];
+
+      // Diaphysis (Anatomical Bone Shaft with subtle anatomical curvature & vertex colors)
+      const shaftGeom = new THREE.CylinderGeometry(0.72, 0.72, 3.2, 36, 28);
+      const posAttr = shaftGeom.attributes.position;
+      const count = posAttr.count;
+
+      t1OrigX = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const y = posAttr.getY(i);
+        const flare = 1 + Math.pow(Math.abs(y) / 1.6, 2.4) * 0.28;
+        const x = posAttr.getX(i) * flare;
+        const z = posAttr.getZ(i) * flare * 0.92;
+        posAttr.setX(i, x);
+        posAttr.setZ(i, z);
+        t1OrigX[i] = x;
+      }
+
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        colors[i * 3] = 0.92;
+        colors[i * 3 + 1] = 0.85;
+        colors[i * 3 + 2] = 0.75;
+      }
+      shaftGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const shaftMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.4,
+        metalness: 0.04
+      });
+      t1DiaphysisMesh = new THREE.Mesh(shaftGeom, shaftMat);
+      root.add(t1DiaphysisMesh);
+
+      // Translucent Inner Medullary Canal Preview
+      const innerGeom = new THREE.CylinderGeometry(0.36, 0.36, 3.24, 24);
+      const innerMat = new THREE.MeshStandardMaterial({
+        color: 0xB91C1C,
+        transparent: true,
+        opacity: 0.45,
+        roughness: 0.5
+      });
+      t1MarrowMesh = new THREE.Mesh(innerGeom, innerMat);
+      root.add(t1MarrowMesh);
+
+      // Undulating Epiphyseal Growth Plates
+      t1PlateTop = createUndulatingGrowthPlate();
+      t1PlateBot = createUndulatingGrowthPlate();
+      root.add(t1PlateTop, t1PlateBot);
+
+      // Anatomical Proximal & Distal Condylar Epiphyses
+      t1EpiphysisTop = buildAnatomicalCondyle(true);
+      t1EpiphysisBot = buildAnatomicalCondyle(false);
+      root.add(t1EpiphysisTop, t1EpiphysisBot);
+
+      // Bending Load Arrows
+      const arrowTop = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-2.1, 1.9, 0), 1.0, 0xFB7185, 0.25, 0.18);
+      const arrowBot = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-2.1, -1.9, 0), 1.0, 0xFB7185, 0.25, 0.18);
+      const arrowMid = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(2.1, 0, 0), 1.0, 0x0284C7, 0.25, 0.18);
+      root.add(arrowTop, arrowBot, arrowMid);
+      t1ForceArrows = [arrowTop, arrowBot, arrowMid];
+
+      updateTab1();
+    }
+
+    function updateTab1() {
+      const age = parseInt(document.getElementById('t1-age-slider').value);
+      let rOuter = parseFloat(document.getElementById('t1-ro-slider').value);
+      let rInner = parseFloat(document.getElementById('t1-ri-slider').value);
+      const momentM = parseFloat(document.getElementById('t1-m-slider').value);
+
+      if (rInner >= rOuter - 2) {
+        rInner = rOuter - 2;
+        document.getElementById('t1-ri-slider').value = rInner;
+      }
+
+      document.getElementById('t1-age-val').textContent = currentLang === 'ar' ? `${age} سنة` : `${age} yrs`;
+      document.getElementById('t1-ro-val').textContent = `${rOuter.toFixed(1)} mm`;
+      document.getElementById('t1-ri-val').textContent = `${rInner.toFixed(1)} mm`;
+      document.getElementById('t1-m-val').textContent = `${momentM} N·m`;
+
+      const plateBadge = document.getElementById('t1-plate-badge');
+      const isClosed = age >= 19;
+      if (isClosed) {
+        plateBadge.textContent = currentLang === 'ar' ? 'مغلقة (الخط المشاشي)' : 'Closed (Epiphyseal Line)';
+        plateBadge.className = 'font-bold text-slate-300 bg-[#121810] px-2 py-0.5 rounded-md border border-[#384831]';
+      } else {
+        plateBadge.textContent = currentLang === 'ar' ? 'نشطة (غضروف يتعظم)' : 'Active Cartilage Zone';
+        plateBadge.className = 'font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-700/60';
+      }
+
+      const I_mm4 = (Math.PI / 4) * (Math.pow(rOuter, 4) - Math.pow(rInner, 4));
+      const sigmaMPa = ((momentM * 1000) * rOuter) / I_mm4;
+
+      document.getElementById('t1-i-val').textContent = `${Math.round(I_mm4).toLocaleString()} mm⁴`;
+      document.getElementById('t1-sigma-val').textContent = `${sigmaMPa.toFixed(1)} MPa`;
+
+      const growthFactor = Math.min(age, 19) / 19;
+      const shaftLen = 1.9 + growthFactor * 2.0;
+      const rScale = rOuter / 15.0;
+      const riScale = rInner / 15.0;
+
+      if (t1DiaphysisMesh && t1OrigX) {
+        t1DiaphysisMesh.scale.set(rScale, 1, rScale);
+        t1MarrowMesh.scale.set(riScale, shaftLen / 3.2, riScale);
+
+        const pos = t1DiaphysisMesh.geometry.attributes.position;
+        const col = t1DiaphysisMesh.geometry.attributes.color;
+        const deflectionAmp = momentM === 0 ? 0 : Math.min((sigmaMPa / 120) * 0.45, 0.55);
+        const stressIntensity = momentM === 0 ? 0 : Math.min(sigmaMPa / 90, 1.0);
+
+        for (let i = 0; i < pos.count; i++) {
+          const row = Math.floor(i / 37);
+          const vNorm = Math.max(0, Math.min(1, 1 - (row / 28)));
+          const yLocal = (vNorm - 0.5) * shaftLen;
+          pos.setY(i, yLocal);
+
+          const xOrig = t1OrigX[i];
+          const bendOffset = -deflectionAmp * Math.cos((vNorm - 0.5) * Math.PI);
+          pos.setX(i, xOrig + bendOffset);
+
+          const midFactor = Math.sin(vNorm * Math.PI);
+          const fiberFactor = Math.abs(xOrig) / 0.72;
+          const heat = stressIntensity * midFactor * fiberFactor;
+
+          const baseR = 0.92, baseG = 0.85, baseB = 0.75;
+          col.setXYZ(
+            i,
+            baseR + heat * (0.95 - baseR),
+            baseG * (1 - heat * 0.78),
+            baseB * (1 - heat * 0.78)
+          );
+        }
+        pos.needsUpdate = true;
+        col.needsUpdate = true;
+        t1DiaphysisMesh.geometry.computeVertexNormals();
+
+        // Epiphyseal plate transitions from blue cartilage to thin ossified epiphyseal line at age 19+
+        t1PlateTop.material = isClosed ? matCorticalCut : matCartilage;
+        t1PlateBot.material = isClosed ? matCorticalCut : matCartilage;
+        const plateThick = isClosed ? 0.25 : 1.0;
+        t1PlateTop.scale.set(rScale, plateThick, rScale);
+        t1PlateBot.scale.set(rScale, plateThick, rScale);
+
+        const halfLen = shaftLen / 2;
+        t1PlateTop.position.set(0, halfLen + 0.04, 0);
+        t1PlateBot.position.set(0, -halfLen - 0.04, 0);
+
+        t1EpiphysisTop.scale.set(rScale, 1, rScale);
+        t1EpiphysisBot.scale.set(rScale, 1, rScale);
+        t1EpiphysisTop.position.set(0, halfLen + 0.36, 0);
+        t1EpiphysisBot.position.set(0, -halfLen - 0.36, 0);
+
+        t1ForceArrows.forEach(arr => {
+          arr.visible = momentM > 0;
+          const s = 0.5 + (momentM / 100) * 0.8;
+          arr.scale.set(s, s, s);
+        });
+      }
+    }
+
+    // ==========================================
+    // 5. TAB 2: ANATOMICAL BONE FRACTURES & BUTTERFLY FRAGMENT
+    // ==========================================
+    let fractureMode = 'tension';
+    let t2TopHalf, t2BotHalf, t2ButterflyPiece, t2CrackRing, t2ArrowGroup;
+
+    const fractureInfo = {
+      tension: {
+        arTitle: 'نمط الكسر: كسر مستعرض (Transverse Fracture)',
+        enTitle: 'Pattern: Transverse Fracture',
+        arDesc: 'قوى الشد تسحب العظم في اتجاهين متعاكسين مما يولد شقوقاً مسننة عمودية على اتجاه الشد.',
+        enDesc: 'Tensile forces pull bone apart, producing jagged cracks perpendicular to the tensile axis.'
+      },
+      compression: {
+        arTitle: 'نمط الكسر: كسر مائل بزاوية 45° (Oblique Fracture)',
+        enTitle: 'Pattern: Oblique (~45°) Fracture',
+        arDesc: 'قوى الانضغاط تسبب إجهاد قص مائل بزاوية ~45° وانزلاق جزئي لقطعتي العظم.',
+        enDesc: 'Compressive forces generate ~45° oblique shear planes causing angled bone displacement.'
+      },
+      bending: {
+        arTitle: 'نمط الكسر: كسر انحنائي فراشي (Butterfly Fracture)',
+        enTitle: 'Pattern: Bending / Butterfly Fracture',
+        arDesc: 'يولّد الانحناء إجهاد شد في الجانب المحدب (يبدأ منه الكسر) وانضغاطاً في الجانب المقعر فينفصل شظية مثلثة (Butterfly Fragment).',
+        enDesc: 'Bending creates tension on the convex side and compression on the concave side, detaching a triangular butterfly wedge.'
+      },
+      torsion: {
+        arTitle: 'نمط الكسر: كسر حلزوني (Spiral Fracture)',
+        enTitle: 'Pattern: Spiral Fracture',
+        arDesc: 'عزم الالتواء يولد إجهادات قص تلتف حول محور العظم مسببةً خط كسر حلزوني حاد.',
+        enDesc: 'Torsional torque produces shear stresses wrapping around the shaft, causing a spiral fracture line.'
+      },
+      combined: {
+        arTitle: 'نمط الكسر: كسر مركب مائل وحلزوني (Combined Mode)',
+        enTitle: 'Pattern: Combined Oblique-Spiral Fracture',
+        arDesc: 'في الإصابات الواقعية تجتمع قوى الانضغاط والانحناء والالتواء معاً لإحداث كسر معقد.',
+        enDesc: 'Real-world trauma combines axial compression, bending, and torsion simultaneously.'
+      }
+    };
+
+    function buildFractureHalfGeometry(isTop) {
+      const geom = new THREE.CylinderGeometry(0.68, 0.68, 2.0, 36, 12);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const angle = Math.atan2(pos.getZ(i), pos.getX(i));
+        // Flare near articular end, jagged tooth margin near mid-shaft fracture plane
+        const distFromMid = isTop ? (y + 1.0) : (1.0 - y);
+        const flare = distFromMid > 1.4 ? 1 + Math.pow((distFromMid - 1.4) / 0.6, 1.8) * 0.42 : 1.0;
+        pos.setX(i, pos.getX(i) * flare);
+        pos.setZ(i, pos.getZ(i) * flare * 0.92);
+
+        if (distFromMid < 0.12) {
+          const jag = (Math.sin(angle * 7) * 0.055 + Math.cos(angle * 11) * 0.035);
+          pos.setY(i, y + jag);
+        }
+      }
+      geom.computeVertexNormals();
+      geom.translate(0, isTop ? 1.0 : -1.0, 0);
+      return geom;
+    }
+
+    function buildTab2Scene() {
+      const root = tabGroups[2];
+
+      // Top & Bottom Anatomical Bone Halves with Condylar Articular Ends
+      t2TopHalf = new THREE.Group();
+      const topShaft = new THREE.Mesh(buildFractureHalfGeometry(true), matPeriosteum.clone());
+      const topCondyle = buildAnatomicalCondyle(true);
+      topCondyle.scale.set(0.88, 0.85, 0.88);
+      topCondyle.position.y = 2.05;
+      t2TopHalf.add(topShaft, topCondyle);
+
+      t2BotHalf = new THREE.Group();
+      const botShaft = new THREE.Mesh(buildFractureHalfGeometry(false), matPeriosteum.clone());
+      const botCondyle = buildAnatomicalCondyle(false);
+      botCondyle.scale.set(0.88, 0.85, 0.88);
+      botCondyle.position.y = -2.05;
+      t2BotHalf.add(botShaft, botCondyle);
+
+      root.add(t2TopHalf, t2BotHalf);
+
+      // Triangular Butterfly Fragment (Detaches during Bending Fracture)
+      const wedgeGeom = new THREE.ConeGeometry(0.48, 0.85, 4);
+      wedgeGeom.rotateZ(Math.PI / 2);
+      t2ButterflyPiece = new THREE.Mesh(wedgeGeom, matCorticalCut.clone());
+      t2ButterflyPiece.visible = false;
+      root.add(t2ButterflyPiece);
+
+      // Jagged Fracture Line Highlight Ring
+      const ringGeom = new THREE.TorusGeometry(0.71, 0.028, 12, 48);
+      ringGeom.rotateX(Math.PI / 2);
+      const rPos = ringGeom.attributes.position;
+      for (let i = 0; i < rPos.count; i++) {
+        const ang = Math.atan2(rPos.getZ(i), rPos.getX(i));
+        rPos.setY(i, rPos.getY(i) + Math.sin(ang * 7) * 0.055 + Math.cos(ang * 11) * 0.035);
+      }
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xE11D48 });
+      t2CrackRing = new THREE.Mesh(ringGeom, ringMat);
+      root.add(t2CrackRing);
+
+      t2ArrowGroup = new THREE.Group();
+      root.add(t2ArrowGroup);
+
+      updateTab2();
+    }
+
+    function setFractureMode(mode) {
+      fractureMode = mode;
+      document.querySelectorAll('.fmode-btn').forEach(btn => {
+        btn.className = 'fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-[#1E281A] text-slate-200 border-[#384831] hover:bg-[#263221] transition-all';
+      });
+      const activeBtn = document.getElementById(`fmode-${mode}`);
+      if (mode === 'combined') {
+        activeBtn.className = 'fmode-btn col-span-2 py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-sky-600 text-white border-sky-500 transition-all';
+      } else {
+        activeBtn.className = 'fmode-btn py-1.5 px-2.5 rounded-xl text-xs font-bold border bg-sky-600 text-white border-sky-500 transition-all';
+      }
+      updateTab2();
+    }
+
+    function resetFracture() {
+      document.getElementById('t2-load-slider').value = 25;
+      updateTab2();
+    }
+
+    function rebuildFractureArrows(mode, loadNorm) {
+      while (t2ArrowGroup.children.length > 0) {
+        t2ArrowGroup.remove(t2ArrowGroup.children[0]);
+      }
+      if (loadNorm <= 0.02) return;
+
+      const len = 0.5 + loadNorm * 0.9;
+      const color = loadNorm >= 1.0 ? 0xE11D48 : 0x0284C7;
+
+      if (mode === 'tension') {
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 2.5, 0), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -2.5, 0), len, color, 0.25, 0.18));
+      } else if (mode === 'compression') {
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.5 + len, 0), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -2.5 - len, 0), len, color, 0.25, 0.18));
+      } else if (mode === 'bending') {
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1.8, 1.9, 0), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1.8, -1.9, 0), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1.8, 0, 0), len * 1.2, 0xE11D48, 0.25, 0.18));
+      } else if (mode === 'torsion') {
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1.1, 2.0, -0.4), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1.1, 2.0, 0.4), len, color, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1.1, -2.0, 0.4), len, 0xE11D48, 0.25, 0.18));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1.1, -2.0, -0.4), len, 0xE11D48, 0.25, 0.18));
+      } else {
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.5 + len * 0.7, 0), len * 0.8, color, 0.22, 0.16));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1.8, 0, 0), len, 0xE11D48, 0.22, 0.16));
+        t2ArrowGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1.1, 1.9, -0.4), len * 0.8, 0xD97706, 0.22, 0.16));
+      }
+    }
+
+    function updateTab2() {
+      const loadVal = parseFloat(document.getElementById('t2-load-slider').value);
+      const loadNorm = loadVal / 100;
+      const isFractured = loadVal >= 100;
+
+      document.getElementById('t2-load-pct').textContent = `${Math.round(loadVal)}%`;
+
+      const info = fractureInfo[fractureMode];
+      document.getElementById('t2-pattern-title').textContent = currentLang === 'ar' ? info.arTitle : info.enTitle;
+      document.getElementById('t2-pattern-desc').textContent = currentLang === 'ar' ? info.arDesc : info.enDesc;
+
+      const statusEl = document.getElementById('t2-status-text');
+      if (isFractured) {
+        statusEl.textContent = currentLang === 'ar' ? 'نقطة الكسر (Fracture Failure!)' : 'Fracture Failure!';
+        statusEl.className = 'text-xs font-extrabold text-rose-400';
+      } else if (loadVal >= 75) {
+        statusEl.textContent = currentLang === 'ar' ? 'منطقة اللدونة (Yield / Plastic)' : 'Yield / Plastic Zone';
+        statusEl.className = 'text-xs font-bold text-amber-400';
+      } else {
+        statusEl.textContent = currentLang === 'ar' ? 'منطقة المرونة (Elastic Region)' : 'Elastic Region';
+        statusEl.className = 'text-xs font-bold text-emerald-400';
+      }
+
+      if (t2TopHalf && t2BotHalf) {
+        t2TopHalf.position.set(0, 0, 0);
+        t2BotHalf.position.set(0, 0, 0);
+        t2TopHalf.rotation.set(0, 0, 0);
+        t2BotHalf.rotation.set(0, 0, 0);
+        t2TopHalf.scale.set(1, 1, 1);
+        t2BotHalf.scale.set(1, 1, 1);
+        t2ButterflyPiece.visible = false;
+
+        const stressTint = Math.min(loadNorm, 1.0);
+        const r = 0.92;
+        const g = 0.85 - stressTint * 0.45;
+        const b = 0.75 - stressTint * 0.45;
+        t2TopHalf.children[0].material.color.setRGB(r, g, b);
+        t2BotHalf.children[0].material.color.setRGB(r, g, b);
+
+        t2CrackRing.visible = loadVal > 65;
+        t2CrackRing.rotation.set(Math.PI / 2, 0, 0);
+        t2CrackRing.scale.set(1, 1, 1);
+
+        if (fractureMode === 'tension') {
+          const stretch = loadNorm * 0.12;
+          t2TopHalf.position.y = isFractured ? 0.45 : stretch;
+          t2BotHalf.position.y = isFractured ? -0.45 : -stretch;
+        } else if (fractureMode === 'compression') {
+          t2CrackRing.rotation.y = Math.PI / 4;
+          t2CrackRing.scale.set(1.0, 1.38, 1.0);
+          if (isFractured) {
+            t2TopHalf.position.set(0.30, -0.24, 0);
+            t2BotHalf.position.set(-0.30, 0.24, 0);
+          } else {
+            t2TopHalf.scale.set(1 + loadNorm * 0.08, 1 - loadNorm * 0.06, 1 + loadNorm * 0.08);
+            t2BotHalf.scale.set(1 + loadNorm * 0.08, 1 - loadNorm * 0.06, 1 + loadNorm * 0.08);
+          }
+        } else if (fractureMode === 'bending') {
+          const bendAngle = Math.min(loadNorm, 1.0) * 0.22;
+          t2TopHalf.rotation.z = isFractured ? 0.36 : bendAngle;
+          t2BotHalf.rotation.z = isFractured ? -0.36 : -bendAngle;
+          if (isFractured) {
+            t2TopHalf.position.x = -0.15;
+            t2BotHalf.position.x = -0.15;
+            t2ButterflyPiece.visible = true;
+            t2ButterflyPiece.position.set(-0.62, 0, 0.1);
+            t2ButterflyPiece.rotation.set(0.2, 0.3, 0.15);
+          }
+        } else if (fractureMode === 'torsion') {
+          t2CrackRing.rotation.set(Math.PI / 3, 0.6, 0.4);
+          t2CrackRing.scale.set(1.02, 1.55, 1.02);
+          const twist = Math.min(loadNorm, 1.0) * 0.45;
+          t2TopHalf.rotation.y = twist;
+          t2BotHalf.rotation.y = -twist;
+          if (isFractured) {
+            t2TopHalf.position.set(0.18, 0.25, 0.12);
+            t2BotHalf.position.set(-0.18, -0.25, -0.12);
+          }
+        } else if (fractureMode === 'combined') {
+          t2CrackRing.rotation.set(Math.PI / 3.2, 0.5, 0.3);
+          t2TopHalf.rotation.set(0, 0.3 * loadNorm, 0.18 * loadNorm);
+          t2BotHalf.rotation.set(0, -0.3 * loadNorm, -0.18 * loadNorm);
+          if (isFractured) {
+            t2TopHalf.position.set(0.25, 0.15, 0.1);
+            t2BotHalf.position.set(-0.25, -0.15, -0.1);
+            t2ButterflyPiece.visible = true;
+            t2ButterflyPiece.position.set(-0.55, 0.05, 0.15);
+          }
+        }
+
+        rebuildFractureArrows(fractureMode, loadNorm);
+      }
+
+      drawStressStrainCurve(loadVal);
+    }
+
+    function drawStressStrainCurve(loadVal) {
+      const canvas = document.getElementById('stress-strain-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = canvas.offsetWidth * 2;
+      const h = canvas.height = canvas.offsetHeight * 2;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, 14);
+      ctx.lineTo(24, h - 20);
+      ctx.lineTo(w - 16, h - 20);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      const startX = 24, startY = h - 20;
+      const yieldX = w * 0.58, yieldY = h * 0.32;
+      const failX = w * 0.88, failY = h * 0.22;
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(yieldX, yieldY);
+      ctx.quadraticCurveTo(w * 0.72, h * 0.20, failX, failY);
+      ctx.stroke();
+
+      const t = Math.min(loadVal / 100, 1.0);
+      let dotX, dotY;
+      if (t <= 0.75) {
+        const localT = t / 0.75;
+        dotX = startX + (yieldX - startX) * localT;
+        dotY = startY + (yieldY - startY) * localT;
+      } else {
+        const localT = (t - 0.75) / 0.25;
+        dotX = yieldX + (failX - yieldX) * localT;
+        dotY = yieldY + (failY - yieldY) * localT;
+      }
+
+      ctx.fillStyle = loadVal >= 100 ? '#FB7185' : '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#182015';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // ==========================================
+    // 6. TAB 3: ANATOMICAL LOWER LIMB & TIBIA LOAD CALCULATOR
+    // ==========================================
+    let t3RightTibia, t3LeftTibia, t3RightArrow, t3LeftArrow, t3ProxArrow, t3GrocerySack;
+
+    function buildAnatomicalPelvis() {
+      const pelvisGrp = new THREE.Group();
+      pelvisGrp.position.y = 3.05;
+
+      // Sacrum central wedge
+      const sacrum = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.75, 5), matCorticalCut);
+      sacrum.rotation.x = Math.PI;
+      sacrum.position.set(0, 0.05, -0.22);
+
+      // Left & Right Iliac Wings
+      const iliumGeom = new THREE.SphereGeometry(0.75, 20, 16);
+      iliumGeom.scale(1.15, 0.75, 0.28);
+      const rightIlium = new THREE.Mesh(iliumGeom, matPeriosteum);
+      rightIlium.position.set(0.85, 0.18, -0.05);
+      rightIlium.rotation.set(0.2, -0.35, -0.25);
+
+      const leftIlium = new THREE.Mesh(iliumGeom, matPeriosteum);
+      leftIlium.position.set(-0.85, 0.18, -0.05);
+      leftIlium.rotation.set(0.2, 0.35, 0.25);
+
+      // Pubic Symphysis Arch
+      const pubis = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.12, 10, 24, Math.PI), matCorticalCut);
+      pubis.rotation.x = Math.PI * 0.75;
+      pubis.position.set(0, -0.18, 0.22);
+
+      pelvisGrp.add(sacrum, rightIlium, leftIlium, pubis);
+      return pelvisGrp;
+    }
+
+    function buildLegAssembly(xOffset, isRight) {
+      const legGroup = new THREE.Group();
+      legGroup.position.x = xOffset;
+      const latSign = isRight ? 1 : -1;
+
+      // 1. Femoral Head, Neck & Shaft
+      const femHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 16), matPeriosteum);
+      femHead.position.set(-latSign * 0.25, 2.85, 0);
+      const femNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.55, 14), matPeriosteum);
+      femNeck.position.set(-latSign * 0.1, 2.65, 0);
+      femNeck.rotation.z = latSign * 0.65;
+
+      const femurShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 1.65, 24), matPeriosteum);
+      femurShaft.position.set(0, 1.85, 0.03);
+      femurShaft.rotation.z = -latSign * 0.05; // Anatomical Q-angle valgus inclination
+
+      // Medial & Lateral Femoral Condyles
+      const condyleGeom = new THREE.SphereGeometry(0.34, 20, 16);
+      condyleGeom.scale(0.85, 0.78, 1.15);
+      const medCondyle = new THREE.Mesh(condyleGeom, matPeriosteum);
+      medCondyle.position.set(-latSign * 0.24, 1.02, 0);
+      const latCondyle = new THREE.Mesh(condyleGeom, matPeriosteum);
+      latCondyle.position.set(latSign * 0.24, 1.02, 0);
+
+      // 2. Knee Joint: Medial & Lateral Menisci + Patella + Collateral Ligaments
+      const meniscusGeom = new THREE.TorusGeometry(0.24, 0.055, 10, 24);
+      meniscusGeom.rotateX(Math.PI / 2);
+      const medMeniscus = new THREE.Mesh(meniscusGeom, matCartilage);
+      medMeniscus.position.set(-latSign * 0.24, 0.82, 0.02);
+      const latMeniscus = new THREE.Mesh(meniscusGeom, matCartilage);
+      latMeniscus.position.set(latSign * 0.24, 0.82, 0.02);
+
+      // Patella (Sesamoid bone) & Patellar Tendon
+      const patella = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), matCorticalCut);
+      patella.scale.set(0.95, 1.15, 0.48);
+      patella.position.set(0, 1.02, 0.38);
+
+      const patTendon = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.45, 12), matLigament);
+      patTendon.position.set(0, 0.74, 0.34);
+      patTendon.rotation.x = -0.15;
+
+      // Medial & Lateral Collateral Ligaments (MCL & LCL)
+      const ligGeom = new THREE.CylinderGeometry(0.035, 0.035, 0.65, 10);
+      const mcl = new THREE.Mesh(ligGeom, matLigament);
+      mcl.position.set(-latSign * 0.46, 0.82, -0.02);
+      const lcl = new THREE.Mesh(ligGeom, matLigament);
+      lcl.position.set(latSign * 0.46, 0.82, -0.04);
+
+      // 3. Anatomical Tibia (Triangular Cross-Section Shaft, Tibial Plateau, Tibial Tuberosity, Medial Malleolus)
+      const tibiaMat = new THREE.MeshStandardMaterial({ color: 0xEAD9BE, roughness: 0.38 });
+
+      const tibiaPlateau = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.32, 0.32, 24), tibiaMat);
+      tibiaPlateau.scale.set(1.12, 1, 0.9);
+      tibiaPlateau.position.set(0, 0.64, 0);
+
+      // Triangular-section Tibial Diaphysis (Anterior crest prominent)
+      const tibiaShaftGeom = new THREE.CylinderGeometry(0.26, 0.22, 2.25, 24);
+      const tPos = tibiaShaftGeom.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        const z = tPos.getZ(i);
+        if (z > 0) {
+          // Sharp anterior tibial crest (shinbone ridge)
+          tPos.setX(i, tPos.getX(i) * 0.78);
+          tPos.setZ(i, z * 1.25);
+        }
+      }
+      tibiaShaftGeom.computeVertexNormals();
+      const tibiaShaft = new THREE.Mesh(tibiaShaftGeom, tibiaMat);
+      tibiaShaft.position.set(0, -0.64, 0);
+
+      // Tibial Tuberosity (Anterior bump below knee)
+      const tuberosity = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), tibiaMat);
+      tuberosity.scale.set(0.85, 1.35, 0.9);
+      tuberosity.position.set(0, 0.42, 0.26);
+
+      // Medial Malleolus (Inner ankle prominence)
+      const medMalleolus = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), tibiaMat);
+      medMalleolus.scale.set(0.75, 1.3, 0.9);
+      medMalleolus.position.set(-latSign * 0.24, -1.78, 0.04);
+
+      // 4. Anatomical Fibula (Slender lateral bone + Fibular Head + Lateral Malleolus)
+      const fibX = latSign * 0.36;
+      const fibHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), matCorticalCut);
+      fibHead.position.set(fibX, 0.46, -0.10);
+
+      const fibulaShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 2.22, 14), matCorticalCut);
+      fibulaShaft.position.set(fibX, -0.68, -0.10);
+
+      const latMalleolus = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), matCorticalCut);
+      latMalleolus.scale.set(0.72, 1.45, 0.85);
+      latMalleolus.position.set(fibX + latSign * 0.02, -1.85, -0.06);
+
+      // 5. Anatomical Foot Bones (Talus, Calcaneus Heel & Metatarsal Forefoot)
+      const talus = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.45), matCorticalCut);
+      talus.position.set(0, -1.88, 0.05);
+
+      const calcaneus = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.58), matPeriosteum);
+      calcaneus.position.set(0, -2.06, -0.16);
+
+      const forefoot = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.88), matPeriosteum);
+      forefoot.position.set(0, -2.11, 0.44);
+      forefoot.rotation.x = 0.08;
+
+      legGroup.add(
+        femHead, femNeck, femurShaft, medCondyle, latCondyle,
+        medMeniscus, latMeniscus, patella, patTendon, mcl, lcl,
+        tibiaPlateau, tibiaShaft, tuberosity, medMalleolus,
+        fibHead, fibulaShaft, latMalleolus,
+        talus, calcaneus, forefoot
+      );
+      return { legGroup, tibiaMat };
+    }
+
+    function buildTab3Scene() {
+      const root = tabGroups[3];
+
+      // Anatomical Pelvis Assembly
+      root.add(buildAnatomicalPelvis());
+
+      // Build Right Leg (x = +0.92) and Left Leg (x = -0.92)
+      const rightLeg = buildLegAssembly(0.92, true);
+      const leftLeg = buildLegAssembly(-0.92, false);
+      t3RightTibia = rightLeg.tibiaMat;
+      t3LeftTibia = leftLeg.tibiaMat;
+      root.add(rightLeg.legGroup, leftLeg.legGroup);
+
+      // External Grocery Sack Model (Visible when F_ext > 0)
+      const sackGroup = new THREE.Group();
+      sackGroup.position.set(1.85, 2.05, 0.2);
+      const sackBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.85, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x6366F1, roughness: 0.5 })
+      );
+      const handle = new THREE.Mesh(
+        new THREE.TorusGeometry(0.18, 0.03, 8, 20, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0x4338CA })
+      );
+      handle.position.y = 0.42;
+      sackGroup.add(sackBody, handle);
+      t3GrocerySack = sackGroup;
+      root.add(sackGroup);
+
+      // Force Arrows
+      t3ProxArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 4.6, 0), 1.1, 0xD97706, 0.28, 0.22);
+      t3RightArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.92, -3.25, 0), 1.0, 0x0284C7, 0.25, 0.18);
+      t3LeftArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-0.92, -3.25, 0), 1.0, 0x059669, 0.25, 0.18);
+      root.add(t3ProxArrow, t3RightArrow, t3LeftArrow);
+
+      updateTab3();
+    }
+
+    function applyTibiaPreset(preset) {
+      if (preset === 'standing') {
+        document.getElementById('t3-bw-slider').value = 600;
+        document.getElementById('t3-ext-slider').value = 0;
+        document.getElementById('t3-dist-slider').value = 50;
+      } else if (preset === 'groceries') {
+        document.getElementById('t3-bw-slider').value = 600;
+        document.getElementById('t3-ext-slider').value = 20;
+        document.getElementById('t3-dist-slider').value = 50;
+      }
+      updateTab3();
+    }
+
+    function updateTab3() {
+      const bw = parseFloat(document.getElementById('t3-bw-slider').value);
+      const fExt = parseFloat(document.getElementById('t3-ext-slider').value);
+      const rightPct = parseFloat(document.getElementById('t3-dist-slider').value);
+      const leftPct = 100 - rightPct;
+
+      const fProximal = (bw * 0.88) + fExt;
+      const fRight = fProximal * (rightPct / 100);
+      const fLeft = fProximal * (leftPct / 100);
+
+      document.getElementById('t3-bw-val').textContent = `${bw} N`;
+      document.getElementById('t3-ext-val').textContent = `${fExt} N`;
+      document.getElementById('t3-dist-val').textContent = `${rightPct}% / ${leftPct}%`;
+
+      document.getElementById('t3-fprox-val').textContent = `${fProximal.toFixed(1)} N`;
+      document.getElementById('t3-fright-val').textContent = `${fRight.toFixed(1)} N`;
+      document.getElementById('t3-fleft-val').textContent = `${fLeft.toFixed(1)} N`;
+
+      if (t3GrocerySack) {
+        t3GrocerySack.visible = fExt > 0;
+        const sackScale = 0.7 + Math.min(fExt / 200, 0.7);
+        t3GrocerySack.scale.set(sackScale, sackScale, sackScale);
+      }
+
+      if (t3RightTibia && t3LeftTibia) {
+        const rLoadNorm = Math.min(fRight / 750, 1.0);
+        const lLoadNorm = Math.min(fLeft / 750, 1.0);
+
+        t3RightTibia.color.setRGB(0.92, 0.85 - rLoadNorm * 0.55, 0.75 - rLoadNorm * 0.55);
+        t3LeftTibia.color.setRGB(0.92, 0.85 - lLoadNorm * 0.55, 0.75 - lLoadNorm * 0.55);
+
+        const rScale = Math.max(0.15, fRight / 300);
+        const lScale = Math.max(0.15, fLeft / 300);
+        t3RightArrow.visible = fRight > 0;
+        t3LeftArrow.visible = fLeft > 0;
+        t3RightArrow.scale.set(1, rScale, 1);
+        t3LeftArrow.scale.set(1, lScale, 1);
+      }
+    }
+
+    // ==========================================
+    // 7. TAB SWITCHING & MAIN ANIMATION LOOP
+    // ==========================================
+    function switchTab(index) {
+      activeTab = index;
+
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        if (idx === index) {
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-sky-600 text-white shadow-sm';
+        } else {
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-slate-300 hover:bg-[#263221] hover:text-white';
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach((panel, idx) => {
+        panel.classList.toggle('hidden', idx !== index);
+      });
+
+      tabGroups.forEach((grp, idx) => {
+        grp.visible = idx === index;
+      });
+
+      if (index === 2) {
+        setTimeout(() => drawStressStrainCurve(parseFloat(document.getElementById('t2-load-slider').value)), 30);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (isSimulationRunning) {
+        simTime += 0.03;
+        if (tabGroups[activeTab]) {
+          tabGroups[activeTab].rotation.y += 0.004;
+        }
+        if (activeTab === 3 && t3ProxArrow) {
+          t3ProxArrow.position.y = 4.6 + Math.sin(simTime * 2) * 0.08;
+        }
+      }
+
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThree();
+      animate();
+    };
+  </script>
+</body>
+</html>
