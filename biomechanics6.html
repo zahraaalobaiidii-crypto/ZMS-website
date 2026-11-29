@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upper Extremity 3D Biomechanics Simulation | محاكاة الميكانيكا الحيوية للطرف العلوي</title>
+  <!-- Google Fonts: Cairo for Arabic & Inter for English/Engineering typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            ar: ['Cairo', 'sans-serif'],
+            en: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #475569;
+      color: #F3F7F0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body.lang-ar {
+      font-family: 'Cairo', sans-serif;
+    }
+    body.lang-en {
+      font-family: 'Inter', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #475569;
+      z-index: 1;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #475569;
+    }
+    /* Custom range slider styling */
+    input[type="range"].biomech-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #2f3d29;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].biomech-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #182015;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].biomech-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #7dd3fc;
+    }
+    input[type="range"].biomech-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #182015;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #384831;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #4e6344;
+    }
+  </style>
+</head>
+<body class="lang-ar bg-[#475569] text-[#f3f7f0]">
+  <!-- Full-Viewport 3D Scene Container (No top header, no bottom footer) -->
+  <div id="canvas-container" aria-label="3D Biomechanics Simulation Canvas"></div>
+
+  <!-- Floating Top Action Bar -->
+  <div id="floating-toolbar" class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto bg-[#182015]/88 backdrop-blur-md border border-[#384831]/85 shadow-lg shadow-black/30 rounded-xl p-1.5">
+      <button
+        id="btn-play-pause"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 active:scale-[0.99] text-white transition cursor-pointer"
+      >
+        <span id="play-pause-icon" class="inline-flex items-center justify-center w-4 h-4"></span>
+        <span id="play-pause-label">تشغيل</span>
+      </button>
+
+      <button
+        id="btn-reset"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#263221]/90 hover:bg-[#32422b] active:scale-[0.99] text-[#f3f7f0] border border-[#384831] transition cursor-pointer"
+      >
+        <span id="reset-icon" class="inline-flex items-center justify-center w-4 h-4"></span>
+        <span id="reset-label">إعادة للوضع الطبيعي</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto bg-[#182015]/88 backdrop-blur-md border border-[#384831]/85 shadow-lg shadow-black/30 rounded-xl p-1.5">
+      <button
+        id="btn-lang"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#2d3b27] hover:bg-[#384831] text-[#f3f7f0] border border-[#4a5e41] transition cursor-pointer"
+      >
+        <span id="lang-icon" class="inline-flex items-center justify-center w-4 h-4"></span>
+        <span id="lang-label">English</span>
+      </button>
+
+      <button
+        id="btn-toggle-panel"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#263221]/90 hover:bg-[#32422b] text-[#f3f7f0] border border-[#384831] transition cursor-pointer"
+      >
+        <span id="panel-icon" class="inline-flex items-center justify-center w-4 h-4"></span>
+        <span id="panel-label">لوحة التحكم</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Vector Legend -->
+  <div id="vector-legend" class="fixed bottom-3 start-3 z-20 pointer-events-auto bg-[#182015]/88 backdrop-blur-md border border-[#384831]/85 shadow-lg shadow-black/30 rounded-xl px-3 py-2 text-xs">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+        <span id="legend-fm" class="text-[#f3f7f0]">قوة العضلة (Fₘ)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+        <span id="legend-wt" class="text-[#f3f7f0]">الوزن / الحمل (wt)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+        <span id="legend-r" class="text-[#f3f7f0]">رد فعل المفصل (R)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-1 rounded-full bg-sky-400 inline-block"></span>
+        <span id="legend-arm" class="text-[#f3f7f0]">ذراع العزم (d)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Control & Biomechanics Inspector Panel -->
+  <aside
+    id="control-panel"
+    class="fixed top-16 bottom-3 end-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[370px] md:w-[390px] bg-[#182015]/88 backdrop-blur-md border border-[#384831]/85 shadow-2xl shadow-black/40 rounded-2xl flex flex-col overflow-hidden transition-all duration-200"
+  >
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+      <!-- Module Selector -->
+      <div>
+        <label id="lbl-module-select" class="block text-xs font-bold uppercase tracking-wider text-[#b6c4af] mb-2">
+          المحور والمحاكاة (المحاضرة 07)
+        </label>
+        <div id="module-tabs" class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-module="0" class="module-btn text-start px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"></button>
+          <button type="button" data-module="1" class="module-btn text-start px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"></button>
+          <button type="button" data-module="2" class="module-btn text-start px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"></button>
+          <button type="button" data-module="3" class="module-btn text-start px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer"></button>
+        </div>
+      </div>
+
+      <!-- Current Module Key Concepts Card -->
+      <div class="bg-[#212b1d]/88 border border-[#384831]/85 rounded-xl p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="module-title" class="text-sm font-extrabold text-[#f3f7f0]"></h2>
+          <span id="module-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-900/75 text-sky-200 border border-sky-700/60 shrink-0"></span>
+        </div>
+        <p id="module-summary" class="text-xs leading-relaxed text-[#cfd9ca]"></p>
+        <ul id="module-bullets" class="text-xs text-[#e3ebe0] space-y-1 pt-1 list-disc list-inside"></ul>
+      </div>
+
+      <!-- Injury Selector -->
+      <div id="injury-section" class="hidden bg-rose-950/50 border border-rose-800/75 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="lbl-injury-title" class="text-xs font-extrabold text-rose-200">الإصابات الشائعة للطرف العلوي</span>
+          <span id="injury-region-tag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-900/80 text-rose-200 border border-rose-700/60"></span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5" id="injury-buttons">
+          <button type="button" data-injury="none" class="injury-btn px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"></button>
+          <button type="button" data-injury="shoulder_dislocation" class="injury-btn px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"></button>
+          <button type="button" data-injury="rotator_cuff" class="injury-btn px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"></button>
+          <button type="button" data-injury="epicondylalgia" class="injury-btn px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"></button>
+          <button type="button" data-injury="wrist_sprain" class="injury-btn col-span-2 px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"></button>
+        </div>
+        <p id="injury-desc" class="text-xs leading-relaxed text-rose-100 bg-[#182015]/85 rounded-lg p-2 border border-rose-800/60"></p>
+      </div>
+
+      <!-- Joint Kinematics Sliders -->
+      <div class="bg-[#212b1d]/85 border border-[#384831]/85 rounded-xl p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="lbl-kinematics" class="text-xs font-bold text-[#f3f7f0]">حركية المفاصل (الزوايا ثلاثية الأبعاد)</span>
+          <span id="rhythm-readout" class="text-[11px] font-semibold text-sky-300 bg-sky-950/75 border border-sky-800/60 px-2 py-0.5 rounded-md"></span>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-abduction" id="lbl-abduction" class="font-semibold text-[#dce5d8]"></label>
+            <span id="val-abduction" class="font-mono font-bold text-sky-300">0°</span>
+          </div>
+          <input id="slider-abduction" type="range" min="0" max="150" step="1" value="0" class="biomech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-flexion" id="lbl-flexion" class="font-semibold text-[#dce5d8]"></label>
+            <span id="val-flexion" class="font-mono font-bold text-sky-300">0°</span>
+          </div>
+          <input id="slider-flexion" type="range" min="-25" max="150" step="1" value="0" class="biomech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-elbow" id="lbl-elbow" class="font-semibold text-[#dce5d8]"></label>
+            <span id="val-elbow" class="font-mono font-bold text-sky-300">0°</span>
+          </div>
+          <input id="slider-elbow" type="range" min="0" max="135" step="1" value="0" class="biomech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-pronation" id="lbl-pronation" class="font-semibold text-[#dce5d8]"></label>
+            <span id="val-pronation" class="font-mono font-bold text-sky-300">0°</span>
+          </div>
+          <input id="slider-pronation" type="range" min="-85" max="85" step="1" value="0" class="biomech-slider" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <label for="slider-wrist-flex" id="lbl-wrist-flex" class="font-semibold text-[#dce5d8]"></label>
+              <span id="val-wrist-flex" class="font-mono font-bold text-sky-300">0°</span>
+            </div>
+            <input id="slider-wrist-flex" type="range" min="-60" max="70" step="1" value="0" class="biomech-slider" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <label for="slider-wrist-dev" id="lbl-wrist-dev" class="font-semibold text-[#dce5d8]"></label>
+              <span id="val-wrist-dev" class="font-mono font-bold text-sky-300">0°</span>
+            </div>
+            <input id="slider-wrist-dev" type="range" min="-20" max="35" step="1" value="0" class="biomech-slider" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Biomechanical Force & Torque Parameters -->
+      <div class="bg-[#212b1d]/85 border border-[#384831]/85 rounded-xl p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="lbl-equilibrium" class="text-xs font-bold text-[#f3f7f0]">اتزان العزوم والقوى (المسائل 7.1 و 7.2)</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-preset-71" type="button" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-900/75 hover:bg-amber-800 text-amber-200 border border-amber-700/60 transition cursor-pointer">7.1</button>
+            <button id="btn-preset-72" type="button" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-900/75 hover:bg-emerald-800 text-emerald-200 border border-emerald-700/60 transition cursor-pointer">7.2</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-wt" id="lbl-wt" class="font-semibold text-amber-300"></label>
+            <span id="val-wt" class="font-mono font-bold text-amber-300">33 N</span>
+          </div>
+          <input id="slider-wt" type="range" min="5" max="100" step="1" value="33" class="biomech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-dwt" id="lbl-dwt" class="font-semibold text-sky-300"></label>
+            <span id="val-dwt" class="font-mono font-bold text-sky-300">30 cm</span>
+          </div>
+          <input id="slider-dwt" type="range" min="5" max="60" step="1" value="30" class="biomech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="slider-dm" id="lbl-dm" class="font-semibold text-rose-300"></label>
+            <span id="val-dm" class="font-mono font-bold text-rose-300">3.0 cm</span>
+          </div>
+          <input id="slider-dm" type="range" min="1" max="15" step="0.5" value="3" class="biomech-slider" />
+        </div>
+
+        <div class="bg-[#182015]/88 border border-[#384831]/85 rounded-xl p-2.5 space-y-2">
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="bg-[#232e1e] border border-[#384831] rounded-lg p-1.5">
+              <div class="text-[10px] font-bold text-amber-300" id="lbl-out-torque">عزم الحمل (τ_wt)</div>
+              <div id="out-torque" class="text-xs font-mono font-extrabold text-[#f3f7f0] mt-0.5">990 N·cm</div>
+            </div>
+            <div class="bg-[#232e1e] border border-[#384831] rounded-lg p-1.5">
+              <div class="text-[10px] font-bold text-rose-300" id="lbl-out-fm">قوة العضلة (Fₘ)</div>
+              <div id="out-fm" class="text-xs font-mono font-extrabold text-rose-400 mt-0.5">330.0 N</div>
+            </div>
+            <div class="bg-[#232e1e] border border-[#384831] rounded-lg p-1.5">
+              <div class="text-[10px] font-bold text-emerald-300" id="lbl-out-r">رد الفعل (R)</div>
+              <div id="out-r" class="text-xs font-mono font-extrabold text-emerald-400 mt-0.5">330.0 N</div>
+            </div>
+          </div>
+
+          <div id="formula-box" class="text-[11px] font-mono bg-[#232e1e] border border-[#384831] rounded-lg p-2 text-[#e6eee2] leading-relaxed dir-ltr text-left overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <div id="camera-hint" class="text-[11px] text-[#9eb096] text-center pb-1">
+        اسحب للتدوير • عجلة الماوس للتكبير • سحب بزر أيمن للتحريك
+      </div>
+    </div>
+  </aside>
+
+  <!-- Inline Error Banner (No alert() or confirm() used) -->
+  <div id="error-banner" class="hidden fixed bottom-14 start-1/2 -translate-x-1/2 z-30 bg-red-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg max-w-md text-center"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. INLINE SVG ICONS
+      // =========================================================================
+      const ICONS = {
+        play: '<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>',
+        pause: '<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+        reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+        globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+        sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>'
+      };
+
+      // =========================================================================
+      // 2. BILINGUAL DICTIONARY (ARABIC RTL & ENGLISH LTR)
+      // =========================================================================
+      const I18N = {
+        ar: {
+          dir: 'rtl',
+          play: 'تشغيل',
+          pause: 'إيقاف',
+          reset: 'إعادة للوضع الطبيعي',
+          langBtn: 'English',
+          panelBtn: 'لوحة التحكم',
+          moduleSelect: 'المحور والمحاكاة (المحاضرة 07)',
+          legendFm: 'قوة العضلة (Fₘ)',
+          legendWt: 'الوزن / الحمل (wt)',
+          legendR: 'رد فعل المفصل (R)',
+          legendArm: 'ذراع العزم (d)',
+          kinematicsTitle: 'حركية المفاصل (الزوايا ثلاثية الأبعاد)',
+          abduction: 'تبعيد الكتف (Abduction)',
+          flexion: 'ثني الكتف (Flexion)',
+          elbow: 'ثني المرفق (Elbow Flexion)',
+          pronation: 'كبّ / استلقاء الساعد (Pro/Sup)',
+          wristFlex: 'ثني/بسط الرسغ',
+          wristDev: 'انحراف كعبري/زندي',
+          equilibriumTitle: 'اتزان العزوم والقوى (المسائل 7.1 و 7.2)',
+          wt: 'وزن الطرف / الحمل (wt)',
+          dwt: 'ذراع عزم الحمل (d_wt)',
+          dm: 'ذراع عزم العضلة (d_m)',
+          outTorque: 'عزم الحمل (τ_wt)',
+          outFm: 'قوة العضلة (Fₘ)',
+          outR: 'رد الفعل (R)',
+          injuryTitle: 'الإصابات الشائعة للطرف العلوي',
+          injuryDescDefault: 'اختر إصابة شائعة لمعاينة الآلية الميكانيكية الحيوية والمنطقة المتأثرة ثلاثية الأبعاد.',
+          cameraHint: 'اسحب للتدوير • عجلة الماوس للتكبير • سحب بزر أيمن للتحريك',
+          rhythmPrefix: 'إيقاع الكتف-العضد:',
+          modules: [
+            {
+              short: '1. الكتف والإيقاع',
+              title: 'معقد الكتف والإيقاع الكتفي العضدي',
+              badge: 'الكتف',
+              summary: 'يمنح معقد الكتف مدى حركي واسعاً لتوجيه اليد في الفراغ، ويعتمد على تناسق مفصل الكتف الحقيقي مع حركة لوح الكتف.',
+              bullets: [
+                'المفصل الحقاني العضدي (Glenohumeral): حركة واسعة وثبات عظمي منخفض نسبياً.',
+                'القصي الترقوي (Sternoclavicular): الرابط العظمي المباشر الوحيد مع الهيكل المحوري.',
+                'الكفة المدورة (Rotator cuff) تضغط وتمركز رأس العضد؛ الدالية (Deltoid) رافعة رئيسية.'
+              ]
+            },
+            {
+              short: '2. المسألة 7.1 (الكتف)',
+              title: 'المسألة التطبيقية 7.1: اتزان تبعيد الكتف',
+              badge: '∑T = 0',
+              summary: 'عند ثبات الذراع أفقياً (wt = 33 N، d_wt = 30 cm، d_m = 3 cm)، يوازن عزم الدالية عزم وزن الذراع ويساوي رد الفعل الأفقي R_h قوة العضلة.',
+              bullets: [
+                '∑T_s = (F_m)(d_m) − (wt)(d_wt) = 0',
+                'مع d_m = 3 cm و wt = 33 N و d_wt = 30 cm فإن F_m = 330 N.',
+                'المركبة الأفقية لقوة رد الفعل المفصلي: R_h = F_m = 330 N.'
+              ]
+            },
+            {
+              short: '3. المرفق والمسألة 7.2',
+              title: 'المرفق والساعد والمسألة التطبيقية 7.2',
+              badge: 'المرفق',
+              summary: 'العضدي الزندي (Humeroulnar) للثني/البسط، والزندي الكعبري القريب (Proximal radioulnar) للكبّ والاستلقاء، مع زاوية الحمل (Carrying angle).',
+              bullets: [
+                'في المسألة 7.2: wt = 15 N، d_wt = 15 cm، d_m = 5 cm ← F_m = 45 N.',
+                'معادلة القوى الرأسية عند الاتزان: ∑F_v = F_m − wt − R = 0 ← R = 30 N.',
+                'العضدية الكعبرية (Brachioradialis) وذات الرأسين العضدية (Biceps) تنتج عزم الثني.'
+              ]
+            },
+            {
+              short: '4. الرسغ واليد والإصابات',
+              title: 'الرسغ واليد والإصابات الميكانيكية الشائعة',
+              badge: 'الرسغ واليد',
+              summary: 'يجمع الرسغ واليد بين الثبات والقوة ودقة القبضة، بينما ترتبط الإصابات بالأحمال المتكررة والسقوط وذراع العزم.',
+              bullets: [
+                'حركات الرسغ: ثني/بسط وانحراف كعبري/زندي، مع تقابل الإبهام (Thumb opposition).',
+                'الخلع الأمامي للكتف وإصابات الكفة المدورة (فوق الشوكة Supraspinatus).',
+                'آلام اللقيمة (Epicondylalgia) والتواءات الرسغ وإجهاد الأوتار.'
+              ]
+            }
+          ],
+          injuries: {
+            none: {
+              label: 'الوضع السليم',
+              tag: 'سليم',
+              desc: 'التركيب التشريحي ومحاور الدوران في وضعها الطبيعي دون إشارة إصابة.'
+            },
+            shoulder_dislocation: {
+              label: 'خلع الكتف الأمامي',
+              tag: 'الكتف',
+              desc: 'الخلع الأمامي هو الأكثر شيوعاً في المفصل الحقاني العضدي وقد يسبب تلف المحفظة والشفا الحقاني (Capsule & Labrum).'
+            },
+            rotator_cuff: {
+              label: 'إصابة الكفة المدورة',
+              tag: 'فوق الشوكة',
+              desc: 'اعتلال الأوتار أو تمزقها — وغالباً العضلة فوق الشوكة (Supraspinatus) — مما يضعف تمركز رأس العضد أثناء التبعيد.'
+            },
+            epicondylalgia: {
+              label: 'ألم اللقيمة / التواء المرفق',
+              tag: 'المرفق',
+              desc: 'إجهاد الأوتار المتكرر (اللقيمة الوحشية أو الإنسية) أو التواء الأربطة الجانبية نتيجة الأحمال المتكررة أو السقوط.'
+            },
+            wrist_sprain: {
+              label: 'التواء الرسغ وإجهاد الأوتار',
+              tag: 'الرسغ واليد',
+              desc: 'التواءات أو كسور بعد السقوط، أو إجهاد أوتار الرسغ والقبضة المتكررة مما يقلل قوة القبضة والدقة الحركية.'
+            }
+          }
+        },
+        en: {
+          dir: 'ltr',
+          play: 'Play',
+          pause: 'Pause',
+          reset: 'Reset to Normal',
+          langBtn: 'العربية',
+          panelBtn: 'Controls',
+          moduleSelect: 'Module & Simulation (Lecture 07)',
+          legendFm: 'Muscle Force (Fₘ)',
+          legendWt: 'Load / Weight (wt)',
+          legendR: 'Joint Reaction (R)',
+          legendArm: 'Moment Arm (d)',
+          kinematicsTitle: 'Joint Kinematics (3D Angles)',
+          abduction: 'Shoulder Abduction',
+          flexion: 'Shoulder Flexion',
+          elbow: 'Elbow Flexion',
+          pronation: 'Pronation / Supination',
+          wristFlex: 'Wrist Flex/Ext',
+          wristDev: 'Radial/Ulnar Dev',
+          equilibriumTitle: 'Moment & Force Equilibrium (Problems 7.1 & 7.2)',
+          wt: 'Arm / Segment Weight (wt)',
+          dwt: 'Load Moment Arm (d_wt)',
+          dm: 'Muscle Moment Arm (d_m)',
+          outTorque: 'Load Torque (τ_wt)',
+          outFm: 'Muscle Force (Fₘ)',
+          outR: 'Reaction (R)',
+          injuryTitle: 'Common Upper Extremity Injuries',
+          injuryDescDefault: 'Select a common injury to inspect its biomechanical mechanism and affected 3D region.',
+          cameraHint: 'Drag to orbit • Scroll to zoom • Right-drag to pan',
+          rhythmPrefix: 'Scapulohumeral:',
+          modules: [
+            {
+              short: '1. Shoulder Rhythm',
+              title: 'Shoulder Complex & Scapulohumeral Rhythm',
+              badge: 'Shoulder',
+              summary: 'Positions the hand in space across a large range of motion by coordinating glenohumeral motion with scapular rotation.',
+              bullets: [
+                'Glenohumeral joint: high mobility with relatively low bony stability.',
+                'Sternoclavicular joint: sole direct bony link between upper limb and axial skeleton.',
+                'Rotator cuff compresses & centers humeral head; deltoid drives abduction.'
+              ]
+            },
+            {
+              short: '2. Problem 7.1',
+              title: 'Sample Problem 7.1: Shoulder Abduction Equilibrium',
+              badge: '∑T = 0',
+              summary: 'For a stationary arm (wt = 33 N, d_wt = 30 cm, d_m = 3 cm), deltoid torque balances arm weight torque and horizontal joint reaction R_h equals F_m.',
+              bullets: [
+                '∑T_s = (F_m)(d_m) − (wt)(d_wt) = 0',
+                'With wt = 33 N, d_wt = 30 cm, d_m = 3 cm → F_m = 330 N.',
+                'Horizontal joint reaction component: R_h = F_m = 330 N.'
+              ]
+            },
+            {
+              short: '3. Elbow & Prob 7.2',
+              title: 'Elbow, Forearm & Sample Problem 7.2',
+              badge: 'Elbow',
+              summary: 'Humeroulnar hinge for flexion/extension, proximal radioulnar pivot for pronation/supination, plus normal carrying angle.',
+              bullets: [
+                'Problem 7.2: wt = 15 N, d_wt = 15 cm, d_m = 5 cm → F_m = 45 N.',
+                'Vertical equilibrium: ∑F_v = F_m − wt − R = 0 → R = 30 N.',
+                'Brachioradialis and biceps generate flexor torque across the elbow.'
+              ]
+            },
+            {
+              short: '4. Wrist & Injuries',
+              title: 'Wrist, Hand & Common Biomechanical Injuries',
+              badge: 'Wrist & Hand',
+              summary: 'Combines stability, grip strength, and fine manipulation; injuries depend on load magnitude, tissue capacity, and movement patterns.',
+              bullets: [
+                'Wrist flexion/extension & radial/ulnar deviation plus thumb CMC opposition.',
+                'Anterior shoulder dislocation & rotator cuff tendinopathy/tear (supraspinatus).',
+                'Elbow epicondylalgia/sprain & wrist sprains/tendon overuse.'
+              ]
+            }
+          ],
+          injuries: {
+            none: {
+              label: 'Normal State',
+              tag: 'Healthy',
+              desc: 'Anatomical structures and joint axes are in their normal baseline state with no injury highlight active.'
+            },
+            shoulder_dislocation: {
+              label: 'Anterior Dislocation',
+              tag: 'Shoulder',
+              desc: 'Most commonly anterior at the glenohumeral joint; may damage the joint capsule and glenoid labrum.'
+            },
+            rotator_cuff: {
+              label: 'Rotator Cuff Injury',
+              tag: 'Supraspinatus',
+              desc: 'Tendinopathy or tear—often involving the supraspinatus—impairing compression and centering of the humeral head.'
+            },
+            epicondylalgia: {
+              label: 'Epicondylalgia / Sprain',
+              tag: 'Elbow',
+              desc: 'Lateral or medial epicondylalgia from repetitive tendon loading, or collateral ligament sprain/dislocation.'
+            },
+            wrist_sprain: {
+              label: 'Wrist Sprain / Overuse',
+              tag: 'Wrist & Hand',
+              desc: 'Sprains or fractures after falls/impact, or tendon overuse from repeated gripping/deviation reducing grip force.'
+            }
+          }
+        }
+      };
+
+      // =========================================================================
+      // 3. APPLICATION STATE & DOM REFERENCES
+      // =========================================================================
+      const DEFAULT_STATE = {
+        lang: 'ar',
+        isPlaying: false,
+        panelOpen: true,
+        moduleIndex: 0,
+        injury: 'none',
+        abduction: 25,
+        flexion: 0,
+        elbowFlexion: 20,
+        pronation: 0,
+        wristFlex: 0,
+        wristDev: 0,
+        wt: 33,
+        dwt: 30,
+        dm: 3.0
+      };
+
+      const state = Object.assign({}, DEFAULT_STATE);
+      let animPhase = 0;
+
+      const dom = {
+        container: document.getElementById('canvas-container'),
+        btnPlayPause: document.getElementById('btn-play-pause'),
+        playPauseIcon: document.getElementById('play-pause-icon'),
+        playPauseLabel: document.getElementById('play-pause-label'),
+        btnReset: document.getElementById('btn-reset'),
+        resetIcon: document.getElementById('reset-icon'),
+        resetLabel: document.getElementById('reset-label'),
+        btnLang: document.getElementById('btn-lang'),
+        langIcon: document.getElementById('lang-icon'),
+        langLabel: document.getElementById('lang-label'),
+        btnTogglePanel: document.getElementById('btn-toggle-panel'),
+        panelIcon: document.getElementById('panel-icon'),
+        panelLabel: document.getElementById('panel-label'),
+        controlPanel: document.getElementById('control-panel'),
+        vectorLegend: document.getElementById('vector-legend'),
+        legendFm: document.getElementById('legend-fm'),
+        legendWt: document.getElementById('legend-wt'),
+        legendR: document.getElementById('legend-r'),
+        legendArm: document.getElementById('legend-arm'),
+        lblModuleSelect: document.getElementById('lbl-module-select'),
+        moduleBtns: Array.from(document.querySelectorAll('.module-btn')),
+        moduleTitle: document.getElementById('module-title'),
+        moduleBadge: document.getElementById('module-badge'),
+        moduleSummary: document.getElementById('module-summary'),
+        moduleBullets: document.getElementById('module-bullets'),
+        injurySection: document.getElementById('injury-section'),
+        lblInjuryTitle: document.getElementById('lbl-injury-title'),
+        injuryRegionTag: document.getElementById('injury-region-tag'),
+        injuryBtns: Array.from(document.querySelectorAll('.injury-btn')),
+        injuryDesc: document.getElementById('injury-desc'),
+        lblKinematics: document.getElementById('lbl-kinematics'),
+        rhythmReadout: document.getElementById('rhythm-readout'),
+        lblAbduction: document.getElementById('lbl-abduction'),
+        valAbduction: document.getElementById('val-abduction'),
+        sliderAbduction: document.getElementById('slider-abduction'),
+        lblFlexion: document.getElementById('lbl-flexion'),
+        valFlexion: document.getElementById('val-flexion'),
+        sliderFlexion: document.getElementById('slider-flexion'),
+        lblElbow: document.getElementById('lbl-elbow'),
+        valElbow: document.getElementById('val-elbow'),
+        sliderElbow: document.getElementById('slider-elbow'),
+        lblPronation: document.getElementById('lbl-pronation'),
+        valPronation: document.getElementById('val-pronation'),
+        sliderPronation: document.getElementById('slider-pronation'),
+        lblWristFlex: document.getElementById('lbl-wrist-flex'),
+        valWristFlex: document.getElementById('val-wrist-flex'),
+        sliderWristFlex: document.getElementById('slider-wrist-flex'),
+        lblWristDev: document.getElementById('lbl-wrist-dev'),
+        valWristDev: document.getElementById('val-wrist-dev'),
+        sliderWristDev: document.getElementById('slider-wrist-dev'),
+        lblEquilibrium: document.getElementById('lbl-equilibrium'),
+        btnPreset71: document.getElementById('btn-preset-71'),
+        btnPreset72: document.getElementById('btn-preset-72'),
+        lblWt: document.getElementById('lbl-wt'),
+        valWt: document.getElementById('val-wt'),
+        sliderWt: document.getElementById('slider-wt'),
+        lblDwt: document.getElementById('lbl-dwt'),
+        valDwt: document.getElementById('val-dwt'),
+        sliderDwt: document.getElementById('slider-dwt'),
+        lblDm: document.getElementById('lbl-dm'),
+        valDm: document.getElementById('val-dm'),
+        sliderDm: document.getElementById('slider-dm'),
+        lblOutTorque: document.getElementById('lbl-out-torque'),
+        outTorque: document.getElementById('out-torque'),
+        lblOutFm: document.getElementById('lbl-out-fm'),
+        outFm: document.getElementById('out-fm'),
+        lblOutR: document.getElementById('lbl-out-r'),
+        outR: document.getElementById('out-r'),
+        formulaBox: document.getElementById('formula-box'),
+        cameraHint: document.getElementById('camera-hint'),
+        errorBanner: document.getElementById('error-banner')
+      };
+
+      function showError(msg) {
+        if (!dom.errorBanner) return;
+        dom.errorBanner.textContent = msg;
+        dom.errorBanner.classList.remove('hidden');
+      }
+
+      dom.resetIcon.innerHTML = ICONS.reset;
+      dom.langIcon.innerHTML = ICONS.globe;
+      dom.panelIcon.innerHTML = ICONS.sliders;
+
+      // =========================================================================
+      // 4. THREE.JS 3D SCENE, ANATOMICAL UPPER EXTREMITY & FORCE VECTORS
+      // =========================================================================
+      let scene, camera, renderer;
+      let rootGroup, torsoGroup, clavicleGroup, scapulaGroup, humerusGroup, forearmGroup, handGroup;
+      let deltoidMesh, cuffMarkerMesh, epicondyleMarkerMesh, wristHighlightMesh, dislocationHaloMesh;
+      let arrowFm, arrowWt, arrowR, momentArmLineWt, momentArmLineDm;
+      let isDragging = false;
+      let dragButton = 0;
+      let prevPointer = { x: 0, y: 0 };
+      let orbitSpherical = { radius: 8.2, theta: 0.32, phi: 1.38 };
+      let orbitTarget = new THREE.Vector3(0.4, 0.25, 0);
+
+      function createArrowGroup(colorHex) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.15
+        });
+        const shaftGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 16);
+        shaftGeo.translate(0, 0.5, 0);
+        const shaft = new THREE.Mesh(shaftGeo, mat);
+
+        const headGeo = new THREE.ConeGeometry(0.14, 0.34, 20);
+        headGeo.translate(0, 0.17, 0);
+        const head = new THREE.Mesh(headGeo, mat);
+
+        group.add(shaft);
+        group.add(head);
+        group.userData = { shaft, head, baseHeadLength: 0.34 };
+        return group;
+      }
+
+      function updateArrowVector(arrowGroup, origin, direction, length) {
+        if (!arrowGroup || !direction) return;
+        const dir = direction.clone().normalize();
+        const clampedLen = Math.max(0.25, Math.min(3.2, length));
+        const headLen = Math.min(0.36, clampedLen * 0.35);
+        const shaftLen = Math.max(0.05, clampedLen - headLen);
+
+        arrowGroup.position.copy(origin);
+        const up = new THREE.Vector3(0, 1, 0);
+        arrowGroup.quaternion.setFromUnitVectors(up, dir);
+
+        const { shaft, head } = arrowGroup.userData;
+        shaft.scale.set(1, shaftLen, 1);
+        head.position.set(0, shaftLen, 0);
+        const headScale = headLen / 0.34;
+        head.scale.set(1, headScale, 1);
+      }
+
+      function initThreeScene() {
+        if (typeof THREE === 'undefined') {
+          showError('Three.js failed to load. Please check your internet connection.');
+          return;
+        }
+
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x475569);
+          scene.fog = new THREE.FogExp2(0x475569, 0.024);
+
+          const width = dom.container.clientWidth || window.innerWidth;
+          const height = dom.container.clientHeight || window.innerHeight;
+
+          camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+          updateCameraPosition();
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          dom.container.innerHTML = '';
+          dom.container.appendChild(renderer.domElement);
+
+          // Three-directional + Hemisphere + Rim Lighting
+          const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.0);
+          hemiLight.position.set(0, 10, 0);
+          scene.add(hemiLight);
+
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+          keyLight.position.set(5, 8, 7);
+          keyLight.castShadow = true;
+          keyLight.shadow.mapSize.width = 1024;
+          keyLight.shadow.mapSize.height = 1024;
+          scene.add(keyLight);
+
+          const sideFillLight = new THREE.DirectionalLight(0xe2e8f0, 0.78);
+          sideFillLight.position.set(-6, 3, 5);
+          scene.add(sideFillLight);
+
+          const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+          rimLight.position.set(-4, 5, -6);
+          scene.add(rimLight);
+
+          // Harmonious Ground Grid on Dark Slate Gray (#475569)
+          const gridHelper = new THREE.GridHelper(10, 20, 0x64748b, 0x334155);
+          gridHelper.position.y = -2.35;
+          scene.add(gridHelper);
+
+          const boneMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            roughness: 0.38,
+            metalness: 0.08
+          });
+          const boneOutlineMat = new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            roughness: 0.45,
+            metalness: 0.08
+          });
+          const jointMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            roughness: 0.3,
+            metalness: 0.2
+          });
+          const torsoMat = new THREE.MeshStandardMaterial({
+            color: 0xcbd5e1,
+            transparent: true,
+            opacity: 0.34,
+            roughness: 0.65
+          });
+          const deltoidMat = new THREE.MeshStandardMaterial({
+            color: 0xef4444,
+            transparent: true,
+            opacity: 0.62,
+            roughness: 0.38
+          });
+          const cuffMat = new THREE.MeshStandardMaterial({
+            color: 0xf97316,
+            transparent: true,
+            opacity: 0.78,
+            roughness: 0.38
+          });
+
+          rootGroup = new THREE.Group();
+          scene.add(rootGroup);
+
+          // Axial torso, spine & sternum reference
+          torsoGroup = new THREE.Group();
+          torsoGroup.position.set(-1.35, 0.25, 0);
+          const thoraxGeo = new THREE.CylinderGeometry(0.95, 0.85, 2.5, 24);
+          const thoraxMesh = new THREE.Mesh(thoraxGeo, torsoMat);
+          torsoGroup.add(thoraxMesh);
+
+          const spineGeo = new THREE.CylinderGeometry(0.14, 0.16, 2.7, 14);
+          const spineMesh = new THREE.Mesh(spineGeo, boneOutlineMat);
+          spineMesh.position.set(-0.75, 0, 0);
+          torsoGroup.add(spineMesh);
+
+          const sternumGeo = new THREE.BoxGeometry(0.14, 1.35, 0.32);
+          const sternumMesh = new THREE.Mesh(sternumGeo, boneMat);
+          sternumMesh.position.set(0.88, 0.25, 0);
+          torsoGroup.add(sternumMesh);
+          rootGroup.add(torsoGroup);
+
+          // Clavicle (SC joint -> AC joint)
+          clavicleGroup = new THREE.Group();
+          clavicleGroup.position.set(-0.45, 0.92, 0.22);
+          const clavicleGeo = new THREE.CylinderGeometry(0.075, 0.075, 1.35, 14);
+          clavicleGeo.rotateZ(-Math.PI / 2.2);
+          const clavicleMesh = new THREE.Mesh(clavicleGeo, boneMat);
+          clavicleMesh.position.set(0.65, 0.06, -0.1);
+          clavicleGroup.add(clavicleMesh);
+
+          const scJointMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), jointMat);
+          clavicleGroup.add(scJointMesh);
+          rootGroup.add(clavicleGroup);
+
+          // Anatomically sculpted 3D scapula
+          scapulaGroup = new THREE.Group();
+          scapulaGroup.position.set(0.75, 0.88, -0.15);
+
+          const scapShape = new THREE.Shape();
+          scapShape.moveTo(-0.68, 0.24);
+          scapShape.quadraticCurveTo(-0.34, 0.28, 0.02, 0.16);
+          scapShape.quadraticCurveTo(0.08, -0.45, -0.46, -1.06);
+          scapShape.quadraticCurveTo(-0.56, -1.11, -0.62, -1.02);
+          scapShape.quadraticCurveTo(-0.74, -0.38, -0.68, 0.24);
+
+          const scapExtrudeSettings = {
+            steps: 2,
+            depth: 0.055,
+            bevelEnabled: true,
+            bevelThickness: 0.024,
+            bevelSize: 0.024,
+            bevelSegments: 4
+          };
+          const scapulaBladeGeo = new THREE.ExtrudeGeometry(scapShape, scapExtrudeSettings);
+          scapulaBladeGeo.center();
+          const scapulaPlate = new THREE.Mesh(scapulaBladeGeo, boneOutlineMat);
+          scapulaPlate.position.set(-0.32, -0.42, -0.26);
+          scapulaPlate.rotation.y = -0.26;
+          scapulaPlate.rotation.x = 0.12;
+          scapulaGroup.add(scapulaPlate);
+
+          const scapSpineGeo = new THREE.BoxGeometry(0.76, 0.085, 0.16);
+          const scapSpine = new THREE.Mesh(scapSpineGeo, boneMat);
+          scapSpine.position.set(-0.28, -0.02, -0.30);
+          scapSpine.rotation.z = 0.26;
+          scapSpine.rotation.y = -0.24;
+          scapulaGroup.add(scapSpine);
+
+          const acromionCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.02, 0.08, -0.24),
+            new THREE.Vector3(0.14, 0.24, -0.08),
+            new THREE.Vector3(0.18, 0.27, 0.14)
+          ]);
+          const acromionGeo = new THREE.TubeGeometry(acromionCurve, 14, 0.062, 12, false);
+          const acromionMesh = new THREE.Mesh(acromionGeo, boneMat);
+          scapulaGroup.add(acromionMesh);
+
+          const acJointMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), jointMat);
+          acJointMesh.position.set(0.18, 0.27, 0.14);
+          scapulaGroup.add(acJointMesh);
+
+          const coracoidCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.02, 0.14, 0.06),
+            new THREE.Vector3(0.02, 0.19, 0.24),
+            new THREE.Vector3(0.11, 0.15, 0.34)
+          ]);
+          const coracoidGeo = new THREE.TubeGeometry(coracoidCurve, 12, 0.045, 10, false);
+          const coracoidMesh = new THREE.Mesh(coracoidGeo, boneOutlineMat);
+          scapulaGroup.add(coracoidMesh);
+
+          const glenoidGeo = new THREE.CylinderGeometry(0.19, 0.15, 0.11, 20);
+          glenoidGeo.rotateZ(Math.PI / 2);
+          const glenoidMesh = new THREE.Mesh(glenoidGeo, boneMat);
+          glenoidMesh.position.set(-0.02, 0.0, 0.08);
+          scapulaGroup.add(glenoidMesh);
+
+          cuffMarkerMesh = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 12, 24), cuffMat);
+          cuffMarkerMesh.rotation.y = Math.PI / 2;
+          cuffMarkerMesh.position.set(0.08, 0, 0.10);
+          scapulaGroup.add(cuffMarkerMesh);
+
+          dislocationHaloMesh = new THREE.Mesh(
+            new THREE.TorusGeometry(0.36, 0.03, 10, 28),
+            new THREE.MeshBasicMaterial({ color: 0xf43f5e, visible: false })
+          );
+          dislocationHaloMesh.position.set(0.18, 0, 0.20);
+          scapulaGroup.add(dislocationHaloMesh);
+
+          rootGroup.add(scapulaGroup);
+
+          // Humerus seated directly in glenoid cavity & rotator cuff ring
+          humerusGroup = new THREE.Group();
+          humerusGroup.position.set(0.10, 0.0, 0.12);
+          scapulaGroup.add(humerusGroup);
+
+          const humeralHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), boneMat);
+          humerusGroup.add(humeralHead);
+
+          const ghJointCore = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), jointMat);
+          humerusGroup.add(ghJointCore);
+
+          const humerusLen = 1.85;
+          const humerusShaftGeo = new THREE.CylinderGeometry(0.11, 0.13, humerusLen, 18);
+          humerusShaftGeo.translate(0, -humerusLen / 2, 0);
+          const humerusShaft = new THREE.Mesh(humerusShaftGeo, boneMat);
+          humerusGroup.add(humerusShaft);
+
+          const deltoidGeo = new THREE.ConeGeometry(0.24, 1.05, 16, 1, true);
+          deltoidGeo.translate(0, -0.52, 0);
+          deltoidMesh = new THREE.Mesh(deltoidGeo, deltoidMat);
+          deltoidMesh.position.set(0.08, 0.02, 0.04);
+          humerusGroup.add(deltoidMesh);
+
+          epicondyleMarkerMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 14, 14),
+            new THREE.MeshStandardMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.78, visible: false })
+          );
+          epicondyleMarkerMesh.position.set(0.12, -humerusLen, 0);
+          humerusGroup.add(epicondyleMarkerMesh);
+
+          // Forearm (Ulna + rotating Radius)
+          forearmGroup = new THREE.Group();
+          forearmGroup.position.set(0, -humerusLen, 0);
+          humerusGroup.add(forearmGroup);
+
+          const elbowJointMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.28, 18), jointMat);
+          elbowJointMesh.rotation.x = Math.PI / 2;
+          forearmGroup.add(elbowJointMesh);
+
+          const forearmLen = 1.65;
+          const ulnaGeo = new THREE.CylinderGeometry(0.065, 0.055, forearmLen, 14);
+          ulnaGeo.translate(0, -forearmLen / 2, -0.04);
+          const ulnaMesh = new THREE.Mesh(ulnaGeo, boneMat);
+          forearmGroup.add(ulnaMesh);
+
+          const radiusGroup = new THREE.Group();
+          radiusGroup.position.set(0.05, 0, 0.05);
+          const radiusGeo = new THREE.CylinderGeometry(0.06, 0.07, forearmLen, 14);
+          radiusGeo.translate(0, -forearmLen / 2, 0);
+          const radiusMesh = new THREE.Mesh(radiusGeo, boneOutlineMat);
+          radiusGroup.add(radiusMesh);
+          forearmGroup.add(radiusGroup);
+          forearmGroup.userData.radiusGroup = radiusGroup;
+
+          // Wrist & Hand (Palm + 4 digits + thumb)
+          handGroup = new THREE.Group();
+          handGroup.position.set(0, -forearmLen, 0);
+          forearmGroup.add(handGroup);
+
+          const wristJointMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), jointMat);
+          handGroup.add(wristJointMesh);
+
+          wristHighlightMesh = new THREE.Mesh(
+            new THREE.TorusGeometry(0.17, 0.035, 10, 20),
+            new THREE.MeshBasicMaterial({ color: 0xf43f5e, visible: false })
+          );
+          wristHighlightMesh.rotation.x = Math.PI / 2;
+          handGroup.add(wristHighlightMesh);
+
+          const palmGeo = new THREE.BoxGeometry(0.24, 0.46, 0.09);
+          palmGeo.translate(0, -0.25, 0);
+          const palmMesh = new THREE.Mesh(palmGeo, boneMat);
+          handGroup.add(palmMesh);
+
+          for (let i = 0; i < 4; i++) {
+            const xOff = -0.085 + i * 0.056;
+            const fingerGeo = new THREE.CylinderGeometry(0.022, 0.025, 0.34, 10);
+            fingerGeo.translate(0, -0.17, 0);
+            const finger = new THREE.Mesh(fingerGeo, boneOutlineMat);
+            finger.position.set(xOff, -0.48, 0);
+            handGroup.add(finger);
+          }
+
+          const thumbGroup = new THREE.Group();
+          thumbGroup.position.set(0.13, -0.18, 0.03);
+          const thumbGeo = new THREE.CylinderGeometry(0.028, 0.032, 0.28, 10);
+          thumbGeo.translate(0, -0.14, 0);
+          const thumbMesh = new THREE.Mesh(thumbGeo, boneMat);
+          thumbMesh.rotation.z = 0.55;
+          thumbGroup.add(thumbMesh);
+          handGroup.add(thumbGroup);
+          handGroup.userData.thumbGroup = thumbGroup;
+
+          // Force & moment-arm vectors
+          arrowFm = createArrowGroup(0xef4444);
+          arrowWt = createArrowGroup(0xf59e0b);
+          arrowR = createArrowGroup(0x10b981);
+          scene.add(arrowFm);
+          scene.add(arrowWt);
+          scene.add(arrowR);
+
+          const lineMatWt = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+          const lineGeoWt = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(1, 0, 0)
+          ]);
+          momentArmLineWt = new THREE.Line(lineGeoWt, lineMatWt);
+          scene.add(momentArmLineWt);
+
+          const lineMatDm = new THREE.LineBasicMaterial({ color: 0xf87171, linewidth: 2 });
+          const lineGeoDm = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.4, 0, 0)
+          ]);
+          momentArmLineDm = new THREE.Line(lineGeoDm, lineMatDm);
+          scene.add(momentArmLineDm);
+
+          bindPointerOrbitControls();
+          window.addEventListener('resize', handleResize);
+        } catch (err) {
+          showError('Error initializing 3D scene: ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      function updateCameraPosition() {
+        if (!camera) return;
+        const { radius, theta, phi } = orbitSpherical;
+        const clampedPhi = Math.max(0.2, Math.min(Math.PI - 0.2, phi));
+        camera.position.x = orbitTarget.x + radius * Math.sin(clampedPhi) * Math.sin(theta);
+        camera.position.y = orbitTarget.y + radius * Math.cos(clampedPhi);
+        camera.position.z = orbitTarget.z + radius * Math.sin(clampedPhi) * Math.cos(theta);
+        camera.lookAt(orbitTarget);
+      }
+
+      function bindPointerOrbitControls() {
+        const el = renderer.domElement;
+
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        el.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          dragButton = e.button;
+          prevPointer.x = e.clientX;
+          prevPointer.y = e.clientY;
+          el.setPointerCapture(e.pointerId);
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          prevPointer.x = e.clientX;
+          prevPointer.y = e.clientY;
+
+          if (dragButton === 2 || e.shiftKey) {
+            const panSpeed = 0.008;
+            orbitTarget.x -= dx * panSpeed;
+            orbitTarget.y += dy * panSpeed;
+          } else {
+            const rotSpeed = 0.0075;
+            orbitSpherical.theta -= dx * rotSpeed;
+            orbitSpherical.phi -= dy * rotSpeed;
+          }
+          updateCameraPosition();
+        });
+
+        const endDrag = (e) => {
+          if (isDragging) {
+            isDragging = false;
+            try {
+              el.releasePointerCapture(e.pointerId);
+            } catch (_) {}
+          }
+        };
+
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+
+        el.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY > 0 ? 1.08 : 0.92;
+            orbitSpherical.radius = Math.max(3.6, Math.min(16, orbitSpherical.radius * zoomFactor));
+            updateCameraPosition();
+          },
+          { passive: false }
+        );
+      }
+
+      function handleResize() {
+        if (!renderer || !camera || !dom.container) return;
+        const w = dom.container.clientWidth || window.innerWidth;
+        const h = dom.container.clientHeight || window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      // =========================================================================
+      // 5. BIOMECHANICAL CALCULATIONS & 3D SYNC
+      // =========================================================================
+      function computeBiomechanics() {
+        const wt = Number(state.wt) || 0;
+        const dwt = Number(state.dwt) || 0;
+        const dm = Math.max(0.5, Number(state.dm) || 1);
+
+        const loadTorque = wt * dwt;
+        const fm = loadTorque / dm;
+
+        let reactionForce = fm;
+        let reactionLabel = 'R_h';
+        if (state.moduleIndex === 2) {
+          reactionForce = fm - wt;
+          reactionLabel = 'R';
+        }
+
+        const elevation = Math.max(Number(state.abduction), Number(state.flexion));
+        const scapularDeg = elevation > 30 ? (elevation - 30) * (1 / 3) : 0;
+        const ghDeg = Math.max(0, elevation - scapularDeg);
+
+        return {
+          wt,
+          dwt,
+          dm,
+          loadTorque,
+          fm,
+          reactionForce,
+          reactionLabel,
+          scapularDeg,
+          ghDeg
+        };
+      }
+
+      function sync3DModelWithState(bio) {
+        if (!humerusGroup || !forearmGroup || !handGroup || !scapulaGroup) return;
+
+        const abdRad = THREE.MathUtils.degToRad(state.abduction);
+        const flexRad = THREE.MathUtils.degToRad(state.flexion);
+        const scapRad = THREE.MathUtils.degToRad(bio.scapularDeg);
+        const elbowRad = THREE.MathUtils.degToRad(state.elbowFlexion);
+        const proRad = THREE.MathUtils.degToRad(state.pronation);
+        const wristFlexRad = THREE.MathUtils.degToRad(state.wristFlex);
+        const wristDevRad = THREE.MathUtils.degToRad(state.wristDev);
+
+        scapulaGroup.rotation.z = scapRad * 0.65;
+        scapulaGroup.position.y = 0.88 + scapRad * 0.25;
+
+        humerusGroup.rotation.z = abdRad;
+        humerusGroup.rotation.x = -flexRad;
+
+        const carryingAngle = THREE.MathUtils.degToRad(state.elbowFlexion < 15 ? 8 : 2);
+        forearmGroup.rotation.x = -elbowRad;
+        forearmGroup.rotation.z = carryingAngle;
+
+        if (forearmGroup.userData.radiusGroup) {
+          forearmGroup.userData.radiusGroup.rotation.y = proRad;
+        }
+
+        handGroup.rotation.x = -wristFlexRad;
+        handGroup.rotation.z = wristDevRad;
+
+        if (handGroup.userData.thumbGroup) {
+          const opp = state.moduleIndex === 3 ? 0.35 : 0.05;
+          handGroup.userData.thumbGroup.rotation.x = opp;
+        }
+
+        dislocationHaloMesh.visible = state.injury === 'shoulder_dislocation';
+        cuffMarkerMesh.material.color.setHex(state.injury === 'rotator_cuff' ? 0xf43f5e : 0xf97316);
+        cuffMarkerMesh.material.opacity = state.injury === 'rotator_cuff' ? 0.95 : 0.72;
+        epicondyleMarkerMesh.visible = state.injury === 'epicondylalgia';
+        wristHighlightMesh.visible = state.injury === 'wrist_sprain';
+
+        humerusGroup.updateWorldMatrix(true, true);
+        forearmGroup.updateWorldMatrix(true, true);
+
+        const ghWorldPos = new THREE.Vector3();
+        humerusGroup.getWorldPosition(ghWorldPos);
+
+        const elbowWorldPos = new THREE.Vector3();
+        forearmGroup.getWorldPosition(elbowWorldPos);
+
+        const loadOrigin = state.moduleIndex === 2
+          ? elbowWorldPos.clone().add(new THREE.Vector3(0.75, -0.15, 0))
+          : ghWorldPos.clone().add(new THREE.Vector3(1.45, -0.35, 0));
+        const wtLen = 0.45 + (bio.wt / 100) * 1.35;
+        updateArrowVector(arrowWt, loadOrigin, new THREE.Vector3(0, -1, 0), wtLen);
+
+        const fmLen = 0.45 + Math.min(1.8, (bio.fm / 450) * 1.5);
+        if (state.moduleIndex === 2) {
+          updateArrowVector(arrowFm, elbowWorldPos.clone().add(new THREE.Vector3(0.28, 0.05, 0.12)), new THREE.Vector3(0, 1, 0), fmLen);
+          const rLen = 0.35 + Math.min(1.5, (Math.abs(bio.reactionForce) / 300) * 1.3);
+          const rDir = bio.reactionForce >= 0 ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 1, 0);
+          updateArrowVector(arrowR, elbowWorldPos.clone().add(new THREE.Vector3(-0.18, 0, 0.12)), rDir, rLen);
+        } else {
+          updateArrowVector(arrowFm, ghWorldPos.clone().add(new THREE.Vector3(0.14, 0.1, 0.16)), new THREE.Vector3(-0.25, 0.96, 0), fmLen);
+          const rLen = 0.45 + Math.min(1.8, (Math.abs(bio.reactionForce) / 450) * 1.5);
+          updateArrowVector(arrowR, ghWorldPos.clone().add(new THREE.Vector3(0, -0.14, 0.16)), new THREE.Vector3(1, 0, 0), rLen);
+        }
+
+        const armWtSpan = Math.max(0.3, (bio.dwt / 60) * 2.2);
+        const pWtStart = new THREE.Vector3(ghWorldPos.x, ghWorldPos.y - 1.15, 0.35);
+        const pWtEnd = new THREE.Vector3(ghWorldPos.x + armWtSpan, ghWorldPos.y - 1.15, 0.35);
+        momentArmLineWt.geometry.setFromPoints([pWtStart, pWtEnd]);
+
+        const armDmSpan = Math.max(0.18, (bio.dm / 15) * 0.95);
+        const pDmStart = new THREE.Vector3(ghWorldPos.x, ghWorldPos.y + 0.55, 0.35);
+        const pDmEnd = new THREE.Vector3(ghWorldPos.x + armDmSpan, ghWorldPos.y + 0.55, 0.35);
+        momentArmLineDm.geometry.setFromPoints([pDmStart, pDmEnd]);
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING & EVENTS
+      // =========================================================================
+      function renderUI() {
+        const dict = I18N[state.lang];
+        const isAr = state.lang === 'ar';
+
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+        document.documentElement.dir = dict.dir;
+        document.body.classList.toggle('lang-ar', isAr);
+        document.body.classList.toggle('lang-en', !isAr);
+
+        dom.playPauseIcon.innerHTML = state.isPlaying ? ICONS.pause : ICONS.play;
+        dom.playPauseLabel.textContent = state.isPlaying ? dict.pause : dict.play;
+        dom.resetLabel.textContent = dict.reset;
+        dom.langLabel.textContent = dict.langBtn;
+        dom.panelLabel.textContent = dict.panelBtn;
+
+        dom.controlPanel.classList.toggle('hidden', !state.panelOpen);
+
+        dom.legendFm.textContent = dict.legendFm;
+        dom.legendWt.textContent = dict.legendWt;
+        dom.legendR.textContent = dict.legendR;
+        dom.legendArm.textContent = dict.legendArm;
+
+        dom.lblModuleSelect.textContent = dict.moduleSelect;
+        dom.moduleBtns.forEach((btn, idx) => {
+          const mod = dict.modules[idx];
+          btn.textContent = mod.short;
+          const active = idx === state.moduleIndex;
+          btn.className =
+            'module-btn text-start px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ' +
+            (active
+              ? 'bg-sky-600 text-white border-sky-400 shadow-xs'
+              : 'bg-[#232e1e]/90 text-[#dce5d8] border-[#384831] hover:bg-[#2d3b27]');
+        });
+
+        const currentMod = dict.modules[state.moduleIndex];
+        dom.moduleTitle.textContent = currentMod.title;
+        dom.moduleBadge.textContent = currentMod.badge;
+        dom.moduleSummary.textContent = currentMod.summary;
+        dom.moduleBullets.innerHTML = '';
+        currentMod.bullets.forEach((bText) => {
+          const li = document.createElement('li');
+          li.textContent = bText;
+          dom.moduleBullets.appendChild(li);
+        });
+
+        dom.injurySection.classList.toggle('hidden', state.moduleIndex !== 3);
+        dom.lblInjuryTitle.textContent = dict.injuryTitle;
+        const injuryObj = dict.injuries[state.injury] || dict.injuries.none;
+        dom.injuryRegionTag.textContent = injuryObj.tag;
+        dom.injuryDesc.textContent = injuryObj.desc;
+
+        dom.injuryBtns.forEach((btn) => {
+          const key = btn.getAttribute('data-injury');
+          const info = dict.injuries[key];
+          btn.textContent = info ? info.label : key;
+          const isSelected = key === state.injury;
+          const spanClass = key === 'wrist_sprain' ? 'col-span-2 ' : '';
+          btn.className =
+            spanClass +
+            'injury-btn px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ' +
+            (isSelected
+              ? 'bg-rose-600 text-white border-rose-400'
+              : 'bg-[#232e1e]/90 text-rose-200 border-rose-800/70 hover:bg-rose-950/60');
+        });
+
+        const bio = computeBiomechanics();
+        dom.lblKinematics.textContent = dict.kinematicsTitle;
+        dom.rhythmReadout.textContent = `${dict.rhythmPrefix} GH ${bio.ghDeg.toFixed(0)}° / Sc ${bio.scapularDeg.toFixed(0)}°`;
+
+        dom.lblAbduction.textContent = dict.abduction;
+        dom.valAbduction.textContent = `${state.abduction}°`;
+        dom.sliderAbduction.value = String(state.abduction);
+
+        dom.lblFlexion.textContent = dict.flexion;
+        dom.valFlexion.textContent = `${state.flexion}°`;
+        dom.sliderFlexion.value = String(state.flexion);
+
+        dom.lblElbow.textContent = dict.elbow;
+        dom.valElbow.textContent = `${state.elbowFlexion}°`;
+        dom.sliderElbow.value = String(state.elbowFlexion);
+
+        dom.lblPronation.textContent = dict.pronation;
+        dom.valPronation.textContent = `${state.pronation}°`;
+        dom.sliderPronation.value = String(state.pronation);
+
+        dom.lblWristFlex.textContent = dict.wristFlex;
+        dom.valWristFlex.textContent = `${state.wristFlex}°`;
+        dom.sliderWristFlex.value = String(state.wristFlex);
+
+        dom.lblWristDev.textContent = dict.wristDev;
+        dom.valWristDev.textContent = `${state.wristDev}°`;
+        dom.sliderWristDev.value = String(state.wristDev);
+
+        dom.lblEquilibrium.textContent = dict.equilibriumTitle;
+        dom.lblWt.textContent = dict.wt;
+        dom.valWt.textContent = `${bio.wt.toFixed(0)} N`;
+        dom.sliderWt.value = String(bio.wt);
+
+        dom.lblDwt.textContent = dict.dwt;
+        dom.valDwt.textContent = `${bio.dwt.toFixed(0)} cm`;
+        dom.sliderDwt.value = String(bio.dwt);
+
+        dom.lblDm.textContent = dict.dm;
+        dom.valDm.textContent = `${bio.dm.toFixed(1)} cm`;
+        dom.sliderDm.value = String(bio.dm);
+
+        dom.lblOutTorque.textContent = dict.outTorque;
+        dom.outTorque.textContent = `${bio.loadTorque.toFixed(0)} N·cm`;
+
+        dom.lblOutFm.textContent = dict.outFm;
+        dom.outFm.textContent = `${bio.fm.toFixed(1)} N`;
+
+        dom.lblOutR.textContent = `${dict.outR} (${bio.reactionLabel})`;
+        dom.outR.textContent = `${bio.reactionForce.toFixed(1)} N`;
+
+        if (state.moduleIndex === 2) {
+          dom.formulaBox.innerHTML =
+            `F_m = (${bio.wt.toFixed(0)} N × ${bio.dwt.toFixed(0)} cm) / ${bio.dm.toFixed(1)} cm = <b>${bio.fm.toFixed(1)} N</b><br/>` +
+            `∑F_v = F_m − wt − R = 0 → R = ${bio.fm.toFixed(1)} − ${bio.wt.toFixed(0)} = <b>${bio.reactionForce.toFixed(1)} N</b>`;
+        } else {
+          dom.formulaBox.innerHTML =
+            `∑T_s = F_m(${bio.dm.toFixed(1)} cm) − ${bio.wt.toFixed(0)} N(${bio.dwt.toFixed(0)} cm) = 0<br/>` +
+            `F_m = <b>${bio.fm.toFixed(1)} N</b>  |  R_h = F_m = <b>${bio.reactionForce.toFixed(1)} N</b>`;
+        }
+
+        dom.cameraHint.textContent = dict.cameraHint;
+
+        sync3DModelWithState(bio);
+      }
+
+      function applyModulePreset(index) {
+        state.moduleIndex = index;
+        if (index === 0) {
+          state.abduction = 45;
+          state.flexion = 10;
+          state.elbowFlexion = 15;
+          state.pronation = 0;
+          state.wristFlex = 0;
+          state.wristDev = 0;
+          state.injury = 'none';
+        } else if (index === 1) {
+          state.abduction = 90;
+          state.flexion = 0;
+          state.elbowFlexion = 0;
+          state.pronation = 0;
+          state.wristFlex = 0;
+          state.wristDev = 0;
+          state.wt = 33;
+          state.dwt = 30;
+          state.dm = 3.0;
+          state.injury = 'none';
+        } else if (index === 2) {
+          state.abduction = 0;
+          state.flexion = 0;
+          state.elbowFlexion = 90;
+          state.pronation = 0;
+          state.wristFlex = 0;
+          state.wristDev = 0;
+          state.wt = 15;
+          state.dwt = 15;
+          state.dm = 5.0;
+          state.injury = 'none';
+        } else if (index === 3) {
+          state.abduction = 20;
+          state.flexion = 15;
+          state.elbowFlexion = 85;
+          state.pronation = 25;
+          state.wristFlex = 15;
+          state.wristDev = 10;
+        }
+        renderUI();
+      }
+
+      function resetToNormalState() {
+        state.isPlaying = false;
+        animPhase = 0;
+        Object.assign(state, DEFAULT_STATE, {
+          lang: state.lang,
+          panelOpen: state.panelOpen
+        });
+        orbitSpherical = { radius: 8.2, theta: 0.32, phi: 1.38 };
+        orbitTarget = new THREE.Vector3(0.4, 0.25, 0);
+        updateCameraPosition();
+        renderUI();
+      }
+
+      dom.btnPlayPause.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        renderUI();
+      });
+
+      dom.btnReset.addEventListener('click', resetToNormalState);
+
+      dom.btnLang.addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        renderUI();
+      });
+
+      dom.btnTogglePanel.addEventListener('click', () => {
+        state.panelOpen = !state.panelOpen;
+        renderUI();
+      });
+
+      dom.moduleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-module'), 10) || 0;
+          applyModulePreset(idx);
+        });
+      });
+
+      dom.injuryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.injury = btn.getAttribute('data-injury') || 'none';
+          renderUI();
+        });
+      });
+
+      dom.btnPreset71.addEventListener('click', () => {
+        state.moduleIndex = 1;
+        state.abduction = 90;
+        state.flexion = 0;
+        state.elbowFlexion = 0;
+        state.wt = 33;
+        state.dwt = 30;
+        state.dm = 3.0;
+        renderUI();
+      });
+
+      dom.btnPreset72.addEventListener('click', () => {
+        state.moduleIndex = 2;
+        state.abduction = 0;
+        state.flexion = 0;
+        state.elbowFlexion = 90;
+        state.wt = 15;
+        state.dwt = 15;
+        state.dm = 5.0;
+        renderUI();
+      });
+
+      const sliderBindings = [
+        { el: dom.sliderAbduction, key: 'abduction', isFloat: false },
+        { el: dom.sliderFlexion, key: 'flexion', isFloat: false },
+        { el: dom.sliderElbow, key: 'elbowFlexion', isFloat: false },
+        { el: dom.sliderPronation, key: 'pronation', isFloat: false },
+        { el: dom.sliderWristFlex, key: 'wristFlex', isFloat: false },
+        { el: dom.sliderWristDev, key: 'wristDev', isFloat: false },
+        { el: dom.sliderWt, key: 'wt', isFloat: false },
+        { el: dom.sliderDwt, key: 'dwt', isFloat: false },
+        { el: dom.sliderDm, key: 'dm', isFloat: true }
+      ];
+
+      sliderBindings.forEach(({ el, key, isFloat }) => {
+        el.addEventListener('input', () => {
+          state.isPlaying = false;
+          state[key] = isFloat ? parseFloat(el.value) : parseInt(el.value, 10);
+          renderUI();
+        });
+      });
+
+      // =========================================================================
+      // 7. ANIMATION LOOP & IMMEDIATE INITIALIZATION
+      // =========================================================================
+      let lastTimestamp = 0;
+
+      function animateLoop(timestamp) {
+        requestAnimationFrame(animateLoop);
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (state.isPlaying) {
+          animPhase += dt * 1.4;
+          const wave = 0.5 + 0.5 * Math.sin(animPhase);
+
+          if (state.moduleIndex === 2) {
+            state.elbowFlexion = Math.round(15 + wave * 95);
+            state.pronation = Math.round(Math.sin(animPhase * 0.8) * 65);
+          } else if (state.moduleIndex === 3) {
+            state.elbowFlexion = 80;
+            state.wristFlex = Math.round(Math.sin(animPhase) * 45);
+            state.wristDev = Math.round(Math.cos(animPhase) * 22);
+          } else {
+            state.abduction = Math.round(10 + wave * 115);
+            state.flexion = Math.round(Math.sin(animPhase * 0.5) * 20);
+          }
+          renderUI();
+        }
+
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+      }
+
+      function startSimulation() {
+        initThreeScene();
+        renderUI();
+        requestAnimationFrame(animateLoop);
+      }
+
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        startSimulation();
+      } else {
+        window.addEventListener('DOMContentLoaded', startSimulation);
+      }
+    })();
+  </script>
+</body>
+</html>
