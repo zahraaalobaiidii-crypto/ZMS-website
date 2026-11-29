@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinematics & Biomechanics Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            font-family: 'Tajawal', 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+        html[lang="en"] * {
+            font-family: 'Inter', 'Tajawal', sans-serif;
+        }
+        html, body {
+            background-color: #E5E7EB !important;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        canvas {
+            background-color: #F8FAFC;
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #CBD5E1;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0284C7;
+            cursor: pointer;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-[#E5E7EB] text-slate-900 min-h-screen flex flex-col items-center justify-start p-2 sm:p-4">
+
+    <main class="w-full max-w-6xl bg-[#E5E7EB] flex flex-col gap-3">
+        
+        <!-- شريط التبويبات وزر تبديل اللغة -->
+        <nav aria-label="أقسام المحاكاة" class="w-full flex flex-wrap items-center justify-between gap-2 py-1">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1">
+                <button onclick="switchTab('kinematics')" id="tab-kinematics" class="tab-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all whitespace-nowrap border border-sky-600 bg-sky-600 text-white shadow-sm">
+                    ١. المتغيرات الكينماتيكية
+                </button>
+                <button onclick="switchTab('motion-types')" id="tab-motion-types" class="tab-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all whitespace-nowrap border border-slate-300 bg-[#F8FAFC] text-slate-700 hover:bg-white">
+                    ٢. أنواع الحركة
+                </button>
+                <button onclick="switchTab('planes-axes')" id="tab-planes-axes" class="tab-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all whitespace-nowrap border border-slate-300 bg-[#F8FAFC] text-slate-700 hover:bg-white">
+                    ٣. المستويات والمحاور التشريحية
+                </button>
+                <button onclick="switchTab('chains')" id="tab-chains" class="tab-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all whitespace-nowrap border border-slate-300 bg-[#F8FAFC] text-slate-700 hover:bg-white">
+                    ٤. السلاسل الكينماتيكية
+                </button>
+            </div>
+
+            <button onclick="toggleLanguage()" id="btn-lang-toggle" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold border-2 border-sky-600 bg-[#F8FAFC] text-sky-700 hover:bg-sky-600 hover:text-white transition-all flex items-center gap-1.5 shadow-sm shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+                </svg>
+                <span id="lang-toggle-label">English</span>
+            </button>
+        </nav>
+
+        <!-- =====================================================================
+             القسم الأول: المتغيرات الكينماتيكية (الموضع، السرعة، التسارع، المتجهات)
+        ====================================================================== -->
+        <section id="panel-kinematics" class="module-panel w-full flex flex-col gap-3">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <div class="lg:col-span-7 border border-slate-300 rounded-2xl p-3 bg-[#F8FAFC] shadow-sm flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span id="lbl-kin-track-title" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                            محاكاة الحركة الخطية والمتجهات (Vectors vs Scalars)
+                        </span>
+                        <div class="flex items-center gap-3 text-xs font-bold">
+                            <label class="flex items-center gap-1 cursor-pointer select-none text-slate-700">
+                                <input type="checkbox" id="chk-vectors" checked onchange="drawKinematicsTrack()" class="accent-sky-600 w-3.5 h-3.5 rounded">
+                                <span id="lbl-show-vectors">المتجهات</span>
+                            </label>
+                            <span class="flex items-center gap-1 text-sky-700"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> <span id="lbl-leg-v">السرعة (v)</span></span>
+                            <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> <span id="lbl-leg-a">التسارع (a)</span></span>
+                            <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> <span id="lbl-leg-x">الإزاحة (Δx)</span></span>
+                        </div>
+                    </div>
+                    <div class="w-full h-56 sm:h-64 relative rounded-xl overflow-hidden border border-slate-300 bg-[#F8FAFC]">
+                        <canvas id="canvas-kinematics-track"></canvas>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 pt-2 border-t border-slate-200 text-center">
+                        <div class="bg-white border border-slate-200 rounded-xl p-2">
+                            <div id="lbl-read-t" class="text-[11px] text-slate-500">الزمن (Time)</div>
+                            <div id="readout-t" class="text-base font-extrabold text-slate-900" dir="ltr">0.00 s</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                            <div id="lbl-read-x" class="text-[11px] text-emerald-700">الإزاحة (Displacement)</div>
+                            <div id="readout-x" class="text-base font-extrabold text-emerald-800" dir="ltr">0.00 m</div>
+                        </div>
+                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-2">
+                            <div id="lbl-read-v" class="text-[11px] text-sky-700">السرعة المتجهة (Velocity)</div>
+                            <div id="readout-v" class="text-base font-extrabold text-sky-800" dir="ltr">0.00 m/s</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2">
+                            <div id="lbl-read-dist" class="text-[11px] text-rose-700">المسافة الكلية (Distance)</div>
+                            <div id="readout-dist" class="text-base font-extrabold text-rose-800" dir="ltr">0.00 m</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 border border-slate-300 rounded-2xl p-3 bg-[#F8FAFC] shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-1">
+                        <span id="lbl-kin-graphs-title" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                            المنحنيات الكينماتيكية اللحظية (x, v, a vs t)
+                        </span>
+                        <span id="motion-phase-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200">
+                            حركة منتظمة
+                        </span>
+                    </div>
+                    <div class="w-full h-64 sm:h-72 relative rounded-xl overflow-hidden border border-slate-300 bg-[#F8FAFC]">
+                        <canvas id="canvas-kinematics-graphs"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border border-slate-300 rounded-2xl p-3 sm:p-4 bg-[#F8FAFC] shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-4 flex flex-wrap items-center gap-2">
+                    <button id="btn-kin-play" onclick="toggleKinPlay()" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm">
+                        تشغيل (Play)
+                    </button>
+                    <button id="btn-kin-reset" onclick="resetKin()" class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm transition">
+                        إعادة ضبط
+                    </button>
+                    <button id="btn-kin-preset" onclick="setKinPreset('decel')" class="w-full py-1.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs transition">
+                        تجربة التباطؤ وتغيير الاتجاه (Deceleration & Reversal)
+                    </button>
+                </div>
+
+                <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="lbl-slider-v0" class="text-slate-700">السرعة الابتدائية (v₀)</span>
+                            <span id="val-v0" class="text-sky-700" dir="ltr">4.0 m/s</span>
+                        </div>
+                        <input type="range" id="slider-v0" min="-8" max="10" step="0.5" value="4" oninput="updateKinParams()">
+                        <div class="flex justify-between text-[10px] text-slate-500" dir="ltr">
+                            <span>-8 m/s</span><span>0</span><span>+10 m/s</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="lbl-slider-a" class="text-slate-700">التسارع (a)</span>
+                            <span id="val-a" class="text-rose-700" dir="ltr">0.5 m/s²</span>
+                        </div>
+                        <input type="range" id="slider-a" min="-4" max="4" step="0.2" value="0.5" oninput="updateKinParams()">
+                        <div class="flex justify-between text-[10px] text-slate-500">
+                            <span id="lbl-acc-pos">تسارع (+)</span><span id="lbl-acc-zero">ثابت (0)</span><span id="lbl-acc-neg">تباطؤ (-)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             القسم الثاني: أنواع الحركة (خطية، زاوية، عامة)
+        ====================================================================== -->
+        <section id="panel-motion-types" class="module-panel hidden w-full flex flex-col gap-3">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <div class="lg:col-span-8 border border-slate-300 rounded-2xl p-3 bg-[#F8FAFC] shadow-sm flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="setMotionSubType('rectilinear')" id="sub-rectilinear" class="sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white">
+                                خطية مستقيمة (Rectilinear)
+                            </button>
+                            <button onclick="setMotionSubType('curvilinear')" id="sub-curvilinear" class="sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+                                خطية منحنية (Curvilinear)
+                            </button>
+                            <button onclick="setMotionSubType('angular')" id="sub-angular" class="sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+                                زاوية / دورانية (Angular)
+                            </button>
+                            <button onclick="setMotionSubType('general')" id="sub-general" class="sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">
+                                عامة / مركبة (General Motion)
+                            </button>
+                        </div>
+                        <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" id="chk-trails" checked class="accent-sky-600 w-4 h-4 rounded">
+                            <span id="lbl-show-trails">إظهار مسار النقاط</span>
+                        </label>
+                    </div>
+                    <div class="w-full h-72 sm:h-80 relative rounded-xl overflow-hidden border border-slate-300 bg-[#F8FAFC]">
+                        <canvas id="canvas-motion-types"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 border border-slate-300 rounded-2xl p-4 bg-[#F8FAFC] shadow-sm flex flex-col justify-between gap-3">
+                    <div>
+                        <h3 id="motion-type-title" class="text-base font-extrabold text-slate-900 mb-1">
+                            الحركة الخطية المستقيمة (Rectilinear)
+                        </h3>
+                        <p id="motion-type-desc" class="text-xs text-slate-600 leading-relaxed">
+                            تتحرك جميع نقاط الجسم بنفس المسافة وفي نفس الاتجاه وعلى طول خط مستقيم متوازٍ، مثل انزلاق متزلج في مسار مستقيم.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-3 bg-white p-3 rounded-xl border border-slate-200">
+                        <div id="ctrl-angular-box" class="hidden flex-col gap-1.5">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span id="lbl-joint-theta" class="text-slate-700">زاوية مفصل الركبة (θ)</span>
+                                <span id="val-joint-theta" class="text-sky-700" dir="ltr">45° (0.79 rad)</span>
+                            </div>
+                            <input type="range" id="slider-joint-theta" min="0" max="135" value="45" oninput="manualAngularUpdate()">
+                        </div>
+
+                        <div id="ctrl-speed-box" class="flex flex-col gap-1.5">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span id="lbl-motion-speed" class="text-slate-700">سرعة المحاكاة</span>
+                                <span id="val-motion-speed" class="text-sky-700" dir="ltr">1.0x</span>
+                            </div>
+                            <input type="range" id="slider-motion-speed" min="0.2" max="2.5" step="0.1" value="1.0" oninput="document.getElementById('val-motion-speed').textContent = parseFloat(this.value).toFixed(1) + 'x'">
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button id="btn-motion-toggle" onclick="toggleMotionPause()" class="flex-1 py-2 rounded-xl bg-sky-600 text-white font-extrabold text-xs hover:bg-sky-700 transition">
+                                إيقاف مؤقت / استئناف
+                            </button>
+                            <button id="btn-motion-reset" onclick="resetMotionSubType()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-slate-800 font-bold text-xs hover:bg-slate-200 transition">
+                                إعادة
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="border border-slate-200 bg-white rounded-xl p-2">
+                            <div id="lbl-mtype-linear" class="text-[11px] text-slate-500">الإزاحة الخطية</div>
+                            <div id="mtype-linear-val" class="text-sm font-extrabold text-emerald-700" dir="ltr">0.0 m</div>
+                        </div>
+                        <div class="border border-slate-200 bg-white rounded-xl p-2">
+                            <div id="lbl-mtype-angular" class="text-[11px] text-slate-500">الزاوية / السرعة الزاوية</div>
+                            <div id="mtype-angular-val" class="text-sm font-extrabold text-sky-700" dir="ltr">0° / 0 rad/s</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             القسم الثالث: المستويات والمحاور التشريحية ودرجات الحرية
+        ====================================================================== -->
+        <section id="panel-planes-axes" class="module-panel hidden w-full flex flex-col gap-3">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <div class="lg:col-span-7 border border-slate-300 rounded-2xl p-3 bg-[#F8FAFC] shadow-sm flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span id="lbl-3d-hint" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                            النموذج التشريحي القياسي — اسحب للتدوير ثلاثي الأبعاد
+                        </span>
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                            <span id="plane-badge" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300">
+                                المستوى السهمي (Sagittal)
+                            </span>
+                            <span id="axis-badge" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-300">
+                                المحور الجبهي (Frontal Axis)
+                            </span>
+                        </div>
+                    </div>
+                    <div class="w-full h-80 sm:h-96 relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden border border-slate-300 bg-[#F8FAFC]">
+                        <canvas id="canvas-planes"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 border border-slate-300 rounded-2xl p-4 bg-[#F8FAFC] shadow-sm flex flex-col justify-between gap-3">
+                    <div class="flex flex-col gap-2">
+                        <label id="lbl-choose-plane" class="text-xs font-bold text-slate-700">١. اختر المستوى التشريحي والمحور العمودي عليه:</label>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="selectAnatomicalPlane('sagittal')" id="btn-plane-sagittal" class="plane-select-btn text-start p-2.5 rounded-xl border-2 border-rose-500 bg-rose-50 transition flex items-center justify-between">
+                                <div>
+                                    <div id="lbl-p-sag-title" class="text-xs font-extrabold text-rose-900">المستوى السهمي (Sagittal Plane)</div>
+                                    <div id="lbl-p-sag-sub" class="text-[11px] text-slate-600">يقسم الجسم إلى يمين ويسار • يدور حول <b>المحور الجبهي (Frontal Axis)</b></div>
+                                </div>
+                                <span id="lbl-p-sag-tag" class="text-xs font-bold text-rose-700 shrink-0 ms-2">انثناء / مد</span>
+                            </button>
+
+                            <button onclick="selectAnatomicalPlane('frontal')" id="btn-plane-frontal" class="plane-select-btn text-start p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 transition flex items-center justify-between">
+                                <div>
+                                    <div id="lbl-p-fro-title" class="text-xs font-extrabold text-emerald-900">المستوى الجبهي / الإكليلي (Frontal Plane)</div>
+                                    <div id="lbl-p-fro-sub" class="text-[11px] text-slate-600">يقسم الجسم إلى أمام وخلف • يدور حول <b>المحور السهمي (Sagittal Axis)</b></div>
+                                </div>
+                                <span id="lbl-p-fro-tag" class="text-xs font-bold text-emerald-700 shrink-0 ms-2">تبعيد / تقريب</span>
+                            </button>
+
+                            <button onclick="selectAnatomicalPlane('transverse')" id="btn-plane-transverse" class="plane-select-btn text-start p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 transition flex items-center justify-between">
+                                <div>
+                                    <div id="lbl-p-tra-title" class="text-xs font-extrabold text-indigo-900">المستوى المستعرض / الأفقي (Transverse Plane)</div>
+                                    <div id="lbl-p-tra-sub" class="text-[11px] text-slate-600">يقسم الجسم إلى علوي وسفلي • يدور حول <b>المحور الطولي (Longitudinal Axis)</b></div>
+                                </div>
+                                <span id="lbl-p-tra-tag" class="text-xs font-bold text-indigo-700 shrink-0 ms-2">دوران</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col gap-2">
+                        <div class="flex justify-between items-center text-xs font-bold">
+                            <span id="plane-movement-label" class="text-slate-800">حركة الكتف: الانثناء والمد (Flexion / Extension)</span>
+                            <span id="plane-angle-readout" class="text-sky-700 text-sm font-extrabold" dir="ltr">+45°</span>
+                        </div>
+                        <input type="range" id="slider-plane-angle" min="-45" max="150" value="45" oninput="updatePlaneAngle(this.value)">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500">
+                            <span id="plane-min-label">فرط المد (-45°)</span>
+                            <span id="plane-zero-label">الوضع التشريحي (0°)</span>
+                            <span id="plane-max-label">انثناء كامل (+150°)</span>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-3 bg-white">
+                        <div id="lbl-dof-title" class="text-xs font-extrabold text-slate-800 mb-1.5">درجات الحرية للمفصل (Degrees of Freedom - DOF):</div>
+                        <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                            <button onclick="selectAnatomicalPlane('sagittal')" class="p-2 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 transition cursor-pointer">
+                                <div class="font-extrabold text-slate-900">1 DOF</div>
+                                <div id="lbl-dof-1-type" class="text-slate-600">مفصل رزي (Hinge)</div>
+                                <div id="lbl-dof-1-ex" class="text-[10px] text-sky-700 font-bold">الركبة / المرفق</div>
+                            </button>
+                            <button onclick="selectAnatomicalPlane('frontal')" class="p-2 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 transition cursor-pointer">
+                                <div class="font-extrabold text-slate-900">2 DOF</div>
+                                <div id="lbl-dof-2-type" class="text-slate-600">مفصل لقمي (Condyloid)</div>
+                                <div id="lbl-dof-2-ex" class="text-[10px] text-sky-700 font-bold">الرسغ (Wrist)</div>
+                            </button>
+                            <button onclick="selectAnatomicalPlane('transverse')" class="p-2 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 transition cursor-pointer">
+                                <div class="font-extrabold text-sky-900">3 DOF</div>
+                                <div id="lbl-dof-3-type" class="text-sky-700">مفصل كروي (Ball-Socket)</div>
+                                <div id="lbl-dof-3-ex" class="text-[10px] text-sky-800 font-bold">الكتف / الورك</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             القسم الرابع: السلاسل الكينماتيكية المفتوحة والمغلقة (OKC vs CKC)
+        ====================================================================== -->
+        <section id="panel-chains" class="module-panel hidden w-full flex flex-col gap-3">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                
+                <div class="border border-slate-300 rounded-2xl p-3 sm:p-4 bg-[#F8FAFC] shadow-sm flex flex-col justify-between gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 id="lbl-okc-title" class="text-sm sm:text-base font-extrabold text-sky-800">السلسلة الكينماتيكية المفتوحة (Open Kinematic Chain - OKC)</h3>
+                            <p id="lbl-okc-desc" class="text-xs text-slate-600">الطرف البعيد (القدم) حر الحركة في الفضاء؛ تحريك مفصل الركبة لا يفرض حركة على الورك أو الكاحل.</p>
+                        </div>
+                        <span id="lbl-okc-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-300 whitespace-nowrap shrink-0">
+                            طرف حر (Free Distal)
+                        </span>
+                    </div>
+
+                    <div class="w-full h-60 relative border border-slate-300 rounded-xl overflow-hidden bg-[#F8FAFC]">
+                        <canvas id="canvas-okc"></canvas>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="lbl-okc-slider" class="text-slate-700">تحكم بزاوية الركبة بشكل مستقل (مد الساق / ركل الكرة):</span>
+                            <span id="okc-knee-val" class="text-sky-700 font-extrabold" dir="ltr">75°</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="range" id="slider-okc" min="10" max="110" value="75" class="flex-1" oninput="chainsState.autoPlay = false; updateChainPlayBtn(); drawChains()">
+                            <button id="btn-chains-play" onclick="toggleChainsPlay()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition shrink-0">
+                                تحريك تلقائي
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center text-[11px] pt-1">
+                            <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                                <span id="lbl-okc-hip" class="text-slate-500 block">زاوية الورك (Hip)</span>
+                                <span id="val-okc-hip" class="font-extrabold text-slate-800" dir="ltr">90° (Fixed)</span>
+                            </div>
+                            <div class="bg-sky-50 p-1.5 rounded-lg border border-sky-200">
+                                <span id="lbl-okc-knee" class="text-sky-700 block">زاوية الركبة (Knee)</span>
+                                <span id="okc-knee-badge" class="font-extrabold text-sky-800" dir="ltr">105°</span>
+                            </div>
+                            <div class="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                                <span id="lbl-okc-ankle" class="text-slate-500 block">زاوية الكاحل (Ankle)</span>
+                                <span id="val-okc-ankle" class="font-extrabold text-slate-800" dir="ltr">90° (Free)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border border-slate-300 rounded-2xl p-3 sm:p-4 bg-[#F8FAFC] shadow-sm flex flex-col justify-between gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 id="lbl-ckc-title" class="text-sm sm:text-base font-extrabold text-emerald-800">السلسلة الكينماتيكية المغلقة (Closed Kinematic Chain - CKC)</h3>
+                            <p id="lbl-ckc-desc" class="text-xs text-slate-600">الطرف البعيد (القدم) مثبت على الأرض؛ خفض الورك (القرفصاء Squat) يولّد حركة مترابطة ومتزامنة في جميع المفاصل.</p>
+                        </div>
+                        <span id="lbl-ckc-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap shrink-0">
+                            طرف مثبت (Fixed Distal)
+                        </span>
+                    </div>
+
+                    <div class="w-full h-60 relative border border-slate-300 rounded-xl overflow-hidden bg-[#F8FAFC]">
+                        <canvas id="canvas-ckc"></canvas>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-col gap-2">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span id="lbl-ckc-slider" class="text-slate-700">عمق النزول في القرفصاء (Squat Depth):</span>
+                            <span id="ckc-depth-val" class="text-emerald-700 font-extrabold" dir="ltr">45%</span>
+                        </div>
+                        <input type="range" id="slider-ckc" min="0" max="100" value="45" oninput="chainsState.autoPlay = false; updateChainPlayBtn(); drawChains()">
+                        <div class="grid grid-cols-3 gap-2 text-center text-[11px] pt-1">
+                            <div class="bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
+                                <span id="lbl-ckc-hip" class="text-emerald-700 block">زاوية الورك (Hip)</span>
+                                <span id="ckc-hip-badge" class="font-extrabold text-emerald-800" dir="ltr">128°</span>
+                            </div>
+                            <div class="bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
+                                <span id="lbl-ckc-knee" class="text-emerald-700 block">زاوية الركبة (Knee)</span>
+                                <span id="ckc-knee-badge" class="font-extrabold text-emerald-800" dir="ltr">115°</span>
+                            </div>
+                            <div class="bg-emerald-50 p-1.5 rounded-lg border border-emerald-200">
+                                <span id="lbl-ckc-ankle" class="text-emerald-700 block">زاوية الكاحل (Ankle)</span>
+                                <span id="ckc-ankle-badge" class="font-extrabold text-emerald-800" dir="ltr">72°</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // قاموس الترجمة الثنائي (العربية / الإنكليزية) ونظام التبديل الفوري
+        // =========================================================================
+        let currentLang = 'ar';
+
+        const i18n = {
+            ar: {
+                langBtn: 'English',
+                tabKin: '١. المتغيرات الكينماتيكية',
+                tabMotion: '٢. أنواع الحركة',
+                tabPlanes: '٣. المستويات والمحاور التشريحية',
+                tabChains: '٤. السلاسل الكينماتيكية',
+                kinTrackTitle: 'محاكاة الحركة الخطية والمتجهات (Vectors vs Scalars)',
+                showVectors: 'المتجهات',
+                legV: 'السرعة (v)',
+                legA: 'التسارع (a)',
+                legX: 'الإزاحة (Δx)',
+                readT: 'الزمن (Time)',
+                readX: 'الإزاحة (Displacement)',
+                readV: 'السرعة المتجهة (Velocity)',
+                readDist: 'المسافة الكلية (Distance)',
+                kinGraphsTitle: 'المنحنيات الكينماتيكية اللحظية (x, v, a vs t)',
+                phasePos: 'تسارع موجب (+a)',
+                phaseNeg: 'تباطؤ / تسارع سالب (-a)',
+                phaseZero: 'سرعة ثابتة (a = 0)',
+                btnPlay: 'تشغيل (Play)',
+                btnPause: 'إيقاف مؤقت (Pause)',
+                btnRestart: 'إعادة التشغيل (Restart)',
+                btnReset: 'إعادة ضبط',
+                btnPreset: 'تجربة التباطؤ وتغيير الاتجاه (Deceleration & Reversal)',
+                sliderV0: 'السرعة الابتدائية (v₀)',
+                sliderA: 'التسارع (a)',
+                accPos: 'تسارع (+)',
+                accZero: 'ثابت (0)',
+                accNeg: 'تباطؤ (-)',
+                canvasOrigin: 'نقطة الأصل (0)',
+                canvasTimeAxis: 'الزمن (Time - s)',
+                subRect: 'خطية مستقيمة (Rectilinear)',
+                subCurv: 'خطية منحنية (Curvilinear)',
+                subAng: 'زاوية / دورانية (Angular)',
+                subGen: 'عامة / مركبة (General Motion)',
+                showTrails: 'إظهار مسار النقاط',
+                jointTheta: 'زاوية مفصل الركبة (θ)',
+                motionSpeed: 'سرعة المحاكاة',
+                motionToggle: 'إيقاف مؤقت / استئناف',
+                motionReset: 'إعادة',
+                mtypeLinearLbl: 'الإزاحة الخطية',
+                mtypeAngularLbl: 'الزاوية / السرعة الزاوية',
+                motionDescs: {
+                    rectilinear: {
+                        title: 'الحركة الخطية المستقيمة (Rectilinear Motion)',
+                        desc: 'تتحرك جميع نقاط الجسم بنفس المسافة وفي نفس الاتجاه وعلى طول خط مستقيم متوازٍ، مثل انزلاق متزلج في مسار مستقيم.'
+                    },
+                    curvilinear: {
+                        title: 'الحركة الخطية المنحنية (Curvilinear Motion)',
+                        desc: 'تتحرك جميع نقاط الجسم بنفس المسافة في مسارات منحنية متوازية دون دوران الجسم حول نفسه، مثل مسار مركز الكتلة أثناء القفز الطويل.'
+                    },
+                    angular: {
+                        title: 'الحركة الزاوية / الدورانية (Angular Motion)',
+                        desc: 'تدور أجزاء الجسم حول محور دوران ثابت (Axis of Rotation)، حيث تقطع النقاط الأبعد عن المحور مسافة خطية أكبر بنفس الزاوية (θ).'
+                    },
+                    general: {
+                        title: 'الحركة العامة / المركبة (General Motion)',
+                        desc: 'تجمع بين الحركة الخطية والحركة الزاوية في آنٍ واحد، وهي الأكثر شيوعاً في حركة الإنسان كالجري وركوب الدراجة.'
+                    }
+                },
+                canvasNoRot: '0° (لا يوجد دوران)',
+                canvasCurvPath: ' m (مسار منحني)',
+                canvasTransOnly: '0° (انتقال فقط)',
+                canvasCOM: 'مركز الكتلة (COM)',
+                canvasRotAxis: 'محور الدوران (Axis)',
+                canvasCircularArc: 'قوس دائري (Arc)',
+                canvasLinearTag: ' m (خطي)',
+                canvasAngularTag: '° (زاوي)',
+                hint3D: 'النموذج التشريحي القياسي — اسحب للتدوير ثلاثي الأبعاد',
+                choosePlane: '١. اختر المستوى التشريحي والمحور العمودي عليه:',
+                pSagTitle: 'المستوى السهمي (Sagittal Plane)',
+                pSagSub: 'يقسم الجسم إلى يمين ويسار • يدور حول <b>المحور الجبهي (Frontal Axis)</b>',
+                pSagTag: 'انثناء / مد',
+                pFroTitle: 'المستوى الجبهي / الإكليلي (Frontal Plane)',
+                pFroSub: 'يقسم الجسم إلى أمام وخلف • يدور حول <b>المحور السهمي (Sagittal Axis)</b>',
+                pFroTag: 'تبعيد / تقريب',
+                pTraTitle: 'المستوى المستعرض / الأفقي (Transverse Plane)',
+                pTraSub: 'يقسم الجسم إلى علوي وسفلي • يدور حول <b>المحور الطولي (Longitudinal Axis)</b>',
+                pTraTag: 'دوران',
+                planeZero: 'الوضع التشريحي (0°)',
+                dofTitle: 'درجات الحرية للمفصل (Degrees of Freedom - DOF):',
+                dof1Type: 'مفصل رزي (Hinge)',
+                dof1Ex: 'الركبة / المرفق',
+                dof2Type: 'مفصل لقمي (Condyloid)',
+                dof2Ex: 'الرسغ (Wrist)',
+                dof3Type: 'مفصل كروي (Ball-Socket)',
+                dof3Ex: 'الكتف / الورك',
+                planesMeta: {
+                    sagittal: {
+                        planeBadge: 'المستوى السهمي (Sagittal)',
+                        axisBadge: 'المحور الجبهي (Frontal Axis)',
+                        moveLabel: 'حركة الكتف: الانثناء والمد (Flexion / Extension)',
+                        minLbl: 'مد خلفي (-45°)',
+                        maxLbl: 'انثناء أمامي (+150°)'
+                    },
+                    frontal: {
+                        planeBadge: 'المستوى الجبهي (Frontal)',
+                        axisBadge: 'المحور السهمي (Sagittal Axis)',
+                        moveLabel: 'حركة الكتف: التبعيد والتقريب (Abduction / Adduction)',
+                        minLbl: 'تقريب (0°)',
+                        maxLbl: 'تبعيد جانبي (+150°)'
+                    },
+                    transverse: {
+                        planeBadge: 'المستوى المستعرض (Transverse)',
+                        axisBadge: 'المحور الطولي (Longitudinal Axis)',
+                        moveLabel: 'حركة الذراع: الدوران الداخلي والخارجي (Internal / External Rotation)',
+                        minLbl: 'دوران خارجي (-60°)',
+                        maxLbl: 'دوران داخلي (+60°)'
+                    }
+                },
+                okcTitle: 'السلسلة الكينماتيكية المفتوحة (Open Kinematic Chain - OKC)',
+                okcDesc: 'الطرف البعيد (القدم) حر الحركة في الفضاء؛ تحريك مفصل الركبة لا يفرض حركة على الورك أو الكاحل.',
+                okcBadge: 'طرف حر (Free Distal)',
+                okcSlider: 'تحكم بزاوية الركبة بشكل مستقل (مد الساق / ركل الكرة):',
+                okcHip: 'زاوية الورك (Hip)',
+                okcHipVal: '90° (ثابتة)',
+                okcKnee: 'زاوية الركبة (Knee)',
+                okcAnkle: 'زاوية الكاحل (Ankle)',
+                okcAnkleVal: '90° (مستقلة)',
+                okcFlexSuffix: '° انثناء',
+                canvasFreeFoot: 'قدم حرة في الفضاء (Free Distal)',
+                ckcTitle: 'السلسلة الكينماتيكية المغلقة (Closed Kinematic Chain - CKC)',
+                ckcDesc: 'الطرف البعيد (القدم) مثبت على الأرض؛ خفض الورك (القرفصاء Squat) يولّد حركة مترابطة ومتزامنة في جميع المفاصل.',
+                ckcBadge: 'طرف مثبت (Fixed Distal)',
+                ckcSlider: 'عمق النزول في القرفصاء (Squat Depth):',
+                ckcHip: 'زاوية الورك (Hip)',
+                ckcKnee: 'زاوية الركبة (Knee)',
+                ckcAnkle: 'زاوية الكاحل (Ankle)',
+                canvasFixedFoot: 'قدم مثبتة على الأرض (Fixed Distal)',
+                chainsAuto: 'تحريك تلقائي',
+                chainsStop: 'إيقاف الحركة'
+            },
+            en: {
+                langBtn: 'العربية',
+                tabKin: '1. Kinematic Variables',
+                tabMotion: '2. Types of Motion',
+                tabPlanes: '3. Planes & Anatomical Axes',
+                tabChains: '4. Kinematic Chains',
+                kinTrackTitle: 'Linear Motion & Vector Simulation (Vectors vs Scalars)',
+                showVectors: 'Vectors',
+                legV: 'Velocity (v)',
+                legA: 'Acceleration (a)',
+                legX: 'Displacement (Δx)',
+                readT: 'Time (t)',
+                readX: 'Displacement (Δx)',
+                readV: 'Velocity (v)',
+                readDist: 'Total Distance',
+                kinGraphsTitle: 'Real-Time Kinematic Curves (x, v, a vs t)',
+                phasePos: 'Positive Acceleration (+a)',
+                phaseNeg: 'Deceleration (-a)',
+                phaseZero: 'Constant Velocity (a = 0)',
+                btnPlay: 'Play',
+                btnPause: 'Pause',
+                btnRestart: 'Restart',
+                btnReset: 'Reset',
+                btnPreset: 'Try Deceleration & Direction Reversal',
+                sliderV0: 'Initial Velocity (v₀)',
+                sliderA: 'Acceleration (a)',
+                accPos: 'Accel (+)',
+                accZero: 'Zero (0)',
+                accNeg: 'Decel (-)',
+                canvasOrigin: 'Origin (0)',
+                canvasTimeAxis: 'Time (s)',
+                subRect: 'Linear Rectilinear',
+                subCurv: 'Linear Curvilinear',
+                subAng: 'Angular / Rotational',
+                subGen: 'General / Combined',
+                showTrails: 'Show Trajectories',
+                jointTheta: 'Knee Joint Angle (θ)',
+                motionSpeed: 'Animation Speed',
+                motionToggle: 'Pause / Resume',
+                motionReset: 'Reset',
+                mtypeLinearLbl: 'Linear Displacement',
+                mtypeAngularLbl: 'Angle / Angular Velocity',
+                motionDescs: {
+                    rectilinear: {
+                        title: 'Linear Rectilinear Motion',
+                        desc: 'All points of the body move the same distance in the same direction along parallel straight lines, with zero relative rotation.'
+                    },
+                    curvilinear: {
+                        title: 'Linear Curvilinear Motion',
+                        desc: 'All points of the body move along parallel curved paths without body rotation, such as the Center of Mass trajectory during a long jump.'
+                    },
+                    angular: {
+                        title: 'Angular (Rotational) Motion',
+                        desc: 'Body segments rotate around a fixed Axis of Rotation; points farther from the axis travel a larger linear arc for the same angle (θ).'
+                    },
+                    general: {
+                        title: 'General (Combined) Motion',
+                        desc: 'Combines linear translation and angular rotation simultaneously—the most common form of human motion such as running and cycling.'
+                    }
+                },
+                canvasNoRot: '0° (No Rotation)',
+                canvasCurvPath: ' m (Curved Path)',
+                canvasTransOnly: '0° (Translation Only)',
+                canvasCOM: 'Center of Mass (COM)',
+                canvasRotAxis: 'Axis of Rotation',
+                canvasCircularArc: 'Circular Arc',
+                canvasLinearTag: ' m (Linear)',
+                canvasAngularTag: '° (Angular)',
+                hint3D: 'Anatomical Reference Position — Drag to Rotate 3D',
+                choosePlane: '1. Select Anatomical Plane & Perpendicular Axis:',
+                pSagTitle: 'Sagittal Plane',
+                pSagSub: 'Divides body into left & right • Rotates around <b>Frontal Axis</b>',
+                pSagTag: 'Flex / Ext',
+                pFroTitle: 'Frontal (Coronal) Plane',
+                pFroSub: 'Divides body into anterior & posterior • Rotates around <b>Sagittal Axis</b>',
+                pFroTag: 'Abd / Add',
+                pTraTitle: 'Transverse (Horizontal) Plane',
+                pTraSub: 'Divides body into superior & inferior • Rotates around <b>Longitudinal Axis</b>',
+                pTraTag: 'Rotation',
+                planeZero: 'Anatomical Zero (0°)',
+                dofTitle: 'Joint Degrees of Freedom (DOF):',
+                dof1Type: 'Hinge Joint',
+                dof1Ex: 'Knee / Elbow',
+                dof2Type: 'Condyloid Joint',
+                dof2Ex: 'Wrist Joint',
+                dof3Type: 'Ball-and-Socket',
+                dof3Ex: 'Shoulder / Hip',
+                planesMeta: {
+                    sagittal: {
+                        planeBadge: 'Sagittal Plane',
+                        axisBadge: 'Frontal Axis',
+                        moveLabel: 'Shoulder Motion: Flexion / Extension',
+                        minLbl: 'Hyperextension (-45°)',
+                        maxLbl: 'Full Flexion (+150°)'
+                    },
+                    frontal: {
+                        planeBadge: 'Frontal Plane',
+                        axisBadge: 'Sagittal Axis',
+                        moveLabel: 'Shoulder Motion: Abduction / Adduction',
+                        minLbl: 'Adduction (0°)',
+                        maxLbl: 'Full Abduction (+150°)'
+                    },
+                    transverse: {
+                        planeBadge: 'Transverse Plane',
+                        axisBadge: 'Longitudinal Axis',
+                        moveLabel: 'Arm Motion: Internal / External Rotation',
+                        minLbl: 'External Rot (-60°)',
+                        maxLbl: 'Internal Rot (+60°)'
+                    }
+                },
+                okcTitle: 'Open Kinematic Chain (OKC)',
+                okcDesc: 'Distal segment (foot) moves freely in space; moving the knee joint does not force coupled motion at the hip or ankle.',
+                okcBadge: 'Free Distal',
+                okcSlider: 'Control Knee Angle Independently (Leg Extension / Kicking):',
+                okcHip: 'Hip Angle',
+                okcHipVal: '90° (Fixed)',
+                okcKnee: 'Knee Angle',
+                okcAnkle: 'Ankle Angle',
+                okcAnkleVal: '90° (Independent)',
+                okcFlexSuffix: '° Flexion',
+                canvasFreeFoot: 'Free Distal Foot in Space',
+                ckcTitle: 'Closed Kinematic Chain (CKC)',
+                ckcDesc: 'Distal segment (foot) is fixed on the ground; lowering the hip (Squat) produces predictable, coupled motion across all joints.',
+                ckcBadge: 'Fixed Distal',
+                ckcSlider: 'Squat Descent Depth:',
+                ckcHip: 'Hip Angle',
+                ckcKnee: 'Knee Angle',
+                ckcAnkle: 'Ankle Angle',
+                canvasFixedFoot: 'Fixed Distal Foot on Ground',
+                chainsAuto: 'Auto Animate',
+                chainsStop: 'Stop Auto'
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const t = i18n[currentLang];
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+
+            document.getElementById('lang-toggle-label').textContent = t.langBtn;
+            document.getElementById('tab-kinematics').textContent = t.tabKin;
+            document.getElementById('tab-motion-types').textContent = t.tabMotion;
+            document.getElementById('tab-planes-axes').textContent = t.tabPlanes;
+            document.getElementById('tab-chains').textContent = t.tabChains;
+
+            document.getElementById('lbl-kin-track-title').textContent = t.kinTrackTitle;
+            document.getElementById('lbl-show-vectors').textContent = t.showVectors;
+            document.getElementById('lbl-leg-v').textContent = t.legV;
+            document.getElementById('lbl-leg-a').textContent = t.legA;
+            document.getElementById('lbl-leg-x').textContent = t.legX;
+            document.getElementById('lbl-read-t').textContent = t.readT;
+            document.getElementById('lbl-read-x').textContent = t.readX;
+            document.getElementById('lbl-read-v').textContent = t.readV;
+            document.getElementById('lbl-read-dist').textContent = t.readDist;
+            document.getElementById('lbl-kin-graphs-title').textContent = t.kinGraphsTitle;
+            document.getElementById('btn-kin-play').textContent = kinState.playing ? t.btnPause : t.btnPlay;
+            document.getElementById('btn-kin-reset').textContent = t.btnReset;
+            document.getElementById('btn-kin-preset').textContent = t.btnPreset;
+            document.getElementById('lbl-slider-v0').textContent = t.sliderV0;
+            document.getElementById('lbl-slider-a').textContent = t.sliderA;
+            document.getElementById('lbl-acc-pos').textContent = t.accPos;
+            document.getElementById('lbl-acc-zero').textContent = t.accZero;
+            document.getElementById('lbl-acc-neg').textContent = t.accNeg;
+            updateKinParams();
+
+            document.getElementById('sub-rectilinear').textContent = t.subRect;
+            document.getElementById('sub-curvilinear').textContent = t.subCurv;
+            document.getElementById('sub-angular').textContent = t.subAng;
+            document.getElementById('sub-general').textContent = t.subGen;
+            document.getElementById('lbl-show-trails').textContent = t.showTrails;
+            document.getElementById('lbl-joint-theta').textContent = t.jointTheta;
+            document.getElementById('lbl-motion-speed').textContent = t.motionSpeed;
+            document.getElementById('btn-motion-toggle').textContent = t.motionToggle;
+            document.getElementById('btn-motion-reset').textContent = t.motionReset;
+            document.getElementById('lbl-mtype-linear').textContent = t.mtypeLinearLbl;
+            document.getElementById('lbl-mtype-angular').textContent = t.mtypeAngularLbl;
+            document.getElementById('motion-type-title').textContent = t.motionDescs[motionState.subType].title;
+            document.getElementById('motion-type-desc').textContent = t.motionDescs[motionState.subType].desc;
+
+            document.getElementById('lbl-3d-hint').textContent = t.hint3D;
+            document.getElementById('lbl-choose-plane').textContent = t.choosePlane;
+            document.getElementById('lbl-p-sag-title').textContent = t.pSagTitle;
+            document.getElementById('lbl-p-sag-sub').innerHTML = t.pSagSub;
+            document.getElementById('lbl-p-sag-tag').textContent = t.pSagTag;
+            document.getElementById('lbl-p-fro-title').textContent = t.pFroTitle;
+            document.getElementById('lbl-p-fro-sub').innerHTML = t.pFroSub;
+            document.getElementById('lbl-p-fro-tag').textContent = t.pFroTag;
+            document.getElementById('lbl-p-tra-title').textContent = t.pTraTitle;
+            document.getElementById('lbl-p-tra-sub').innerHTML = t.pTraSub;
+            document.getElementById('lbl-p-tra-tag').textContent = t.pTraTag;
+            document.getElementById('plane-zero-label').textContent = t.planeZero;
+            document.getElementById('lbl-dof-title').textContent = t.dofTitle;
+            document.getElementById('lbl-dof-1-type').textContent = t.dof1Type;
+            document.getElementById('lbl-dof-1-ex').textContent = t.dof1Ex;
+            document.getElementById('lbl-dof-2-type').textContent = t.dof2Type;
+            document.getElementById('lbl-dof-2-ex').textContent = t.dof2Ex;
+            document.getElementById('lbl-dof-3-type').textContent = t.dof3Type;
+            document.getElementById('lbl-dof-3-ex').textContent = t.dof3Ex;
+
+            const pMeta = t.planesMeta[planeState.plane];
+            document.getElementById('plane-badge').textContent = pMeta.planeBadge;
+            document.getElementById('axis-badge').textContent = pMeta.axisBadge;
+            document.getElementById('plane-movement-label').textContent = pMeta.moveLabel;
+            document.getElementById('plane-min-label').textContent = pMeta.minLbl;
+            document.getElementById('plane-max-label').textContent = pMeta.maxLbl;
+
+            document.getElementById('lbl-okc-title').textContent = t.okcTitle;
+            document.getElementById('lbl-okc-desc').textContent = t.okcDesc;
+            document.getElementById('lbl-okc-badge').textContent = t.okcBadge;
+            document.getElementById('lbl-okc-slider').textContent = t.okcSlider;
+            document.getElementById('lbl-okc-hip').textContent = t.okcHip;
+            document.getElementById('val-okc-hip').textContent = t.okcHipVal;
+            document.getElementById('lbl-okc-knee').textContent = t.okcKnee;
+            document.getElementById('lbl-okc-ankle').textContent = t.okcAnkle;
+            document.getElementById('val-okc-ankle').textContent = t.okcAnkleVal;
+
+            document.getElementById('lbl-ckc-title').textContent = t.ckcTitle;
+            document.getElementById('lbl-ckc-desc').textContent = t.ckcDesc;
+            document.getElementById('lbl-ckc-badge').textContent = t.ckcBadge;
+            document.getElementById('lbl-ckc-slider').textContent = t.ckcSlider;
+            document.getElementById('lbl-ckc-hip').textContent = t.ckcHip;
+            document.getElementById('lbl-ckc-knee').textContent = t.ckcKnee;
+            document.getElementById('lbl-ckc-ankle').textContent = t.ckcAnkle;
+            updateChainPlayBtn();
+
+            redrawActiveTab();
+        }
+
+        // =========================================================================
+        // إعداد لوحات الرسم (Canvas Sizing & Tab Management)
+        // =========================================================================
+        let activeTab = 'kinematics';
+
+        function setupCanvas(canvas) {
+            if (!canvas || !canvas.parentElement) return null;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = rect.width > 10 ? rect.width : 500;
+            const height = rect.height > 10 ? rect.height : 260;
+
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, width, height };
+        }
+
+        function redrawActiveTab() {
+            if (activeTab === 'kinematics') {
+                drawKinematicsTrack();
+                drawKinematicsGraphs();
+            } else if (activeTab === 'motion-types') {
+                stepMotionTypes(0);
+            } else if (activeTab === 'planes-axes') {
+                drawAnatomicalPlanes();
+            } else if (activeTab === 'chains') {
+                drawChains();
+            }
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-600', 'text-white', 'border-sky-600', 'shadow-sm');
+                btn.classList.add('bg-[#F8FAFC]', 'text-slate-700', 'border-slate-300');
+            });
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.classList.remove('bg-[#F8FAFC]', 'text-slate-700', 'border-slate-300');
+            activeBtn.classList.add('bg-sky-600', 'text-white', 'border-sky-600', 'shadow-sm');
+
+            document.querySelectorAll('.module-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            document.getElementById('panel-' + tabId).classList.remove('hidden');
+
+            // تأكيد إعادة الرسم بعد تحديث التخطيط المرئي مباشرة
+            requestAnimationFrame(() => redrawActiveTab());
+        }
+
+        function drawVectorArrow(ctx, x1, y1, x2, y2, color, label, offsetY = -10) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 4) return;
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = Math.min(10, len * 0.35);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = 'bold 12px Tajawal, Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, (x1 + x2) / 2, (y1 + y2) / 2 + offsetY);
+            }
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 1. القسم الأول: المتغيرات الكينماتيكية
+        // =========================================================================
+        const kinState = {
+            playing: false,
+            t: 0,
+            v0: 4.0,
+            a: 0.5,
+            x: 0,
+            v: 4.0,
+            distance: 0,
+            history: []
+        };
+
+        function updateKinParams() {
+            const t = i18n[currentLang];
+            kinState.v0 = parseFloat(document.getElementById('slider-v0').value);
+            kinState.a = parseFloat(document.getElementById('slider-a').value);
+            document.getElementById('val-v0').textContent = kinState.v0.toFixed(1) + ' m/s';
+            document.getElementById('val-a').textContent = kinState.a.toFixed(1) + ' m/s²';
+
+            const badge = document.getElementById('motion-phase-badge');
+            if (kinState.a > 0) {
+                badge.textContent = t.phasePos;
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200';
+            } else if (kinState.a < 0) {
+                badge.textContent = t.phaseNeg;
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-200';
+            } else {
+                badge.textContent = t.phaseZero;
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200';
+            }
+
+            if (!kinState.playing && kinState.t === 0) {
+                kinState.v = kinState.v0;
+                kinState.history = [{ t: 0, x: 0, v: kinState.v0, a: kinState.a }];
+            }
+            drawKinematicsTrack();
+            drawKinematicsGraphs();
+        }
+
+        function toggleKinPlay() {
+            const t = i18n[currentLang];
+            if (kinState.t >= 8.0 || Math.abs(kinState.x) > 35) {
+                resetKin();
+            }
+            kinState.playing = !kinState.playing;
+            const btn = document.getElementById('btn-kin-play');
+            btn.textContent = kinState.playing ? t.btnPause : t.btnPlay;
+            btn.className = kinState.playing
+                ? 'flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm transition shadow-sm'
+                : 'flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm';
+        }
+
+        function resetKin() {
+            const t = i18n[currentLang];
+            kinState.playing = false;
+            kinState.t = 0;
+            kinState.x = 0;
+            kinState.distance = 0;
+            kinState.v = kinState.v0;
+            kinState.history = [{ t: 0, x: 0, v: kinState.v0, a: kinState.a }];
+            const btn = document.getElementById('btn-kin-play');
+            btn.textContent = t.btnPlay;
+            btn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm';
+            drawKinematicsTrack();
+            drawKinematicsGraphs();
+        }
+
+        function setKinPreset(type) {
+            if (type === 'decel') {
+                document.getElementById('slider-v0').value = 8;
+                document.getElementById('slider-a').value = -2.4;
+                updateKinParams();
+                resetKin();
+                toggleKinPlay();
+            }
+        }
+
+        function stepKinematics(dt) {
+            if (kinState.playing) {
+                const prevX = kinState.x;
+                kinState.t += dt;
+                kinState.v = kinState.v0 + kinState.a * kinState.t;
+                kinState.x = kinState.v0 * kinState.t + 0.5 * kinState.a * kinState.t * kinState.t;
+                kinState.distance += Math.abs(kinState.x - prevX);
+
+                kinState.history.push({ t: kinState.t, x: kinState.x, v: kinState.v, a: kinState.a });
+                if (kinState.history.length > 300) kinState.history.shift();
+
+                if (kinState.t >= 8.0 || Math.abs(kinState.x) > 35) {
+                    kinState.playing = false;
+                    const btn = document.getElementById('btn-kin-play');
+                    btn.textContent = i18n[currentLang].btnRestart;
+                    btn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm';
+                }
+            }
+
+            document.getElementById('readout-t').textContent = kinState.t.toFixed(2) + ' s';
+            document.getElementById('readout-x').textContent = kinState.x.toFixed(2) + ' m';
+            document.getElementById('readout-v').textContent = kinState.v.toFixed(2) + ' m/s';
+            document.getElementById('readout-dist').textContent = kinState.distance.toFixed(2) + ' m';
+
+            drawKinematicsTrack();
+            drawKinematicsGraphs();
+        }
+
+        function drawKinematicsTrack() {
+            const setup = setupCanvas(document.getElementById('canvas-kinematics-track'));
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+            const t = i18n[currentLang];
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            // شبكة خلفية خفيفة لتعزيز الوضوح
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 1;
+            for (let gx = 20; gx < width; gx += 40) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 10);
+                ctx.lineTo(gx, height - 45);
+                ctx.stroke();
+            }
+
+            const groundY = height - 45;
+            const originX = width * 0.25;
+            const pxPerMeter = (width * 0.65) / 30;
+
+            ctx.strokeStyle = '#64748B';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(20, groundY);
+            ctx.lineTo(width - 20, groundY);
+            ctx.stroke();
+
+            ctx.font = '11px Tajawal, Inter, sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.textAlign = 'center';
+
+            for (let m = -10; m <= 35; m += 5) {
+                const tickX = originX + m * pxPerMeter;
+                if (tickX < 25 || tickX > width - 25) continue;
+                ctx.beginPath();
+                ctx.moveTo(tickX, groundY);
+                ctx.lineTo(tickX, groundY + (m === 0 ? 12 : 6));
+                ctx.strokeStyle = m === 0 ? '#0F172A' : '#94A3B8';
+                ctx.stroke();
+                ctx.fillText(m + 'm', tickX, groundY + 24);
+            }
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+            ctx.fillText(t.canvasOrigin, originX, groundY + 38);
+
+            const runnerX = Math.max(35, Math.min(width - 35, originX + kinState.x * pxPerMeter));
+            const showVec = document.getElementById('chk-vectors').checked;
+
+            if (showVec && Math.abs(runnerX - originX) > 6) {
+                drawVectorArrow(ctx, originX, groundY - 12, runnerX, groundY - 12, '#059669', `Δx = ${kinState.x.toFixed(1)}m`, -8);
+            }
+
+            const phase = kinState.distance * 1.4;
+            const dir = kinState.v >= 0 ? 1 : -1;
+            const hipY = groundY - 46 + Math.abs(Math.sin(phase)) * 4;
+            const headY = hipY - 34;
+
+            ctx.save();
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 3.8;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(runnerX, hipY);
+            ctx.lineTo(runnerX + dir * 6, headY + 10);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0284C7';
+            ctx.beginPath();
+            ctx.arc(runnerX + dir * 8, headY, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const legSwing = Math.sin(phase) * 0.55;
+            [legSwing, -legSwing].forEach((ang, idx) => {
+                const kneeX = runnerX + Math.sin(ang) * 20;
+                const kneeY = hipY + Math.cos(ang) * 20;
+                const footX = kneeX + Math.sin(ang - 0.3 * dir) * 20;
+                const footY = Math.min(groundY, kneeY + Math.cos(ang - 0.3 * dir) * 20);
+                ctx.strokeStyle = idx === 0 ? '#0F172A' : '#64748B';
+                ctx.beginPath();
+                ctx.moveTo(runnerX, hipY);
+                ctx.lineTo(kneeX, kneeY);
+                ctx.lineTo(footX, footY);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            if (showVec) {
+                const vLen = kinState.v * 9;
+                drawVectorArrow(ctx, runnerX, headY - 22, runnerX + vLen, headY - 22, '#0284C7', `v = ${kinState.v.toFixed(1)} m/s`, -8);
+
+                const aLen = kinState.a * 18;
+                drawVectorArrow(ctx, runnerX, headY - 46, runnerX + aLen, headY - 46, '#E11D48', `a = ${kinState.a.toFixed(1)} m/s²`, -8);
+            }
+        }
+
+        function drawKinematicsGraphs() {
+            const setup = setupCanvas(document.getElementById('canvas-kinematics-graphs'));
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            const padL = 46, padR = 14, padT = 14, padB = 22;
+            const graphH = (height - padT - padB - 16) / 3;
+            const graphW = width - padL - padR;
+
+            const configs = [
+                { key: 'x', label: 'x (m)', color: '#059669', maxVal: 35 },
+                { key: 'v', label: 'v (m/s)', color: '#0284C7', maxVal: 15 },
+                { key: 'a', label: 'a (m/s²)', color: '#E11D48', maxVal: 5 }
+            ];
+
+            configs.forEach((cfg, idx) => {
+                const topY = padT + idx * (graphH + 8);
+                const zeroY = topY + graphH / 2;
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(padL, topY, graphW, graphH);
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(padL, topY, graphW, graphH);
+
+                ctx.strokeStyle = '#94A3B8';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(padL, zeroY);
+                ctx.lineTo(padL + graphW, zeroY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = cfg.color;
+                ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(cfg.label, padL - 6, topY + 14);
+
+                if (kinState.history.length > 0) {
+                    ctx.strokeStyle = cfg.color;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    kinState.history.forEach((pt, i) => {
+                        const px = padL + (pt.t / 8.0) * graphW;
+                        const clamped = Math.max(-cfg.maxVal, Math.min(cfg.maxVal, pt[cfg.key]));
+                        const py = zeroY - (clamped / cfg.maxVal) * (graphH * 0.44);
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    });
+                    ctx.stroke();
+
+                    // نقطة لحظية على المنحنى
+                    const lastPt = kinState.history[kinState.history.length - 1];
+                    const lx = padL + (lastPt.t / 8.0) * graphW;
+                    const lclamped = Math.max(-cfg.maxVal, Math.min(cfg.maxVal, lastPt[cfg.key]));
+                    const ly = zeroY - (lclamped / cfg.maxVal) * (graphH * 0.44);
+                    ctx.fillStyle = cfg.color;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(i18n[currentLang].canvasTimeAxis, padL + graphW / 2, height - 5);
+        }
+
+        // =========================================================================
+        // 2. القسم الثاني: أنواع الحركة
+        // =========================================================================
+        const motionState = {
+            subType: 'rectilinear',
+            paused: false,
+            time: 0,
+            manualAngle: 45,
+            trails: { p1: [], p2: [], p3: [] }
+        };
+
+        function setMotionSubType(type) {
+            const t = i18n[currentLang];
+            motionState.subType = type;
+            motionState.time = 0;
+            motionState.trails = { p1: [], p2: [], p3: [] };
+
+            document.querySelectorAll('.sub-motion-btn').forEach(btn => {
+                btn.className = 'sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
+            });
+            document.getElementById('sub-' + type).className = 'sub-motion-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white';
+
+            document.getElementById('motion-type-title').textContent = t.motionDescs[type].title;
+            document.getElementById('motion-type-desc').textContent = t.motionDescs[type].desc;
+
+            const angBox = document.getElementById('ctrl-angular-box');
+            if (type === 'angular') {
+                angBox.classList.remove('hidden');
+                angBox.classList.add('flex');
+            } else {
+                angBox.classList.add('hidden');
+                angBox.classList.remove('flex');
+            }
+            stepMotionTypes(0);
+        }
+
+        function toggleMotionPause() {
+            motionState.paused = !motionState.paused;
+        }
+
+        function resetMotionSubType() {
+            motionState.time = 0;
+            motionState.trails = { p1: [], p2: [], p3: [] };
+            stepMotionTypes(0);
+        }
+
+        function manualAngularUpdate() {
+            motionState.paused = true;
+            motionState.manualAngle = parseFloat(document.getElementById('slider-joint-theta').value);
+            stepMotionTypes(0);
+        }
+
+        function stepMotionTypes(dt) {
+            const langT = i18n[currentLang];
+            const speed = parseFloat(document.getElementById('slider-motion-speed').value);
+            if (!motionState.paused) {
+                motionState.time += dt * speed;
+            }
+
+            const setup = setupCanvas(document.getElementById('canvas-motion-types'));
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            const showTrails = document.getElementById('chk-trails').checked;
+            const t = motionState.time;
+
+            if (motionState.subType === 'rectilinear') {
+                const cycle = (t * 0.28) % 1;
+                const x = 60 + cycle * (width - 160);
+                const y = height * 0.55;
+
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(30, y + 45);
+                ctx.lineTo(width - 30, y + 45);
+                ctx.stroke();
+
+                if (!motionState.paused && cycle > 0.02) {
+                    motionState.trails.p1.push({ x: x + 21, y: y - 35 });
+                    motionState.trails.p2.push({ x: x + 21, y: y });
+                    motionState.trails.p3.push({ x: x + 21, y: y + 35 });
+                    if (motionState.trails.p1.length > 90) {
+                        motionState.trails.p1.shift();
+                        motionState.trails.p2.shift();
+                        motionState.trails.p3.shift();
+                    }
+                } else if (cycle <= 0.02) {
+                    motionState.trails = { p1: [], p2: [], p3: [] };
+                }
+
+                if (showTrails) {
+                    drawTrailPoints(ctx, motionState.trails.p1, '#0284C7');
+                    drawTrailPoints(ctx, motionState.trails.p2, '#059669');
+                    drawTrailPoints(ctx, motionState.trails.p3, '#E11D48');
+                }
+
+                ctx.fillStyle = '#E2E8F0';
+                ctx.strokeStyle = '#0F172A';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(x, y - 42, 42, 84, 10);
+                ctx.fill();
+                ctx.stroke();
+
+                [
+                    { py: y - 35, c: '#0284C7' },
+                    { py: y, c: '#059669' },
+                    { py: y + 35, c: '#E11D48' }
+                ].forEach(pt => {
+                    ctx.fillStyle = pt.c;
+                    ctx.beginPath();
+                    ctx.arc(x + 21, pt.py, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                document.getElementById('mtype-linear-val').textContent = (cycle * 10).toFixed(2) + ' m';
+                document.getElementById('mtype-angular-val').textContent = langT.canvasNoRot;
+
+            } else if (motionState.subType === 'curvilinear') {
+                const cycle = (t * 0.3) % 1;
+                const x = 60 + cycle * (width - 140);
+                const arcHeight = Math.sin(cycle * Math.PI) * (height * 0.42);
+                const y = height * 0.72 - arcHeight;
+
+                // خط الأرض المرجعي
+                ctx.strokeStyle = '#94A3B8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(30, height * 0.72 + 28);
+                ctx.lineTo(width - 30, height * 0.72 + 28);
+                ctx.stroke();
+
+                if (!motionState.paused && cycle > 0.02) {
+                    motionState.trails.p1.push({ x: x, y: y - 28 });
+                    motionState.trails.p2.push({ x: x, y: y });
+                    if (motionState.trails.p1.length > 100) {
+                        motionState.trails.p1.shift();
+                        motionState.trails.p2.shift();
+                    }
+                } else if (cycle <= 0.02) {
+                    motionState.trails = { p1: [], p2: [], p3: [] };
+                }
+
+                if (showTrails) {
+                    drawTrailPoints(ctx, motionState.trails.p1, '#0284C7');
+                    drawTrailPoints(ctx, motionState.trails.p2, '#059669');
+                }
+
+                ctx.fillStyle = '#E0F2FE';
+                ctx.strokeStyle = '#0284C7';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(x - 18, y - 35, 36, 60, 12);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#059669';
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(langT.canvasCOM, x, y + 40);
+
+                document.getElementById('mtype-linear-val').textContent = (cycle * 8.5).toFixed(2) + langT.canvasCurvPath;
+                document.getElementById('mtype-angular-val').textContent = langT.canvasTransOnly;
+
+            } else if (motionState.subType === 'angular') {
+                const pivotX = width * 0.52;
+                const pivotY = height * 0.34;
+                const thighLen = 95;
+                const shankLen = 115;
+
+                let angleDeg;
+                let omega = 0;
+                if (!motionState.paused) {
+                    angleDeg = 65 + Math.sin(t * 2.2) * 55;
+                    omega = (Math.cos(t * 2.2) * 55 * 2.2 * Math.PI) / 180;
+                    document.getElementById('slider-joint-theta').value = Math.round(angleDeg);
+                } else {
+                    angleDeg = motionState.manualAngle;
+                    omega = 0;
+                }
+                const angleRad = (angleDeg * Math.PI) / 180;
+                document.getElementById('val-joint-theta').textContent = `${Math.round(angleDeg)}° (${angleRad.toFixed(2)} rad)`;
+
+                // الفخذ الثابت
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 14;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(pivotX - thighLen, pivotY);
+                ctx.lineTo(pivotX, pivotY);
+                ctx.stroke();
+
+                const ankleX = pivotX - Math.cos(angleRad) * shankLen;
+                const ankleY = pivotY + Math.sin(angleRad) * shankLen;
+                const midX = pivotX - Math.cos(angleRad) * (shankLen * 0.5);
+                const midY = pivotY + Math.sin(angleRad) * (shankLen * 0.5);
+
+                if (showTrails) {
+                    ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.arc(pivotX, pivotY, shankLen, Math.PI - (125 * Math.PI / 180), Math.PI - (5 * Math.PI / 180));
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(5, 150, 105, 0.45)';
+                    ctx.beginPath();
+                    ctx.arc(pivotX, pivotY, shankLen * 0.5, Math.PI - (125 * Math.PI / 180), Math.PI - (5 * Math.PI / 180));
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // الساق المتحركة
+                ctx.strokeStyle = '#0284C7';
+                ctx.lineWidth = 12;
+                ctx.beginPath();
+                ctx.moveTo(pivotX, pivotY);
+                ctx.lineTo(ankleX, ankleY);
+                ctx.stroke();
+
+                // قوس الزاوية ثيتا
+                ctx.strokeStyle = '#E11D48';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, 34, Math.PI - angleRad, Math.PI);
+                ctx.stroke();
+
+                ctx.fillStyle = '#BE123C';
+                ctx.font = 'bold 12px Tajawal, Inter, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(`θ = ${Math.round(angleDeg)}°`, pivotX - 42, pivotY + 28);
+
+                // محور الدوران الثابت
+                ctx.fillStyle = '#0F172A';
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.textAlign = 'left';
+                ctx.fillText(langT.canvasRotAxis, pivotX + 14, pivotY - 12);
+
+                ctx.fillStyle = '#059669';
+                ctx.beginPath();
+                ctx.arc(midX, midY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#0284C7';
+                ctx.beginPath();
+                ctx.arc(ankleX, ankleY, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                document.getElementById('mtype-linear-val').textContent = langT.canvasCircularArc;
+                document.getElementById('mtype-angular-val').textContent = `${Math.round(angleDeg)}° / ${omega.toFixed(2)} rad/s`;
+
+            } else if (motionState.subType === 'general') {
+                const cycle = (t * 0.25) % 1;
+                const hipX = 70 + cycle * (width - 140);
+                const hipY = height * 0.45 + Math.abs(Math.sin(t * 5)) * 6;
+
+                const thighAngle = Math.sin(t * 5) * 0.55;
+                const kneeAngle = Math.max(0.1, Math.sin(t * 5 - 0.8) * 0.8 + 0.6);
+
+                const kneeX = hipX + Math.sin(thighAngle) * 52;
+                const kneeY = hipY + Math.cos(thighAngle) * 52;
+                const ankleX = kneeX + Math.sin(thighAngle - kneeAngle) * 52;
+                const ankleY = kneeY + Math.cos(thighAngle - kneeAngle) * 52;
+
+                if (!motionState.paused && cycle > 0.02) {
+                    motionState.trails.p1.push({ x: hipX, y: hipY });
+                    motionState.trails.p2.push({ x: ankleX, y: ankleY });
+                    if (motionState.trails.p1.length > 110) {
+                        motionState.trails.p1.shift();
+                        motionState.trails.p2.shift();
+                    }
+                } else if (cycle <= 0.02) {
+                    motionState.trails = { p1: [], p2: [], p3: [] };
+                }
+
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(20, height * 0.45 + 108);
+                ctx.lineTo(width - 20, height * 0.45 + 108);
+                ctx.stroke();
+
+                if (showTrails) {
+                    drawTrailPoints(ctx, motionState.trails.p1, '#059669');
+                    drawTrailPoints(ctx, motionState.trails.p2, '#0284C7');
+                }
+
+                ctx.strokeStyle = '#0F172A';
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(hipX + 8, hipY - 52);
+                ctx.stroke();
+
+                ctx.fillStyle = '#0F172A';
+                ctx.beginPath();
+                ctx.arc(hipX + 10, hipY - 65, 11, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#0284C7';
+                ctx.lineWidth = 6.5;
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(kneeX, kneeY);
+                ctx.lineTo(ankleX, ankleY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#059669';
+                ctx.beginPath();
+                ctx.arc(hipX, hipY, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#E11D48';
+                ctx.beginPath();
+                ctx.arc(ankleX, ankleY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                document.getElementById('mtype-linear-val').textContent = (cycle * 12).toFixed(2) + langT.canvasLinearTag;
+                document.getElementById('mtype-angular-val').textContent = Math.round((kneeAngle * 180) / Math.PI) + langT.canvasAngularTag;
+            }
+        }
+
+        function drawTrailPoints(ctx, pts, color) {
+            if (pts.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+                if (i === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 3. القسم الثالث: المستويات والمحاور التشريحية (3D Projection)
+        // =========================================================================
+        const planeState = {
+            plane: 'sagittal',
+            angle: 45,
+            yaw: 0.65,
+            pitch: 0.18,
+            dragging: false,
+            lastX: 0,
+            lastY: 0
+        };
+
+        function selectAnatomicalPlane(plane) {
+            const t = i18n[currentLang];
+            planeState.plane = plane;
+
+            document.querySelectorAll('.plane-select-btn').forEach(btn => {
+                btn.className = 'plane-select-btn text-start p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 transition flex items-center justify-between';
+            });
+
+            const slider = document.getElementById('slider-plane-angle');
+            const planeBadge = document.getElementById('plane-badge');
+            const axisBadge = document.getElementById('axis-badge');
+            const moveLabel = document.getElementById('plane-movement-label');
+            const minLbl = document.getElementById('plane-min-label');
+            const maxLbl = document.getElementById('plane-max-label');
+            const pMeta = t.planesMeta[plane];
+
+            if (plane === 'sagittal') {
+                document.getElementById('btn-plane-sagittal').className = 'plane-select-btn text-start p-2.5 rounded-xl border-2 border-rose-500 bg-rose-50 transition flex items-center justify-between';
+                planeBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300';
+                slider.min = -45; slider.max = 150; slider.value = 45;
+                planeState.yaw = 0.72;
+                planeState.pitch = 0.16;
+            } else if (plane === 'frontal') {
+                document.getElementById('btn-plane-frontal').className = 'plane-select-btn text-start p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 transition flex items-center justify-between';
+                planeBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300';
+                slider.min = 0; slider.max = 150; slider.value = 60;
+                planeState.yaw = 0.25;
+                planeState.pitch = 0.15;
+            } else if (plane === 'transverse') {
+                document.getElementById('btn-plane-transverse').className = 'plane-select-btn text-start p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 transition flex items-center justify-between';
+                planeBadge.className = 'px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-300';
+                slider.min = -60; slider.max = 60; slider.value = 35;
+                planeState.yaw = 0.45;
+                planeState.pitch = 0.35;
+            }
+
+            planeBadge.textContent = pMeta.planeBadge;
+            axisBadge.textContent = pMeta.axisBadge;
+            moveLabel.textContent = pMeta.moveLabel;
+            minLbl.textContent = pMeta.minLbl;
+            maxLbl.textContent = pMeta.maxLbl;
+
+            updatePlaneAngle(slider.value);
+        }
+
+        function updatePlaneAngle(val) {
+            planeState.angle = parseFloat(val);
+            document.getElementById('plane-angle-readout').textContent = (planeState.angle > 0 ? '+' : '') + planeState.angle + '°';
+            drawAnatomicalPlanes();
+        }
+
+        function project3D(x, y, z, cx, cy, scale) {
+            const cosY = Math.cos(planeState.yaw);
+            const sinY = Math.sin(planeState.yaw);
+            const x1 = x * cosY - z * sinY;
+            const z1 = x * sinY + z * cosY;
+
+            const cosP = Math.cos(planeState.pitch);
+            const sinP = Math.sin(planeState.pitch);
+            const y2 = y * cosP - z1 * sinP;
+            const z2 = y * sinP + z1 * cosP;
+
+            const fov = 550;
+            const factor = fov / (fov + z2);
+            return {
+                x: cx + x1 * scale * factor,
+                y: cy + y2 * scale * factor,
+                z: z2
+            };
+        }
+
+        function drawAnatomicalPlanes() {
+            const canvas = document.getElementById('canvas-planes');
+            const setup = setupCanvas(canvas);
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            const cx = width * 0.52;
+            const cy = height * 0.54;
+            const scale = Math.min(width, height) / 255;
+
+            let planeCorners = [];
+            let planeColor = 'rgba(225, 29, 72, 0.16)';
+            let planeBorder = '#E11D48';
+
+            if (planeState.plane === 'sagittal') {
+                planeColor = 'rgba(225, 29, 72, 0.16)';
+                planeBorder = '#E11D48';
+                planeCorners = [
+                    { x: 0, y: -115, z: -75 },
+                    { x: 0, y: -115, z: 75 },
+                    { x: 0, y: 115, z: 75 },
+                    { x: 0, y: 115, z: -75 }
+                ];
+            } else if (planeState.plane === 'frontal') {
+                planeColor = 'rgba(5, 150, 105, 0.16)';
+                planeBorder = '#059669';
+                planeCorners = [
+                    { x: -85, y: -115, z: 0 },
+                    { x: 85, y: -115, z: 0 },
+                    { x: 85, y: 115, z: 0 },
+                    { x: -85, y: 115, z: 0 }
+                ];
+            } else {
+                planeColor = 'rgba(79, 70, 229, 0.18)';
+                planeBorder = '#4F46E5';
+                planeCorners = [
+                    { x: -85, y: -25, z: -75 },
+                    { x: 85, y: -25, z: -75 },
+                    { x: 85, y: -25, z: 75 },
+                    { x: -85, y: -25, z: 75 }
+                ];
+            }
+
+            const projCorners = planeCorners.map(p => project3D(p.x, p.y, p.z, cx, cy, scale));
+            ctx.fillStyle = planeColor;
+            ctx.strokeStyle = planeBorder;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            projCorners.forEach((p, i) => {
+                if (i === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            const head = project3D(0, -88, 0, cx, cy, scale);
+            const neck = project3D(0, -68, 0, cx, cy, scale);
+            const pelvis = project3D(0, 12, 0, cx, cy, scale);
+            const rShoulder = project3D(-28, -62, 0, cx, cy, scale);
+            const lShoulder = project3D(28, -62, 0, cx, cy, scale);
+            const rHip = project3D(-16, 12, 0, cx, cy, scale);
+            const lHip = project3D(16, 12, 0, cx, cy, scale);
+            const rFoot = project3D(-18, 102, 0, cx, cy, scale);
+            const lFoot = project3D(18, 102, 0, cx, cy, scale);
+
+            const rad = (planeState.angle * Math.PI) / 180;
+            let elbow3D, hand3D;
+
+            if (planeState.plane === 'sagittal') {
+                const armLen = 40;
+                const foreLen = 38;
+                const ex = -28;
+                const ey = -62 + Math.cos(rad) * armLen;
+                const ez = Math.sin(rad) * armLen;
+                elbow3D = { x: ex, y: ey, z: ez };
+                hand3D = { x: ex, y: ey + Math.cos(rad) * foreLen, z: ez + Math.sin(rad) * foreLen };
+            } else if (planeState.plane === 'frontal') {
+                const armLen = 40;
+                const foreLen = 38;
+                const ex = -28 - Math.sin(rad) * armLen;
+                const ey = -62 + Math.cos(rad) * armLen;
+                elbow3D = { x: ex, y: ey, z: 0 };
+                hand3D = { x: ex - Math.sin(rad) * foreLen, y: ey + Math.cos(rad) * foreLen, z: 0 };
+            } else {
+                const ex = -28;
+                const ey = -24;
+                const ez = 0;
+                elbow3D = { x: ex, y: ey, z: ez };
+                const foreLen = 40;
+                hand3D = {
+                    x: ex + Math.sin(rad) * foreLen,
+                    y: ey,
+                    z: ez + Math.cos(rad) * foreLen
+                };
+            }
+
+            const rElbow = project3D(elbow3D.x, elbow3D.y, elbow3D.z, cx, cy, scale);
+            const rHand = project3D(hand3D.x, hand3D.y, hand3D.z, cx, cy, scale);
+            const lHand = project3D(32, 12, 0, cx, cy, scale);
+
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 6 * scale;
+
+            drawSeg(ctx, neck, pelvis);
+            drawSeg(ctx, rShoulder, lShoulder);
+            drawSeg(ctx, rHip, lHip);
+            drawSeg(ctx, rHip, rFoot);
+            drawSeg(ctx, lHip, lFoot);
+            drawSeg(ctx, lShoulder, lHand);
+
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 13 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0284C7';
+            ctx.lineWidth = 7 * scale;
+            drawSeg(ctx, rShoulder, rElbow);
+            drawSeg(ctx, rElbow, rHand);
+
+            ctx.fillStyle = '#0284C7';
+            ctx.beginPath();
+            ctx.arc(rHand.x, rHand.y, 5.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // محور الدوران العمودي على المستوى
+            let ax1, ax2;
+            const pMeta = i18n[currentLang].planesMeta[planeState.plane];
+            const axisLabel = pMeta.axisBadge;
+            const planeLabel = pMeta.planeBadge;
+            if (planeState.plane === 'sagittal') {
+                ax1 = project3D(-75, -62, 0, cx, cy, scale);
+                ax2 = project3D(55, -62, 0, cx, cy, scale);
+            } else if (planeState.plane === 'frontal') {
+                ax1 = project3D(-28, -62, -65, cx, cy, scale);
+                ax2 = project3D(-28, -62, 65, cx, cy, scale);
+            } else {
+                ax1 = project3D(-28, -110, 0, cx, cy, scale);
+                ax2 = project3D(-28, 70, 0, cx, cy, scale);
+            }
+
+            ctx.save();
+            ctx.strokeStyle = '#0284C7';
+            ctx.lineWidth = 2.8;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(ax1.x, ax1.y);
+            ctx.lineTo(ax2.x, ax2.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // بطاقتان منفصلتان للمستوى النشط والمحور العمودي عليه
+            ctx.save();
+            ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+            ctx.textAlign = 'left';
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.strokeStyle = planeBorder;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(12, 12, Math.min(width - 24, ctx.measureText(planeLabel).width + 22), 24, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0F172A';
+            ctx.fillText(planeLabel, 23, 28);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.strokeStyle = '#0284C7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(12, 42, Math.min(width - 24, ctx.measureText(axisLabel).width + 22), 24, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0369A1';
+            ctx.fillText(axisLabel, 23, 58);
+            ctx.restore();
+        }
+
+        function drawSeg(ctx, p1, p2) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+
+        (function initPlanesInteraction() {
+            const canvas = document.getElementById('canvas-planes');
+            const startDrag = (clientX, clientY) => {
+                planeState.dragging = true;
+                planeState.lastX = clientX;
+                planeState.lastY = clientY;
+            };
+            const moveDrag = (clientX, clientY) => {
+                if (!planeState.dragging) return;
+                const dx = clientX - planeState.lastX;
+                const dy = clientY - planeState.lastY;
+                planeState.yaw += dx * 0.01;
+                planeState.pitch = Math.max(-0.6, Math.min(0.8, planeState.pitch + dy * 0.01));
+                planeState.lastX = clientX;
+                planeState.lastY = clientY;
+                drawAnatomicalPlanes();
+            };
+            const endDrag = () => { planeState.dragging = false; };
+
+            canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', e => {
+                if (e.touches.length > 0) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', e => {
+                if (e.touches.length > 0) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchend', endDrag);
+        })();
+
+        // =========================================================================
+        // 4. القسم الرابع: السلاسل الكينماتيكية المفتوحة والمغلقة (OKC vs CKC)
+        // =========================================================================
+        const chainsState = {
+            autoPlay: false,
+            phase: 0
+        };
+
+        function toggleChainsPlay() {
+            chainsState.autoPlay = !chainsState.autoPlay;
+            updateChainPlayBtn();
+        }
+
+        function updateChainPlayBtn() {
+            const btn = document.getElementById('btn-chains-play');
+            if (!btn) return;
+            const t = i18n[currentLang];
+            btn.textContent = chainsState.autoPlay ? t.chainsStop : t.chainsAuto;
+            btn.className = chainsState.autoPlay
+                ? 'px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0'
+                : 'px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition shrink-0';
+        }
+
+        function stepChains(dt) {
+            if (!chainsState.autoPlay) return;
+            chainsState.phase += dt * 2.2;
+            const wave = (Math.sin(chainsState.phase) + 1) / 2; // 0 to 1
+            document.getElementById('slider-okc').value = Math.round(15 + wave * 90);
+            document.getElementById('slider-ckc').value = Math.round(wave * 95);
+            drawChains();
+        }
+
+        function drawChains() {
+            drawOKC();
+            drawCKC();
+        }
+
+        function drawOKC() {
+            const setup = setupCanvas(document.getElementById('canvas-okc'));
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+            const langT = i18n[currentLang];
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            const flexAngle = parseFloat(document.getElementById('slider-okc').value);
+            const kneeInteriorAngle = 180 - flexAngle;
+
+            document.getElementById('okc-knee-val').textContent = flexAngle + langT.okcFlexSuffix;
+            document.getElementById('okc-knee-badge').textContent = kneeInteriorAngle + '°';
+
+            const hipX = width * 0.35;
+            const hipY = height * 0.55;
+            const thighLen = 85;
+            const shankLen = 80;
+
+            ctx.fillStyle = '#CBD5E1';
+            ctx.strokeStyle = '#64748B';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(hipX - 25, hipY + 8, thighLen + 20, 14, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(hipX, hipY - 68);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(hipX, hipY - 82, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            const kneeX = hipX + thighLen;
+            const kneeY = hipY;
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.stroke();
+
+            const rad = (flexAngle * Math.PI) / 180;
+            const ankleX = kneeX + Math.cos(rad) * shankLen;
+            const ankleY = kneeY + Math.sin(rad) * shankLen;
+
+            ctx.strokeStyle = '#0284C7';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(kneeX, kneeY);
+            ctx.lineTo(ankleX, ankleY);
+            ctx.stroke();
+
+            const footX = ankleX + Math.sin(rad) * 24;
+            const footY = ankleY - Math.cos(rad) * 24;
+            ctx.strokeStyle = '#0284C7';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(ankleX, ankleY);
+            ctx.lineTo(footX, footY);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(kneeX, kneeY, shankLen, (10 * Math.PI) / 180, (110 * Math.PI) / 180);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            [
+                { x: hipX, y: hipY, c: '#475569' },
+                { x: kneeX, y: kneeY, c: '#0284C7' },
+                { x: ankleX, y: ankleY, c: '#E11D48' }
+            ].forEach(j => {
+                ctx.fillStyle = j.c;
+                ctx.beginPath();
+                ctx.arc(j.x, j.y, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#0369A1';
+            ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(langT.canvasFreeFoot, Math.min(width - 130, footX + 12), footY + 5);
+        }
+
+        function drawCKC() {
+            const setup = setupCanvas(document.getElementById('canvas-ckc'));
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+            const langT = i18n[currentLang];
+
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(0, 0, width, height);
+
+            const depth = parseFloat(document.getElementById('slider-ckc').value) / 100;
+            document.getElementById('ckc-depth-val').textContent = Math.round(depth * 100) + '%';
+
+            const groundY = height - 28;
+            const ankleX = width * 0.45;
+            const ankleY = groundY - 12;
+
+            ctx.strokeStyle = '#64748B';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(30, groundY);
+            ctx.lineTo(width - 30, groundY);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ankleX - 8, groundY - 4);
+            ctx.lineTo(ankleX + 26, groundY - 4);
+            ctx.stroke();
+
+            const shankLen = 72;
+            const thighLen = 76;
+
+            const shankAngle = 0.08 + depth * 0.48;
+            const kneeX = ankleX + Math.sin(shankAngle) * shankLen;
+            const kneeY = ankleY - Math.cos(shankAngle) * shankLen;
+
+            const thighAngle = 0.08 + depth * 1.15;
+            const hipX = kneeX - Math.sin(thighAngle) * thighLen;
+            const hipY = kneeY - Math.cos(thighAngle) * thighLen;
+
+            const trunkAngle = 0.05 + depth * 0.55;
+            const shoulderX = hipX + Math.sin(trunkAngle) * 62;
+            const shoulderY = hipY - Math.cos(trunkAngle) * 62;
+
+            const ankleDeg = Math.round(90 - (shankAngle * 180) / Math.PI);
+            const kneeDeg = Math.round(180 - ((shankAngle + thighAngle) * 180) / Math.PI);
+            const hipDeg = Math.round(180 - ((thighAngle + trunkAngle) * 180) / Math.PI);
+
+            document.getElementById('ckc-ankle-badge').textContent = ankleDeg + '°';
+            document.getElementById('ckc-knee-badge').textContent = kneeDeg + '°';
+            document.getElementById('ckc-hip-badge').textContent = hipDeg + '°';
+
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(shoulderX, shoulderY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(shoulderX + 3, shoulderY - 13, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(ankleX, ankleY);
+            ctx.stroke();
+
+            [
+                { x: hipX, y: hipY },
+                { x: kneeX, y: kneeY },
+                { x: ankleX, y: ankleY }
+            ].forEach(j => {
+                ctx.fillStyle = '#047857';
+                ctx.beginPath();
+                ctx.arc(j.x, j.y, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#047857';
+            ctx.font = 'bold 11px Tajawal, Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(langT.canvasFixedFoot, Math.min(width - 140, ankleX + 35), groundY - 8);
+        }
+
+        // =========================================================================
+        // حلقة التحريك الرئيسية (60fps Animation Loop) ومراقب تغيير الحجم
+        // =========================================================================
+        let lastTimestamp = 0;
+        function mainLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            if (activeTab === 'kinematics') {
+                stepKinematics(dt);
+            } else if (activeTab === 'motion-types') {
+                stepMotionTypes(dt);
+            } else if (activeTab === 'chains') {
+                stepChains(dt);
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', () => redrawActiveTab());
+
+        function initApp() {
+            applyLanguage();
+            updateKinParams();
+            resetKin();
+            redrawActiveTab();
+            requestAnimationFrame(mainLoop);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
