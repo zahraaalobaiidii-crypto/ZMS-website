@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الميكانيكا الحيوية للمفاصل | Biomechanics 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 with reliable CDN fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background-color: #1a1d20;
+      overflow: hidden;
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    html[lang="en"] body { font-family: 'Inter', 'Cairo', sans-serif; }
+    #canvas-container {
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh;
+      background: #1a1d20;
+      z-index: 1;
+      touch-action: none;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px;
+      background: #33422d; border-radius: 999px;
+      outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #182015;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .panel-scroll::-webkit-scrollbar { width: 4px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: #43563b; border-radius: 999px; }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(20, 23, 27, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .label-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="bg-[#1a1d20] text-stone-100">
+
+  <!-- Fullscreen 3D Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top Floating Action Pills (Play/Pause, Reset, Labels, AR/EN) -->
+  <div id="quick-actions" class="fixed top-4 right-4 z-30 flex flex-wrap items-center gap-2">
+    <button id="btn-play-pause" class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-black/35 transition-all cursor-pointer">
+      <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+      <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+      <span id="txt-play-pause">إيقاف مؤقت</span>
+    </button>
+
+    <button id="btn-reset" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#222d1e]/95 hover:bg-[#2c3a27] active:scale-95 text-stone-100 border border-[#44573c] text-xs sm:text-sm font-bold shadow-md shadow-black/30 backdrop-blur-md transition-all cursor-pointer">
+      <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      <span id="txt-reset">إعادة الضبط للوضع الطبيعي</span>
+    </button>
+
+    <button id="btn-labels" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#222d1e]/95 hover:bg-[#2c3a27] active:scale-95 text-stone-100 border border-[#44573c] text-xs sm:text-sm font-bold shadow-md shadow-black/30 backdrop-blur-md transition-all cursor-pointer">
+      <span class="w-2 h-2 rounded-full bg-emerald-400" id="dot-labels"></span>
+      <span id="txt-labels">التسميات</span>
+    </button>
+
+    <button id="btn-lang" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#11170f]/95 hover:bg-[#2c3a27] active:scale-95 text-stone-100 border border-[#4d6344] text-xs sm:text-sm font-bold shadow-md shadow-black/35 transition-all cursor-pointer">
+      <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+      <span id="txt-lang">English</span>
+    </button>
+  </div>
+
+  <!-- Floating 4-Tab Selector Pills -->
+  <div id="mode-pills" class="fixed top-4 left-4 z-30 flex flex-wrap gap-1.5 max-w-[94vw] sm:max-w-xl bg-[#202a1c]/92 backdrop-blur-md p-1.5 rounded-2xl border border-[#44573c] shadow-lg shadow-black/35">
+    <button data-tab="0" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer bg-sky-600 text-white shadow-xs">
+      <span id="tab-0">1. تصنيف المفاصل</span>
+    </button>
+    <button data-tab="1" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-stone-300 hover:bg-[#2c3a27]">
+      <span id="tab-1">2. الاستقرار والحركية</span>
+    </button>
+    <button data-tab="2" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-stone-300 hover:bg-[#2c3a27]">
+      <span id="tab-2">3. مدى الحركة والمرونة</span>
+    </button>
+    <button data-tab="3" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-stone-300 hover:bg-[#2c3a27]">
+      <span id="tab-3">4. أمراض المفاصل والفصال</span>
+    </button>
+  </div>
+
+  <!-- Mobile Drawer Toggle Button -->
+  <button id="btn-toggle-drawer" class="fixed bottom-4 right-4 z-30 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#222d1e]/95 border border-[#44573c] text-stone-100 text-xs font-bold shadow-lg shadow-black/40 cursor-pointer sm:hidden">
+    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+    <span id="txt-controls-toggle">لوحة التحكم</span>
+  </button>
+
+  <!-- Floating Translucent Dark-Olive Control Card -->
+  <aside id="control-panel" class="fixed bottom-16 sm:bottom-5 right-4 z-20 w-[calc(100vw-2rem)] sm:w-80 md:w-96 max-h-[68vh] sm:max-h-[calc(100vh-5.5rem)] overflow-y-auto panel-scroll bg-[#1e271a]/94 backdrop-blur-md border border-[#44573c] rounded-3xl p-4 sm:p-5 shadow-2xl shadow-black/50 transition-all">
+    
+    <!-- Header Info inside Card -->
+    <div class="mb-3.5 pb-3 border-b border-[#34442e]">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span id="badge-category" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-950/90 text-sky-300 border border-sky-700/70">التصنيف البنيوي والحركي</span>
+        <span id="live-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#283423] text-stone-200 border border-[#44573c] font-mono">450 N</span>
+      </div>
+      <h2 id="panel-title" class="text-base sm:text-lg font-extrabold text-stone-50 leading-snug">3 نماذج مفاصل مختلفة جنباً إلى جنب</h2>
+      <p id="panel-desc" class="text-xs text-stone-300 mt-1 leading-relaxed"></p>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 0 CONTROLS: Joint Classification (3 Distinct 3D Stations)       -->
+    <!-- =================================================================== -->
+    <div id="ctrl-tab-0" class="space-y-3.5">
+      <div>
+        <label id="lbl-focus-station" class="block text-xs font-bold text-stone-200 mb-1.5">التركيز البصري على المحطة:</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-station="all" class="station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-sky-500 bg-sky-950/80 text-sky-300">
+            <span id="st-all">عرض الكل (مقارنة)</span>
+          </button>
+          <button data-station="immovable" class="station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+            <span id="st-immovable">1. درز قحفي (ثابت)</span>
+          </button>
+          <button data-station="slightly" class="station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+            <span id="st-slightly">2. قرص فقري (محدود)</span>
+          </button>
+          <button data-station="freely" class="station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+            <span id="st-freely">3. مفصل زلالي (حر)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#253020]/95 p-3 rounded-2xl border border-[#3c4d35] space-y-2.5">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t0-load" class="text-stone-200">الحمل الانضغاطي المسلط (Load)</span>
+            <span id="val-t0-load" class="text-rose-400 font-mono">450 N</span>
+          </div>
+          <input type="range" id="sl-t0-load" min="0" max="1200" step="25" value="450" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t0-motion" class="text-stone-200">سعة الحركة المفصلية (Motion)</span>
+            <span id="val-t0-motion" class="text-sky-400 font-mono">65%</span>
+          </div>
+          <input type="range" id="sl-t0-motion" min="0" max="100" value="65" />
+        </div>
+      </div>
+
+      <!-- 3-Station Comparison Metrics -->
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t0-s1" class="text-[10px] font-bold text-stone-400">الدرز القحفي</div>
+          <div id="v-t0-s1" class="text-xs font-extrabold text-emerald-400 mt-0.5">ثبات 99%</div>
+        </div>
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t0-s2" class="text-[10px] font-bold text-stone-400">القرص الفقري</div>
+          <div id="v-t0-s2" class="text-xs font-extrabold text-amber-400 mt-0.5">امتصاص صدمات</div>
+        </div>
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t0-s3" class="text-[10px] font-bold text-stone-400">المفصل الزلالي</div>
+          <div id="v-t0-s3" class="text-xs font-extrabold text-sky-400 mt-0.5">حرية 92%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1 CONTROLS: Stability vs. Mobility (Shallow vs Deep Socket)     -->
+    <!-- =================================================================== -->
+    <div id="ctrl-tab-1" class="space-y-3.5 hidden">
+      <div class="bg-[#253020]/95 p-3 rounded-2xl border border-[#3c4d35] space-y-3">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t1-depth" class="text-stone-200">عمق التجويف وتطابق السطوح (النموذج التفاعلي)</span>
+            <span id="val-t1-depth" class="text-sky-400 font-mono">35%</span>
+          </div>
+          <input type="range" id="sl-t1-depth" min="15" max="95" value="35" />
+          <div class="flex justify-between text-[10px] text-stone-400 mt-0.5">
+            <span id="hint-t1-low">ضحل (الكتف - حركية عالية)</span>
+            <span id="hint-t1-high">عميق (الورك - استقرار عالٍ)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t1-lig" class="text-stone-200">شد الأربطة والمحفظة (Ligaments)</span>
+            <span id="val-t1-lig" class="text-amber-400 font-mono">55%</span>
+          </div>
+          <input type="range" id="sl-t1-lig" min="10" max="100" value="55" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t1-muscle" class="text-stone-200">الانقباض العضلي المتزامن (Co-contraction)</span>
+            <span id="val-t1-muscle" class="text-emerald-400 font-mono">45%</span>
+          </div>
+          <input type="range" id="sl-t1-muscle" min="0" max="100" value="45" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t1-shear" class="text-stone-200">قوة القص الخارجية (Shear Force)</span>
+            <span id="val-t1-shear" class="text-rose-400 font-mono">300 N</span>
+          </div>
+          <input type="range" id="sl-t1-shear" min="0" max="800" step="20" value="300" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-[#253020]/95 p-2.5 rounded-2xl border border-[#3c4d35]">
+          <div id="m-t1-trans-lbl" class="text-[10px] font-bold text-stone-400">الانزياح غير المرغوب (Translation)</div>
+          <div id="v-t1-trans" class="text-xs sm:text-sm font-extrabold text-rose-400 font-mono mt-0.5">4.2 mm</div>
+        </div>
+        <div class="bg-[#253020]/95 p-2.5 rounded-2xl border border-[#3c4d35]">
+          <div id="m-t1-stab-lbl" class="text-[10px] font-bold text-stone-400">مؤشر الاستقرار الكلي</div>
+          <div id="v-t1-stab" class="text-xs sm:text-sm font-extrabold text-emerald-400 font-mono mt-0.5">64%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2 CONTROLS: ROM, Goniometer & Neuromuscular Stretch             -->
+    <!-- =================================================================== -->
+    <div id="ctrl-tab-2" class="space-y-3.5 hidden">
+      <div class="grid grid-cols-2 gap-2">
+        <button data-rom="active" class="rom-btn py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer border-sky-500 bg-sky-950/80 text-sky-300">
+          <span id="btn-rom-active">مدى نشط (Active ROM)</span>
+        </button>
+        <button data-rom="passive" class="rom-btn py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+          <span id="btn-rom-passive">مدى سلبي (Passive ROM)</span>
+        </button>
+      </div>
+
+      <div class="bg-[#253020]/95 p-3 rounded-2xl border border-[#3c4d35] space-y-3">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t2-angle" class="text-stone-200">زاوية مقياس الزوايا (Goniometer Angle)</span>
+            <span id="val-t2-angle" class="text-sky-400 font-mono">85°</span>
+          </div>
+          <input type="range" id="sl-t2-angle" min="0" max="150" value="85" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t2-temp" class="text-stone-200">التسخين ودرجة حرارة النسيج (Warm-up)</span>
+            <span id="val-t2-temp" class="text-amber-400 font-mono">37.0°C</span>
+          </div>
+          <input type="range" id="sl-t2-temp" min="35" max="41" step="0.5" value="37" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t2-speed" class="text-stone-200">سرعة الإطالة (Stretch Velocity)</span>
+            <span id="val-t2-speed" class="text-indigo-400 font-mono">40%</span>
+          </div>
+          <input type="range" id="sl-t2-speed" min="10" max="100" value="40" />
+        </div>
+      </div>
+
+      <!-- Neuromuscular Sensors Readout -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-indigo-950/70 p-2.5 rounded-2xl border border-indigo-700/70">
+          <div id="m-t2-spindle-lbl" class="text-[10px] font-bold text-indigo-300">المغزل العضلي (Muscle Spindle)</div>
+          <div id="v-t2-spindle" class="text-xs font-extrabold text-indigo-100 mt-0.5">تنبيه متوسط (52%)</div>
+        </div>
+        <div class="bg-amber-950/70 p-2.5 rounded-2xl border border-amber-700/70">
+          <div id="m-t2-gto-lbl" class="text-[10px] font-bold text-amber-300">عضو غولجي الوتري (GTO)</div>
+          <div id="v-t2-gto" class="text-xs font-extrabold text-amber-100 mt-0.5">شد معتدل (38%)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3 CONTROLS: Joint Pathologies, Osteoarthritis & Sprain          -->
+    <!-- =================================================================== -->
+    <div id="ctrl-tab-3" class="space-y-3.5 hidden">
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-path="healthy" class="path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-emerald-500 bg-emerald-950/80 text-emerald-300">
+          <span id="p-healthy">سليم</span>
+        </button>
+        <button data-path="oa" class="path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+          <span id="p-oa">فصال عظمي (OA)</span>
+        </button>
+        <button data-path="sprain" class="path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]">
+          <span id="p-sprain">التواء أربطة</span>
+        </button>
+      </div>
+
+      <div class="bg-[#253020]/95 p-3 rounded-2xl border border-[#3c4d35] space-y-3">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t3-sev" class="text-stone-200">درجة تطور الحالة (Severity)</span>
+            <span id="val-t3-sev" class="text-rose-400 font-mono">0%</span>
+          </div>
+          <input type="range" id="sl-t3-sev" min="0" max="100" value="0" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="lbl-t3-load" class="text-stone-200">الوزن / الحمل المحوري (Body Load)</span>
+            <span id="val-t3-load" class="text-stone-100 font-mono">700 N</span>
+          </div>
+          <input type="range" id="sl-t3-load" min="200" max="1600" step="50" value="700" />
+        </div>
+
+        <p id="txt-t3-note" class="text-[11px] text-stone-200 leading-relaxed bg-[#1a2216] p-2.5 rounded-xl border border-[#384931]"></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t3-space-lbl" class="text-[10px] font-bold text-stone-400">المسافة المفصلية</div>
+          <div id="v-t3-space" class="text-xs font-extrabold text-sky-400 font-mono mt-0.5">5.2 mm</div>
+        </div>
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t3-cart-lbl" class="text-[10px] font-bold text-stone-400">سماكة الغضروف</div>
+          <div id="v-t3-cart" class="text-xs font-extrabold text-emerald-400 font-mono mt-0.5">3.4 mm</div>
+        </div>
+        <div class="bg-[#253020]/95 p-2 rounded-xl border border-[#3c4d35]">
+          <div id="m-t3-stress-lbl" class="text-[10px] font-bold text-stone-400">إجهاد التلامس</div>
+          <div id="v-t3-stress" class="text-xs font-extrabold text-amber-400 font-mono mt-0.5">1.6 MPa</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Bottom-Left Camera Control Hint -->
+  <div id="hint-pill" class="fixed bottom-4 left-4 z-20 hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#202a1c]/92 backdrop-blur-md border border-[#44573c] text-[11px] font-semibold text-stone-300 shadow-md shadow-black/30">
+    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+    <span id="txt-cam-hint">اسحب للتدوير • عجلة الفأرة للتقريب • زر أيمن للتحريك</span>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BILINGUAL DICTIONARY (ARABIC & ENGLISH)
+     * ============================================================================
+     */
+    const I18N = {
+      ar: {
+        play: "تشغيل",
+        pause: "إيقاف مؤقت",
+        reset: "إعادة الضبط للوضع الطبيعي",
+        labels: "التسميات",
+        langBtn: "English",
+        controlsToggle: "لوحة التحكم",
+        camHint: "اسحب للتدوير • عجلة الفأرة للتقريب • زر أيمن للتحريك",
+        tabs: [
+          "1. تصنيف المفاصل",
+          "2. الاستقرار والحركية",
+          "3. مدى الحركة والمرونة",
+          "4. أمراض المفاصل والفصال"
+        ],
+        tabMeta: [
+          {
+            badge: "التصنيف البنيوي والحركي",
+            title: "3 نماذج مفاصل مختلفة جنباً إلى جنب",
+            desc: "قارن مباشرة بين الدرز القحفي غير المتحرك (ثبات وحماية)، والقرص الغضروفي بين الفقرات (محدود الحركة ويمتص الصدمات)، والمفصل الزلالي حر الحركة."
+          },
+          {
+            badge: "مقارنة التطابق الهندسي",
+            title: "تجويف ضحل (الكتف) مقابل تجويف عميق (الورك)",
+            desc: "يساراً: نموذج تفاعلي لتجويف قابل للتعديل يوضح الانزياح عند ارتخاء الأربطة والعضلات. يميناً: تجويف حقي عميق يوفر ثباتاً عظمياً سلبياً عالياً."
+          },
+          {
+            badge: "مقياس الزوايا والمستقبلات العصبية",
+            title: "المدى النشط والسلبي واستجابة الإطالة",
+            desc: "يوضح مقياس الزوايا (Goniometer) الفرق بين المدى النشط والسلبي، بينما يضيء المغزل العضلي (للطول والسرعة) وعضو غولجي الوتري (للشد)."
+          },
+          {
+            badge: "مفصل الركبة ثنائي اللقمة والغضاريف الهلالية",
+            title: "الفصال العظمي (OA) والتواء الأربطة",
+            desc: "راقب تآكل الغضروف المفصلي، وتضيق المسافة المفصلية، وظهور النتوءات العظمية (Osteophytes) وتضاعف إجهاد التلامس أو انزياح التواء الأربطة."
+          }
+        ],
+        ui: {
+          focusStation: "التركيز البصري على المحطة:",
+          stAll: "عرض الكل (مقارنة)",
+          stImmovable: "1. درز قحفي (ثابت)",
+          stSlightly: "2. قرص فقري (محدود)",
+          stFreely: "3. مفصل زلالي (حر)",
+          t0Load: "الحمل الانضغاطي المسلط (Load)",
+          t0Motion: "سعة الحركة المفصلية (Motion)",
+          mT0S1: "الدرز القحفي", vT0S1: "ثبات 99%",
+          mT0S2: "القرص الفقري", vT0S2: "امتصاص صدمات",
+          mT0S3: "المفصل الزلالي", vT0S3: "حرية 92%",
+
+          t1Depth: "عمق التجويف وتطابق السطوح (النموذج التفاعلي)",
+          hintT1Low: "ضحل (الكتف - حركية عالية)",
+          hintT1High: "عميق (الورك - استقرار عالٍ)",
+          t1Lig: "شد الأربطة والمحفظة (Ligaments)",
+          t1Muscle: "الانقباض العضلي المتزامن (Co-contraction)",
+          t1Shear: "قوة القص الخارجية (Shear Force)",
+          mT1Trans: "الانزياح غير المرغوب (Translation)",
+          mT1Stab: "مؤشر الاستقرار الكلي",
+
+          romActive: "مدى نشط (Active ROM)",
+          romPassive: "مدى سلبي (Passive ROM)",
+          t2Angle: "زاوية مقياس الزوايا (Goniometer Angle)",
+          t2Temp: "التسخين ودرجة حرارة النسيج (Warm-up)",
+          t2Speed: "سرعة الإطالة (Stretch Velocity)",
+          mT2Spindle: "المغزل العضلي (Muscle Spindle)",
+          mT2GTO: "عضو غولجي الوتري (GTO)",
+
+          pHealthy: "سليم",
+          pOA: "فصال عظمي (OA)",
+          pSprain: "التواء أربطة",
+          t3Sev: "درجة تطور الحالة (Severity)",
+          t3Load: "الوزن / الحمل المحوري (Body Load)",
+          mT3Space: "المسافة المفصلية",
+          mT3Cart: "سماكة الغضروف",
+          mT3Stress: "إجهاد التلامس",
+
+          noteHealthy: "مفصل ركبة سليم: غضروف مفصلي سميك وأملس مع غضاريف هلالية (Menisci) توزع الأحمال وتمنع الاحتكاك.",
+          noteOA0: "بداية الفصال العظمي: ارفع شريط الشدة لملاحظة تآكل الغضروف وتضيق المسافة وظهور النتوءات العظمية.",
+          noteOAMid: "فصال عظمي متوسط: ترقق واضح في الغضروف المفصلي وتضيق المسافة المفصلية مع ارتفاع إجهاد التلامس.",
+          noteOAHigh: "فصال عظمي متقدم: تآكل شبه كامل للغضروف، تلامس عظم بعظم، نتوءات عظمية جانبية (Osteophytes)، وإجهاد حاد.",
+          noteSprain0: "أربطة جانبية ومتصالبة سليمة تحافظ على محاذاة اللقمتين وتمنع الانزياح الجانبي.",
+          noteSprainMid: "التواء متوسط (Grade II): تمطط الألياف الرباطية وظهور فجوة جانبية عند تطبيق الحمل.",
+          noteSprainHigh: "التواء شديد (Grade III): فقدان الاستقرار المنفعل مع انزياح وتباعد جانبي واضح في المفصل.",
+
+          spindleLow: "استجابة هادئة",
+          spindleMed: "تنبيه طولي",
+          spindleHigh: "منعكس شد نشط!",
+          gtoLow: "شد منخفض",
+          gtoMed: "مراقبة التوتر",
+          gtoHigh: "تثبيط وقائي (GTO)!"
+        },
+        labels3d: {
+          suture: "درز قحفي متداخل (غير متحرك)",
+          disc: "قرص غضروفي ليفي (محدود الحركة)",
+          synovial: "مفصل زلالي وغضروف مفصلي (حر)",
+          shallowSocket: "تجويف ضحل (مثل الكتف - حركة عالية)",
+          deepSocket: "تجويف حقي عميق (مثل الورك - ثبات عالٍ)",
+          shearVec: "قوة قص وانزياح",
+          goniometer: "مقياس الزوايا (Goniometer)",
+          spindle: "المغزل العضلي (حساس الطول والسرعة)",
+          gto: "عضو غولجي الوتري (حساس الشد)",
+          meniscus: "الغضروف الهلالي الليفي (Meniscus)",
+          femurCondyle: "لقمة الفخذ والغضروف المفصلي",
+          osteophytes: "نتوءات عظمية وتآكل غضروفي (OA)",
+          collateralLig: "الرباط الجانبي (Collateral Ligament)"
+        }
+      },
+      en: {
+        play: "Play",
+        pause: "Pause",
+        reset: "Reset to Normal",
+        labels: "Labels",
+        langBtn: "العربية",
+        controlsToggle: "Controls",
+        camHint: "Drag to Rotate • Scroll to Zoom • Right-Click to Pan",
+        tabs: [
+          "1. Joint Classification",
+          "2. Stability vs Mobility",
+          "3. ROM & Stretch Reflex",
+          "4. Pathologies & OA"
+        ],
+        tabMeta: [
+          {
+            badge: "Structural & Mobility Classification",
+            title: "3 Distinct Joint Types Side-by-Side",
+            desc: "Directly compare an Immovable Cranial Suture (high structural protection), Slightly Movable Intervertebral Disc (shock absorption), and Freely Movable Synovial Joint."
+          },
+          {
+            badge: "Articular Congruence Comparison",
+            title: "Shallow Glenoid Socket vs. Deep Acetabular Socket",
+            desc: "Left: Interactive socket showing translation when ligaments/muscles are slack. Right: Deep hip-like socket providing high passive bony constraint."
+          },
+          {
+            badge: "Clinical Goniometry & Stretch Receptors",
+            title: "Active vs. Passive ROM & Neuromuscular Control",
+            desc: "The 3D Goniometer displays Active vs. Passive ROM arcs while the helical Muscle Spindle (length/velocity) and Golgi Tendon Organ (tension) illuminate dynamically."
+          },
+          {
+            badge: "Bicondylar Knee Joint & Menisci",
+            title: "Osteoarthritis (OA) & Ligament Sprain",
+            desc: "Inspect articular cartilage erosion, joint space narrowing, marginal osteophyte bone spurs, and elevated contact stress or lateral sprain gapping."
+          }
+        ],
+        ui: {
+          focusStation: "Camera Focus Station:",
+          stAll: "View All (Compare)",
+          stImmovable: "1. Cranial Suture",
+          stSlightly: "2. Vertebral Disc",
+          stFreely: "3. Synovial Joint",
+          t0Load: "Applied Compressive Load",
+          t0Motion: "Joint Motion Amplitude",
+          mT0S1: "Cranial Suture", vT0S1: "99% Stability",
+          mT0S2: "Vertebral Disc", vT0S2: "Shock Absorber",
+          mT0S3: "Synovial Joint", vT0S3: "92% Mobility",
+
+          t1Depth: "Socket Depth & Congruence (Interactive Model)",
+          hintT1Low: "Shallow (Shoulder - High Mobility)",
+          hintT1High: "Deep (Hip - High Stability)",
+          t1Lig: "Ligament & Capsule Tension",
+          t1Muscle: "Muscle Co-contraction",
+          t1Shear: "External Shear Force",
+          mT1Trans: "Unwanted Translation",
+          mT1Stab: "Overall Stability Index",
+
+          romActive: "Active ROM",
+          romPassive: "Passive ROM",
+          t2Angle: "Goniometer Joint Angle",
+          t2Temp: "Tissue Warm-up Temperature",
+          t2Speed: "Stretch Velocity",
+          mT2Spindle: "Muscle Spindle (Length/Rate)",
+          mT2GTO: "Golgi Tendon Organ (Tension)",
+
+          pHealthy: "Healthy",
+          pOA: "Osteoarthritis (OA)",
+          pSprain: "Ligament Sprain",
+          t3Sev: "Condition Progression (Severity)",
+          t3Load: "Axial Body Weight Load",
+          mT3Space: "Joint Space",
+          mT3Cart: "Cartilage Thickness",
+          mT3Stress: "Contact Stress",
+
+          noteHealthy: "Healthy bicondylar joint: Thick, smooth articular cartilage and fibrocartilage menisci distribute compressive loads evenly.",
+          noteOA0: "Early OA stage: Increase severity slider to observe cartilage thinning, joint space narrowing, and osteophyte spurs.",
+          noteOAMid: "Moderate OA: Noticeable articular cartilage erosion, reduced joint space, and elevated contact stress.",
+          noteOAHigh: "Severe OA: Subchondral bone exposure, marginal osteophyte spurs, and critical contact stress concentration.",
+          noteSprain0: "Intact collateral and cruciate ligaments maintain condylar alignment and prevent lateral gapping.",
+          noteSprainMid: "Grade II Sprain: Stretched ligament fibers permitting abnormal lateral joint opening under load.",
+          noteSprainHigh: "Grade III Sprain: Loss of passive ligamentous restraint with pronounced lateral translation instability.",
+
+          spindleLow: "Baseline Firing",
+          spindleMed: "Length Stretch",
+          spindleHigh: "Stretch Reflex Active!",
+          gtoLow: "Low Tension",
+          gtoMed: "Tension Monitored",
+          gtoHigh: "Protective GTO Firing!"
+        },
+        labels3d: {
+          suture: "Interlocking Cranial Suture (Immovable)",
+          disc: "Fibrocartilage Intervertebral Disc (Slightly Movable)",
+          synovial: "Synovial Joint & Articular Cartilage (Freely Movable)",
+          shallowSocket: "Shallow Socket (Shoulder-like: High Mobility)",
+          deepSocket: "Deep Socket (Hip-like: High Congruence)",
+          shearVec: "Shear & Translation Force",
+          goniometer: "Clinical Goniometer Arc",
+          spindle: "Muscle Spindle (Length & Rate Sensor)",
+          gto: "Golgi Tendon Organ (Tendon Tension)",
+          meniscus: "Fibrocartilage Meniscus",
+          femurCondyle: "Femoral Condyle & Articular Cartilage",
+          osteophytes: "Marginal Osteophytes & Cartilage Loss",
+          collateralLig: "Collateral Ligament"
+        }
+      }
+    };
+
+    /**
+     * ============================================================================
+     * STATE MANAGEMENT
+     * ============================================================================
+     */
+    const DEFAULT_STATE = {
+      lang: 'ar',
+      isPlaying: true,
+      showLabels: true,
+      activeTab: 0,
+      t0Station: 'all',
+      t0Load: 450,
+      t0Motion: 65,
+      t1Depth: 35,
+      t1Lig: 55,
+      t1Muscle: 45,
+      t1Shear: 300,
+      t2RomType: 'active',
+      t2Angle: 85,
+      t2Temp: 37.0,
+      t2Speed: 40,
+      t3Path: 'healthy',
+      t3Sev: 0,
+      t3Load: 700
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let animTime = 0;
+
+    /**
+     * ============================================================================
+     * THREE.JS SCENE, CAMERA, RENDERER & CUSTOM ORBIT/TOUCH CONTROLS
+     * ============================================================================
+     */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1d20);
+    scene.fog = new THREE.Fog(0x1a1d20, 18, 42);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    // Self-contained Spherical Orbit/Zoom/Pan Controller (Zero external dependency failure risk)
+    const orbitState = {
+      target: new THREE.Vector3(0, 0.1, 0),
+      desiredTarget: new THREE.Vector3(0, 0.1, 0),
+      spherical: new THREE.Spherical(11.0, Math.PI * 0.42, 0),
+      desiredSpherical: new THREE.Spherical(11.0, Math.PI * 0.42, 0),
+      isDragging: false,
+      isPanning: false,
+      prevX: 0,
+      prevY: 0,
+      pinchDist: 0,
+      autoLerp: true
+    };
+
+    function setCameraGoal(posVec, targetVec) {
+      orbitState.desiredTarget.copy(targetVec);
+      const offset = new THREE.Vector3().subVectors(posVec, targetVec);
+      orbitState.desiredSpherical.setFromVector3(offset);
+      orbitState.autoLerp = true;
+    }
+
+    function updateCameraTransform() {
+      if (orbitState.autoLerp) {
+        orbitState.target.lerp(orbitState.desiredTarget, 0.1);
+        orbitState.spherical.radius = THREE.MathUtils.lerp(orbitState.spherical.radius, orbitState.desiredSpherical.radius, 0.1);
+        orbitState.spherical.phi = THREE.MathUtils.lerp(orbitState.spherical.phi, orbitState.desiredSpherical.phi, 0.1);
+        orbitState.spherical.theta = THREE.MathUtils.lerp(orbitState.spherical.theta, orbitState.desiredSpherical.theta, 0.1);
+      }
+      orbitState.spherical.phi = THREE.MathUtils.clamp(orbitState.spherical.phi, 0.18, Math.PI * 0.49);
+      orbitState.spherical.radius = THREE.MathUtils.clamp(orbitState.spherical.radius, 3.8, 18.5);
+
+      const offset = new THREE.Vector3().setFromSpherical(orbitState.spherical);
+      camera.position.copy(orbitState.target).add(offset);
+      camera.lookAt(orbitState.target);
+    }
+
+    // Mouse & Touch Orbit Handlers
+    const domElem = renderer.domElement;
+    domElem.addEventListener('pointerdown', (e) => {
+      orbitState.autoLerp = false;
+      orbitState.isDragging = true;
+      orbitState.isPanning = (e.button === 2 || e.shiftKey);
+      orbitState.prevX = e.clientX;
+      orbitState.prevY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!orbitState.isDragging) return;
+      const dx = e.clientX - orbitState.prevX;
+      const dy = e.clientY - orbitState.prevY;
+      orbitState.prevX = e.clientX;
+      orbitState.prevY = e.clientY;
+
+      if (orbitState.isPanning) {
+        const panScale = orbitState.spherical.radius * 0.0012;
+        const right = new THREE.Vector3();
+        const up = new THREE.Vector3();
+        camera.getWorldDirection(up);
+        right.crossVectors(up, camera.up).normalize();
+        up.crossVectors(right, up).normalize();
+        orbitState.target.addScaledVector(right, -dx * panScale);
+        orbitState.target.addScaledVector(up, dy * panScale);
+      } else {
+        orbitState.spherical.theta -= dx * 0.0075;
+        orbitState.spherical.phi -= dy * 0.0075;
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      orbitState.isDragging = false;
+      orbitState.isPanning = false;
+    });
+    domElem.addEventListener('contextmenu', e => e.preventDefault());
+    domElem.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      orbitState.autoLerp = false;
+      orbitState.spherical.radius += e.deltaY * 0.006;
+    }, { passive: false });
+
+    // Multi-touch pinch zoom
+    domElem.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        orbitState.pinchDist = Math.hypot(dx, dy);
+      }
+    }, { passive: true });
+    domElem.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const delta = orbitState.pinchDist - dist;
+        orbitState.pinchDist = dist;
+        orbitState.autoLerp = false;
+        orbitState.spherical.radius += delta * 0.025;
+      }
+    }, { passive: true });
+
+    // High-Contrast Studio Lighting calibrated for Dark Olive Background (#182015)
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4d34, 0.95);
+    hemiLight.position.set(0, 12, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+    keyLight.position.set(6, 11, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 32;
+    keyLight.shadow.camera.left = -8;
+    keyLight.shadow.camera.right = 8;
+    keyLight.shadow.camera.top = 8;
+    keyLight.shadow.camera.bottom = -8;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+    fillLight.position.set(-7, 5, 6);
+    scene.add(fillLight);
+
+    const backRimLight = new THREE.DirectionalLight(0xfef08a, 0.45);
+    backRimLight.position.set(0, 4, -8);
+    scene.add(backRimLight);
+
+    // Subtle Ground Shadow Catcher & Architectural Olive Grid
+    const groundPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.ShadowMaterial({ opacity: 0.35 })
+    );
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.y = -2.2;
+    groundPlane.receiveShadow = true;
+    scene.add(groundPlane);
+
+    const grid = new THREE.GridHelper(18, 36, 0x282c31, 0x32373e);
+    grid.position.y = -2.19;
+    scene.add(grid);
+
+    /**
+     * ============================================================================
+     * BRIGHT, CRISP PBR MATERIALS
+     * ============================================================================
+     */
+    const MAT = {
+      bone: new THREE.MeshStandardMaterial({ color: 0xf6f1e7, roughness: 0.38, metalness: 0.04 }),
+      boneDark: new THREE.MeshStandardMaterial({ color: 0xe2d7c3, roughness: 0.48, metalness: 0.04 }),
+      cartilage: new THREE.MeshStandardMaterial({
+        color: 0x38bdf8, roughness: 0.2, metalness: 0.08,
+        transparent: true, opacity: 0.92
+      }),
+      fibrocartilage: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.06 }),
+      nucleus: new THREE.MeshStandardMaterial({
+        color: 0xfacc15, emissive: 0x713f12, emissiveIntensity: 0.25,
+        roughness: 0.2, transparent: true, opacity: 0.88
+      }),
+      synovial: new THREE.MeshStandardMaterial({
+        color: 0xfef08a, emissive: 0x854d0e, emissiveIntensity: 0.2,
+        roughness: 0.15, transparent: true, opacity: 0.48, depthWrite: false
+      }),
+      capsule: new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0, roughness: 0.4, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false
+      }),
+      ligament: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32 }),
+      muscle: new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.38 }),
+      tendon: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }),
+      pedestal: new THREE.MeshStandardMaterial({ color: 0x2b3925, roughness: 0.55, metalness: 0.1 }),
+      pedestalRing: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.4, roughness: 0.25 }),
+      spindleIdle: new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0x4338ca, emissiveIntensity: 0.5, roughness: 0.25 }),
+      gtoIdle: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.5, roughness: 0.25 })
+    };
+
+    /**
+     * ============================================================================
+     * ROOT SCENE CONTAINER & DYNAMIC MODEL BUILDERS (1 UNIQUE SCENE PER TAB)
+     * ============================================================================
+     */
+    const activeSceneGroup = new THREE.Group();
+    scene.add(activeSceneGroup);
+
+    let refs = {};
+    let labelAnchors = [];
+
+    function clearActiveScene() {
+      while (activeSceneGroup.children.length > 0) {
+        activeSceneGroup.remove(activeSceneGroup.children[0]);
+      }
+      refs = {};
+      labelAnchors = [];
+    }
+
+    function createPedestal(x, z, radius = 1.45) {
+      const grp = new THREE.Group();
+      grp.position.set(x, -2.05, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.06, 0.26, 36), MAT.pedestal);
+      base.receiveShadow = true;
+      base.castShadow = true;
+      grp.add(base);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.98, 0.028, 12, 48), MAT.pedestalRing);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.13;
+      grp.add(ring);
+      return grp;
+    }
+
+    /**
+     * ----------------------------------------------------------------------------
+     * BUILDER 0: TAB 1 — 3 DISTINCT JOINT STATIONS SIDE BY SIDE
+     * ----------------------------------------------------------------------------
+     */
+    function buildTab0Model() {
+      clearActiveScene();
+
+      // STATION A (Left, x = -3.7): Immovable Cranial Suture
+      const stImmovable = new THREE.Group();
+      stImmovable.position.set(-3.7, 0, 0);
+      stImmovable.add(createPedestal(0, 0, 1.45));
+
+      const leftSkull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 1.75), MAT.bone);
+      leftSkull.position.set(-0.62, 0.1, 0);
+      leftSkull.rotation.z = 0.12;
+      leftSkull.castShadow = true;
+      stImmovable.add(leftSkull);
+
+      const rightSkull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 1.75), MAT.bone);
+      rightSkull.position.set(0.62, 0.1, 0);
+      rightSkull.rotation.z = -0.12;
+      rightSkull.castShadow = true;
+      stImmovable.add(rightSkull);
+
+      const sutureGrp = new THREE.Group();
+      for (let i = -4; i <= 4; i++) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.36, 0.15), i % 2 === 0 ? MAT.boneDark : MAT.fibrocartilage);
+        tooth.position.set((i % 2 === 0 ? -0.04 : 0.04), 0.16, i * 0.18);
+        tooth.rotation.y = (i % 2 === 0 ? 0.35 : -0.35);
+        sutureGrp.add(tooth);
+      }
+      stImmovable.add(sutureGrp);
+
+      const arrowLoadA = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1.55, 0), 0.85, 0xf43f5e, 0.22, 0.14);
+      stImmovable.add(arrowLoadA);
+      activeSceneGroup.add(stImmovable);
+
+      // STATION B (Center, x = 0): Slightly Movable Intervertebral Symphysis
+      const stSlightly = new THREE.Group();
+      stSlightly.position.set(0, 0, 0);
+      stSlightly.add(createPedestal(0, 0, 1.55));
+
+      const vBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.65, 32), MAT.bone);
+      vBottom.position.set(0, -0.75, 0);
+      vBottom.castShadow = true;
+      const spinB = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.95), MAT.bone);
+      spinB.position.set(0, 0, -1.05);
+      vBottom.add(spinB);
+      stSlightly.add(vBottom);
+
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.44, 32), MAT.fibrocartilage);
+      disc.position.set(0, -0.18, 0);
+      disc.castShadow = true;
+      stSlightly.add(disc);
+
+      const nucleus = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 24), MAT.nucleus);
+      nucleus.scale.set(1.1, 0.42, 1.1);
+      nucleus.position.set(0, -0.18, 0);
+      stSlightly.add(nucleus);
+
+      const vTop = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.65, 32), MAT.bone);
+      vTop.position.set(0, 0.38, 0);
+      vTop.castShadow = true;
+      const spinT = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.95), MAT.bone);
+      spinT.position.set(0, 0, -1.05);
+      vTop.add(spinT);
+      stSlightly.add(vTop);
+
+      const arrowLoadB = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1.85, 0), 0.95, 0xf43f5e, 0.22, 0.14);
+      stSlightly.add(arrowLoadB);
+      activeSceneGroup.add(stSlightly);
+
+      // STATION C (Right, x = 3.7): Freely Movable Synovial Joint
+      const stFreely = new THREE.Group();
+      stFreely.position.set(3.7, 0, 0);
+      stFreely.add(createPedestal(0, 0, 1.45));
+
+      const proxBone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 1.35, 28), MAT.bone);
+      proxBone.position.set(0, 1.05, 0);
+      proxBone.castShadow = true;
+      stFreely.add(proxBone);
+
+      const proxCap = new THREE.Mesh(new THREE.SphereGeometry(0.54, 28, 20, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), MAT.cartilage);
+      proxCap.position.set(0, 0.42, 0);
+      stFreely.add(proxCap);
+
+      const synFluid = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 24), MAT.synovial);
+      synFluid.scale.set(1.05, 0.45, 1.05);
+      synFluid.position.set(0, 0.22, 0);
+      stFreely.add(synFluid);
+
+      const capsule = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.64, 0.95, 28, 1, true), MAT.capsule);
+      capsule.position.set(0, 0.22, 0);
+      stFreely.add(capsule);
+
+      const distPivot = new THREE.Group();
+      distPivot.position.set(0, 0.22, 0);
+      stFreely.add(distPivot);
+
+      const distHead = new THREE.Mesh(new THREE.SphereGeometry(0.48, 28, 28), MAT.cartilage);
+      distHead.position.set(0, -0.18, 0);
+      distPivot.add(distHead);
+
+      const distShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 1.35, 28), MAT.bone);
+      distShaft.position.set(0, -0.95, 0);
+      distShaft.castShadow = true;
+      distPivot.add(distShaft);
+
+      const arrowLoadC = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.35, 0), 0.75, 0xf43f5e, 0.22, 0.14);
+      stFreely.add(arrowLoadC);
+      activeSceneGroup.add(stFreely);
+
+      refs = {
+        leftSkull, rightSkull, arrowLoadA,
+        vTop, disc, nucleus, arrowLoadB,
+        distPivot, arrowLoadC
+      };
+
+      labelAnchors = [
+        { key: 'suture', obj: sutureGrp, offset: new THREE.Vector3(0, 0.65, 0) },
+        { key: 'disc', obj: disc, offset: new THREE.Vector3(0, 0.85, 0.5) },
+        { key: 'synovial', obj: synFluid, offset: new THREE.Vector3(0, 1.45, 0) }
+      ];
+
+      updateTab0Camera();
+    }
+
+    function updateTab0Camera() {
+      if (state.t0Station === 'immovable') {
+        setCameraGoal(new THREE.Vector3(-3.7, 1.6, 5.4), new THREE.Vector3(-3.7, -0.1, 0));
+      } else if (state.t0Station === 'slightly') {
+        setCameraGoal(new THREE.Vector3(0, 1.6, 5.6), new THREE.Vector3(0, -0.1, 0));
+      } else if (state.t0Station === 'freely') {
+        setCameraGoal(new THREE.Vector3(3.7, 1.6, 5.6), new THREE.Vector3(3.7, 0.1, 0));
+      } else {
+        setCameraGoal(new THREE.Vector3(0, 2.3, 11.4), new THREE.Vector3(0, 0.0, 0));
+      }
+    }
+
+    /**
+     * ----------------------------------------------------------------------------
+     * BUILDER 1: TAB 2 — STABILITY VS. MOBILITY (SHALLOW VS. DEEP SOCKET)
+     * ----------------------------------------------------------------------------
+     */
+    function buildTab1Model() {
+      clearActiveScene();
+
+      // LEFT MODEL (x = -2.3): Controllable Socket (Shoulder-like default)
+      const leftUnit = new THREE.Group();
+      leftUnit.position.set(-2.3, 0, 0);
+      leftUnit.add(createPedestal(0, 0, 1.8));
+
+      const leftBaseCol = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 1.4, 28), MAT.bone);
+      leftBaseCol.position.set(0, -1.25, 0);
+      leftBaseCol.castShadow = true;
+      leftUnit.add(leftBaseCol);
+
+      const adjustableSocket = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 36, 24, 0, Math.PI * 2, Math.PI * 0.65, Math.PI * 0.35),
+        MAT.bone
+      );
+      adjustableSocket.position.set(0, -0.15, 0);
+      adjustableSocket.castShadow = true;
+      leftUnit.add(adjustableSocket);
+
+      const adjustableCartilage = new THREE.Mesh(
+        new THREE.SphereGeometry(0.91, 36, 24, 0, Math.PI * 2, Math.PI * 0.66, Math.PI * 0.34),
+        MAT.cartilage
+      );
+      adjustableCartilage.position.set(0, -0.14, 0);
+      leftUnit.add(adjustableCartilage);
+
+      const leftHeadGroup = new THREE.Group();
+      leftHeadGroup.position.set(0, 0.15, 0);
+      leftUnit.add(leftHeadGroup);
+
+      const leftBall = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 32), MAT.cartilage);
+      leftBall.castShadow = true;
+      leftHeadGroup.add(leftBall);
+
+      const leftNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 1.65, 24), MAT.bone);
+      leftNeck.position.set(-0.35, 1.05, 0);
+      leftNeck.rotation.z = 0.32;
+      leftNeck.castShadow = true;
+      leftHeadGroup.add(leftNeck);
+
+      const ligL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.25, 16), MAT.ligament);
+      ligL.position.set(-0.88, 0.05, 0.35);
+      leftUnit.add(ligL);
+
+      const ligR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.25, 16), MAT.ligament);
+      ligR.position.set(0.88, 0.05, 0.35);
+      leftUnit.add(ligR);
+
+      const stabMuscle = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), MAT.muscle);
+      stabMuscle.scale.set(0.75, 2.2, 0.75);
+      stabMuscle.position.set(0.95, 0.55, -0.35);
+      stabMuscle.rotation.z = -0.35;
+      leftUnit.add(stabMuscle);
+
+      const shearArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1.65, 0.25, 0), 1.0, 0xf43f5e, 0.22, 0.14);
+      const jrfArrowL = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.15, 0), 0.9, 0x38bdf8, 0.22, 0.14);
+      const muscArrowL = new THREE.ArrowHelper(new THREE.Vector3(-0.7, -0.7, 0).normalize(), new THREE.Vector3(1.35, 1.15, -0.35), 0.85, 0x10b981, 0.2, 0.12);
+      leftUnit.add(shearArrow, jrfArrowL, muscArrowL);
+      activeSceneGroup.add(leftUnit);
+
+      // RIGHT MODEL (x = 2.3): Reference Deep Acetabular Hip Socket
+      const rightUnit = new THREE.Group();
+      rightUnit.position.set(2.3, 0, 0);
+      rightUnit.add(createPedestal(0, 0, 1.8));
+
+      const rightBaseCol = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 1.4, 28), MAT.bone);
+      rightBaseCol.position.set(0, -1.25, 0);
+      rightBaseCol.castShadow = true;
+      rightUnit.add(rightBaseCol);
+
+      const deepSocket = new THREE.Mesh(
+        new THREE.SphereGeometry(0.96, 36, 24, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.64),
+        MAT.bone
+      );
+      deepSocket.position.set(0, -0.05, 0);
+      deepSocket.castShadow = true;
+      rightUnit.add(deepSocket);
+
+      const deepCart = new THREE.Mesh(
+        new THREE.SphereGeometry(0.92, 36, 24, 0, Math.PI * 2, Math.PI * 0.37, Math.PI * 0.63),
+        MAT.cartilage
+      );
+      deepCart.position.set(0, -0.04, 0);
+      rightUnit.add(deepCart);
+
+      const rightHeadGroup = new THREE.Group();
+      rightHeadGroup.position.set(0, 0.05, 0);
+      rightUnit.add(rightHeadGroup);
+
+      const rightBall = new THREE.Mesh(new THREE.SphereGeometry(0.84, 32, 32), MAT.cartilage);
+      rightHeadGroup.add(rightBall);
+
+      const rightNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 1.65, 24), MAT.bone);
+      rightNeck.position.set(0.35, 1.05, 0);
+      rightNeck.rotation.z = -0.32;
+      rightNeck.castShadow = true;
+      rightHeadGroup.add(rightNeck);
+
+      const jrfArrowR = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.15, 0), 1.0, 0x38bdf8, 0.22, 0.14);
+      rightUnit.add(jrfArrowR);
+      activeSceneGroup.add(rightUnit);
+
+      refs = {
+        adjustableSocket, adjustableCartilage, leftHeadGroup, rightHeadGroup,
+        ligL, ligR, stabMuscle, shearArrow, muscArrowL
+      };
+
+      labelAnchors = [
+        { key: 'shallowSocket', obj: leftHeadGroup, offset: new THREE.Vector3(0, 1.75, 0) },
+        { key: 'deepSocket', obj: rightHeadGroup, offset: new THREE.Vector3(0, 1.75, 0) },
+        { key: 'shearVec', obj: shearArrow, offset: new THREE.Vector3(-0.3, 0.45, 0) }
+      ];
+
+      setCameraGoal(new THREE.Vector3(0, 1.8, 9.8), new THREE.Vector3(0, 0.1, 0));
+    }
+
+    /**
+     * ----------------------------------------------------------------------------
+     * BUILDER 2: TAB 3 — ROM GONIOMETER & NEUROMUSCULAR STRETCH RECEPTORS
+     * ----------------------------------------------------------------------------
+     */
+    function buildTab2Model() {
+      clearActiveScene();
+
+      const romRoot = new THREE.Group();
+      romRoot.position.set(0, 0.1, 0);
+      romRoot.add(createPedestal(0, 0, 2.2));
+      activeSceneGroup.add(romRoot);
+
+      const proxBone = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 2.6, 28), MAT.bone);
+      proxBone.rotation.z = Math.PI / 2;
+      proxBone.position.set(-1.3, 0.35, 0);
+      proxBone.castShadow = true;
+      romRoot.add(proxBone);
+
+      const jointCenterSphere = new THREE.Mesh(new THREE.SphereGeometry(0.48, 28, 28), MAT.cartilage);
+      jointCenterSphere.position.set(0, 0.35, 0);
+      romRoot.add(jointCenterSphere);
+
+      const limbPivot = new THREE.Group();
+      limbPivot.position.set(0, 0.35, 0);
+      romRoot.add(limbPivot);
+
+      const distBone = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 2.65, 28), MAT.bone);
+      distBone.rotation.z = Math.PI / 2;
+      distBone.position.set(1.32, 0, 0);
+      distBone.castShadow = true;
+      limbPivot.add(distBone);
+
+      // 3D CLINICAL GONIOMETER MOUNTED ON FRONT FACE
+      const gonioGrp = new THREE.Group();
+      gonioGrp.position.set(0, 0.35, 0.58);
+      romRoot.add(gonioGrp);
+
+      const statArm = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3 }));
+      statArm.position.set(-1.15, 0, 0);
+      gonioGrp.add(statArm);
+
+      const discPlate = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.02, 48),
+        new THREE.MeshBasicMaterial({ color: 0x2c3b26, transparent: true, opacity: 0.88 })
+      );
+      discPlate.rotation.x = Math.PI / 2;
+      gonioGrp.add(discPlate);
+
+      const activeArcMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 1.05, 48, 1, 0, THREE.MathUtils.degToRad(115)),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      );
+      activeArcMesh.position.z = 0.02;
+      gonioGrp.add(activeArcMesh);
+
+      const passiveArcMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 1.05, 24, 1, THREE.MathUtils.degToRad(115), THREE.MathUtils.degToRad(30)),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+      );
+      passiveArcMesh.position.z = 0.02;
+      gonioGrp.add(passiveArcMesh);
+
+      const gonioNeedle = new THREE.Group();
+      const needleBar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4, roughness: 0.25 }));
+      needleBar.position.set(1.15, 0, 0.03);
+      gonioNeedle.add(needleBar);
+      gonioGrp.add(gonioNeedle);
+
+      // NEUROMUSCULAR MUSCLE-TENDON UNIT ABOVE THE JOINT
+      const mtuGroup = new THREE.Group();
+      mtuGroup.position.set(-0.35, 1.28, 0);
+      romRoot.add(mtuGroup);
+
+      const muscleSheath = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.38, 1.85, 28),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.38, roughness: 0.3 })
+      );
+      muscleSheath.rotation.z = Math.PI / 2;
+      muscleSheath.position.set(-0.65, 0, 0);
+      mtuGroup.add(muscleSheath);
+
+      const helixPoints = [];
+      for (let i = 0; i <= 80; i++) {
+        const t = i / 80;
+        const angle = t * Math.PI * 10;
+        helixPoints.push(new THREE.Vector3(-1.45 + t * 1.6, Math.cos(angle) * 0.2, Math.sin(angle) * 0.2));
+      }
+      const spindleCurve = new THREE.CatmullRomCurve3(helixPoints);
+      const spindleGeo = new THREE.TubeGeometry(spindleCurve, 80, 0.044, 10, false);
+      const spindleMesh = new THREE.Mesh(spindleGeo, MAT.spindleIdle.clone());
+      mtuGroup.add(spindleMesh);
+
+      const tendonCord = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 1.45, 20), MAT.tendon);
+      tendonCord.rotation.z = Math.PI / 2;
+      tendonCord.position.set(0.95, 0, 0);
+      mtuGroup.add(tendonCord);
+
+      const gtoSensor = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 20), MAT.gtoIdle.clone());
+      gtoSensor.scale.set(1.8, 0.9, 0.9);
+      gtoSensor.position.set(0.35, 0, 0);
+      mtuGroup.add(gtoSensor);
+
+      refs = { limbPivot, gonioNeedle, muscleSheath, spindleMesh, tendonCord, gtoSensor, activeArcMesh, passiveArcMesh };
+
+      labelAnchors = [
+        { key: 'goniometer', obj: gonioGrp, offset: new THREE.Vector3(0, -1.35, 0) },
+        { key: 'spindle', obj: spindleMesh, offset: new THREE.Vector3(-0.65, 0.65, 0) },
+        { key: 'gto', obj: gtoSensor, offset: new THREE.Vector3(0.4, 0.65, 0) }
+      ];
+
+      setCameraGoal(new THREE.Vector3(0, 1.5, 8.8), new THREE.Vector3(0, 0.45, 0));
+    }
+
+    /**
+     * ----------------------------------------------------------------------------
+     * BUILDER 3: TAB 4 — BICONDYLAR KNEE JOINT (HEALTHY VS. OA & SPRAIN)
+     * ----------------------------------------------------------------------------
+     */
+    function buildTab3Model() {
+      clearActiveScene();
+
+      const kneeRoot = new THREE.Group();
+      kneeRoot.position.set(0, 0, 0);
+      kneeRoot.add(createPedestal(0, 0, 2.0));
+      activeSceneGroup.add(kneeRoot);
+
+      const tibiaShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 1.55, 32), MAT.bone);
+      tibiaShaft.position.set(0, -1.18, 0);
+      tibiaShaft.castShadow = true;
+      kneeRoot.add(tibiaShaft);
+
+      const tibialPlateau = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 0.85, 0.36, 36), MAT.bone);
+      tibialPlateau.scale.set(1.18, 1, 0.88);
+      tibialPlateau.position.set(0, -0.35, 0);
+      tibialPlateau.castShadow = true;
+      kneeRoot.add(tibialPlateau);
+
+      const tibialCart = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.14, 36), MAT.cartilage.clone());
+      tibialCart.scale.set(1.15, 1, 0.85);
+      tibialCart.position.set(0, -0.12, 0);
+      kneeRoot.add(tibialCart);
+
+      const meniscusL = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.12, 16, 32, Math.PI * 1.45), MAT.fibrocartilage);
+      meniscusL.rotation.x = Math.PI / 2;
+      meniscusL.rotation.z = Math.PI * 0.28;
+      meniscusL.position.set(-0.55, -0.02, 0);
+      kneeRoot.add(meniscusL);
+
+      const meniscusR = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.12, 16, 32, Math.PI * 1.45), MAT.fibrocartilage);
+      meniscusR.rotation.x = Math.PI / 2;
+      meniscusR.rotation.z = -Math.PI * 0.72;
+      meniscusR.position.set(0.55, -0.02, 0);
+      kneeRoot.add(meniscusR);
+
+      const femurGroup = new THREE.Group();
+      femurGroup.position.set(0, 0.42, 0);
+      kneeRoot.add(femurGroup);
+
+      const femurShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.78, 1.6, 32), MAT.bone);
+      femurShaft.position.set(0, 1.05, 0);
+      femurShaft.castShadow = true;
+      femurGroup.add(femurShaft);
+
+      const condyleMed = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 28), MAT.bone);
+      condyleMed.scale.set(0.88, 1.05, 1.15);
+      condyleMed.position.set(-0.55, 0.1, 0);
+      condyleMed.castShadow = true;
+      femurGroup.add(condyleMed);
+
+      const condyleLat = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 28), MAT.bone);
+      condyleLat.scale.set(0.88, 1.05, 1.15);
+      condyleLat.position.set(0.55, 0.1, 0);
+      condyleLat.castShadow = true;
+      femurGroup.add(condyleLat);
+
+      const femCartMed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.61, 28, 24, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+        MAT.cartilage.clone()
+      );
+      femCartMed.scale.set(0.9, 1.05, 1.16);
+      femCartMed.position.set(-0.55, 0.08, 0);
+      femurGroup.add(femCartMed);
+
+      const femCartLat = new THREE.Mesh(
+        new THREE.SphereGeometry(0.61, 28, 24, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+        MAT.cartilage.clone()
+      );
+      femCartLat.scale.set(0.9, 1.05, 1.16);
+      femCartLat.position.set(0.55, 0.08, 0);
+      femurGroup.add(femCartLat);
+
+      const osteophytesGrp = new THREE.Group();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const spur = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }));
+        spur.position.set(Math.cos(a) * 1.28, -0.25, Math.sin(a) * 0.98);
+        spur.rotation.z = -Math.cos(a) * 0.85;
+        spur.rotation.x = Math.sin(a) * 0.85;
+        osteophytesGrp.add(spur);
+      }
+      osteophytesGrp.visible = false;
+      kneeRoot.add(osteophytesGrp);
+
+      const mcl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.35, 16), MAT.ligament.clone());
+      mcl.position.set(-1.32, 0.12, 0);
+      kneeRoot.add(mcl);
+
+      const lcl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.35, 16), MAT.ligament.clone());
+      lcl.position.set(1.32, 0.12, 0);
+      kneeRoot.add(lcl);
+
+      const stressSpotL = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.04, 24),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0 })
+      );
+      stressSpotL.position.set(-0.55, -0.03, 0);
+      kneeRoot.add(stressSpotL);
+
+      const stressSpotR = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.04, 24),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0 })
+      );
+      stressSpotR.position.set(0.55, -0.03, 0);
+      kneeRoot.add(stressSpotR);
+
+      const axialLoadArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 2.75, 0), 1.0, 0xf43f5e, 0.22, 0.14);
+      kneeRoot.add(axialLoadArrow);
+
+      refs = {
+        femurGroup, tibialCart, femCartMed, femCartLat,
+        meniscusL, meniscusR, osteophytesGrp, mcl, lcl,
+        stressSpotL, stressSpotR, axialLoadArrow
+      };
+
+      labelAnchors = [
+        { key: 'femurCondyle', obj: femurGroup, offset: new THREE.Vector3(-0.7, 0.65, 0.4) },
+        { key: 'meniscus', obj: meniscusR, offset: new THREE.Vector3(0.65, 0.05, 0.45) },
+        { key: 'collateralLig', obj: mcl, offset: new THREE.Vector3(-0.55, 0.35, 0) },
+        { key: 'osteophytes', obj: osteophytesGrp, offset: new THREE.Vector3(1.15, -0.25, 0.4) }
+      ];
+
+      setCameraGoal(new THREE.Vector3(0.4, 1.4, 7.8), new THREE.Vector3(0, 0.05, 0));
+    }
+
+    /**
+     * ============================================================================
+     * REAL-TIME PHYSICS & VISUAL UPDATES PER TAB
+     * ============================================================================
+     */
+    function updateSimulation() {
+      const dict = I18N[state.lang].ui;
+
+      if (state.activeTab === 0 && refs.vTop) {
+        const loadNorm = state.t0Load / 1200;
+        const motionNorm = state.t0Motion / 100;
+
+        refs.leftSkull.position.x = -0.62 + loadNorm * 0.01;
+        refs.rightSkull.position.x = 0.62 - loadNorm * 0.01;
+        refs.arrowLoadA.setLength(0.4 + loadNorm * 0.8, 0.22, 0.14);
+
+        const discSquash = loadNorm * 0.14;
+        refs.disc.scale.set(1 + loadNorm * 0.14, 1 - loadNorm * 0.3, 1 + loadNorm * 0.14);
+        refs.nucleus.scale.set(1.1 + loadNorm * 0.2, 0.42 * (1 - loadNorm * 0.3), 1.1 + loadNorm * 0.2);
+        refs.vTop.position.y = 0.38 - discSquash;
+        refs.vTop.rotation.x = Math.sin(animTime * 1.4) * 0.16 * motionNorm;
+        refs.arrowLoadB.setLength(0.4 + loadNorm * 0.85, 0.22, 0.14);
+
+        refs.distPivot.rotation.x = -(Math.sin(animTime * 1.6) * 0.5 + 0.5) * 1.25 * motionNorm;
+        refs.arrowLoadC.setLength(0.4 + loadNorm * 0.75, 0.22, 0.14);
+
+        document.getElementById('val-t0-load').textContent = `${state.t0Load} N`;
+        document.getElementById('val-t0-motion').textContent = `${Math.round(state.t0Motion)}%`;
+        document.getElementById('live-pill').textContent = `${state.t0Load} N`;
+      }
+
+      if (state.activeTab === 1 && refs.adjustableSocket) {
+        const depthNorm = (state.t1Depth - 15) / 80;
+        const thetaLen = THREE.MathUtils.lerp(Math.PI * 0.28, Math.PI * 0.64, depthNorm);
+
+        refs.adjustableSocket.geometry.dispose();
+        refs.adjustableSocket.geometry = new THREE.SphereGeometry(0.95, 36, 24, 0, Math.PI * 2, Math.PI - thetaLen, thetaLen);
+        refs.adjustableCartilage.geometry.dispose();
+        refs.adjustableCartilage.geometry = new THREE.SphereGeometry(0.91, 36, 24, 0, Math.PI * 2, Math.PI - thetaLen, thetaLen);
+
+        const restraint = (state.t1Depth * 0.45) + (state.t1Lig * 0.3) + (state.t1Muscle * 0.25);
+        const shearNorm = state.t1Shear / 800;
+        const translationMM = Math.max(0.2, (shearNorm * 14 * (1 - restraint / 115))).toFixed(1);
+        const stabilityScore = Math.round(THREE.MathUtils.clamp(restraint - shearNorm * 22, 12, 98));
+
+        const osc = state.isPlaying ? Math.sin(animTime * 2.2) * 0.5 + 0.5 : 0.75;
+        const dx = (translationMM / 18) * osc;
+        refs.leftHeadGroup.position.set(dx, 0.15 + dx * 0.28, 0);
+        refs.leftHeadGroup.rotation.z = -Math.sin(animTime * 1.4) * 0.28 * (1 - depthNorm * 0.6);
+
+        refs.rightHeadGroup.rotation.z = Math.sin(animTime * 1.4) * 0.12;
+
+        const ligScale = 0.6 + (state.t1Lig / 100) * 0.9;
+        refs.ligL.scale.set(ligScale, 1, ligScale);
+        refs.ligR.scale.set(ligScale, 1, ligScale);
+
+        const muscScale = 0.65 + (state.t1Muscle / 100) * 0.85;
+        refs.stabMuscle.scale.set(0.75 * muscScale, 2.2, 0.75 * muscScale);
+
+        refs.shearArrow.setLength(0.35 + shearNorm * 1.1, 0.22, 0.14);
+        refs.muscArrowL.setLength(0.3 + (state.t1Muscle / 100) * 0.9, 0.2, 0.12);
+
+        document.getElementById('val-t1-depth').textContent = `${state.t1Depth}%`;
+        document.getElementById('val-t1-lig').textContent = `${state.t1Lig}%`;
+        document.getElementById('val-t1-muscle').textContent = `${state.t1Muscle}%`;
+        document.getElementById('val-t1-shear').textContent = `${state.t1Shear} N`;
+        document.getElementById('v-t1-trans').textContent = `${translationMM} mm`;
+        document.getElementById('v-t1-stab').textContent = `${stabilityScore}%`;
+        document.getElementById('live-pill').textContent = `${stabilityScore}% Stab`;
+      }
+
+      if (state.activeTab === 2 && refs.limbPivot) {
+        const angleRad = THREE.MathUtils.degToRad(state.t2Angle);
+        refs.limbPivot.rotation.z = angleRad;
+        refs.gonioNeedle.rotation.z = angleRad;
+
+        const warmBonus = (state.t2Temp - 37) * 2.5;
+        const activeLimit = Math.round(115 + warmBonus);
+        const passiveLimit = Math.min(150, Math.round(142 + warmBonus));
+
+        refs.activeArcMesh.geometry.dispose();
+        refs.activeArcMesh.geometry = new THREE.RingGeometry(0.75, 1.05, 48, 1, 0, THREE.MathUtils.degToRad(activeLimit));
+
+        refs.passiveArcMesh.geometry.dispose();
+        refs.passiveArcMesh.geometry = new THREE.RingGeometry(
+          0.75, 1.05, 24, 1,
+          THREE.MathUtils.degToRad(activeLimit),
+          THREE.MathUtils.degToRad(passiveLimit - activeLimit)
+        );
+
+        const stretchFactor = state.t2Angle / 150;
+        refs.muscleSheath.scale.set(1 - stretchFactor * 0.18, 1 + stretchFactor * 0.28, 1 - stretchFactor * 0.18);
+        refs.spindleMesh.scale.set(1 + stretchFactor * 0.28, 1, 1);
+
+        const spindleActivation = Math.min(100, Math.round(stretchFactor * 65 + (state.t2Speed / 100) * 35));
+        const gtoActivation = Math.min(100, Math.round(stretchFactor * 70 + (state.t2RomType === 'passive' ? 25 : 5)));
+
+        refs.spindleMesh.material.emissive.setHex(spindleActivation > 65 ? 0x6366f1 : 0x312e81);
+        refs.spindleMesh.material.emissiveIntensity = 0.35 + (spindleActivation / 100) * 1.4;
+
+        refs.gtoSensor.material.emissive.setHex(gtoActivation > 70 ? 0xf59e0b : 0x78350f);
+        refs.gtoSensor.material.emissiveIntensity = 0.35 + (gtoActivation / 100) * 1.5;
+
+        document.getElementById('val-t2-angle').textContent = `${Math.round(state.t2Angle)}°`;
+        document.getElementById('val-t2-temp').textContent = `${state.t2Temp.toFixed(1)}°C`;
+        document.getElementById('val-t2-speed').textContent = `${state.t2Speed}%`;
+        document.getElementById('live-pill').textContent = `${Math.round(state.t2Angle)}° ROM`;
+
+        const spLabel = spindleActivation > 70 ? dict.spindleHigh : (spindleActivation > 40 ? dict.spindleMed : dict.spindleLow);
+        const gtoLabel = gtoActivation > 72 ? dict.gtoHigh : (gtoActivation > 42 ? dict.gtoMed : dict.gtoLow);
+        document.getElementById('v-t2-spindle').textContent = `${spLabel} (${spindleActivation}%)`;
+        document.getElementById('v-t2-gto').textContent = `${gtoLabel} (${gtoActivation}%)`;
+      }
+
+      if (state.activeTab === 3 && refs.femurGroup) {
+        const sev = state.t3Sev / 100;
+        const isOA = state.t3Path === 'oa';
+        const isSprain = state.t3Path === 'sprain';
+        const loadNorm = state.t3Load / 1600;
+
+        const cartScaleY = isOA ? THREE.MathUtils.lerp(1.0, 0.18, sev) : 1.0;
+        refs.tibialCart.scale.y = cartScaleY;
+        refs.femCartMed.scale.y = 1.05 * cartScaleY;
+        refs.femCartLat.scale.y = 1.05 * cartScaleY;
+
+        const healthyCol = new THREE.Color(0x38bdf8);
+        const erodedCol = new THREE.Color(0xef4444);
+        refs.tibialCart.material.color.copy(healthyCol).lerp(erodedCol, isOA ? sev : 0);
+        refs.femCartMed.material.color.copy(healthyCol).lerp(erodedCol, isOA ? sev : 0);
+        refs.femCartLat.material.color.copy(healthyCol).lerp(erodedCol, isOA ? sev : 0);
+
+        const jointSpaceDrop = isOA ? sev * 0.24 : 0;
+        const lateralTilt = isSprain ? sev * 0.22 * (Math.sin(animTime * 2) * 0.3 + 0.7) : 0;
+        const lateralShift = isSprain ? sev * 0.26 : 0;
+
+        refs.femurGroup.position.set(lateralShift, 0.42 - jointSpaceDrop - loadNorm * 0.05, 0);
+        refs.femurGroup.rotation.z = lateralTilt;
+
+        refs.osteophytesGrp.visible = isOA && sev > 0.2;
+        refs.osteophytesGrp.scale.setScalar(0.5 + sev * 0.65);
+
+        refs.meniscusL.scale.setScalar(isOA ? THREE.MathUtils.lerp(1, 0.65, sev) : 1);
+        refs.meniscusR.scale.setScalar(isOA ? THREE.MathUtils.lerp(1, 0.65, sev) : 1);
+
+        refs.mcl.material.color.setHex(isSprain && sev > 0.2 ? 0xf43f5e : 0xf59e0b);
+        refs.mcl.scale.set(isSprain ? 1 - sev * 0.35 : 1, 1 + (isSprain ? sev * 0.22 : 0), isSprain ? 1 - sev * 0.35 : 1);
+
+        const stressIntensity = isOA ? sev * 0.85 : (loadNorm * 0.25);
+        refs.stressSpotL.material.opacity = stressIntensity;
+        refs.stressSpotR.material.opacity = stressIntensity * (isSprain ? 0.2 : 1.0);
+
+        refs.axialLoadArrow.setLength(0.45 + loadNorm * 1.1, 0.22, 0.14);
+
+        const spaceMM = (isOA ? THREE.MathUtils.lerp(5.2, 1.1, sev) : (isSprain ? 5.2 + sev * 1.8 : 5.2)).toFixed(1);
+        const cartMM = (isOA ? THREE.MathUtils.lerp(3.4, 0.5, sev) : 3.4).toFixed(1);
+        const stressMPa = ((state.t3Load / 450) * (isOA ? THREE.MathUtils.lerp(1.0, 3.6, sev) : (isSprain ? 1.0 + sev * 0.9 : 1.0))).toFixed(1);
+
+        document.getElementById('val-t3-sev').textContent = `${state.t3Sev}%`;
+        document.getElementById('val-t3-load').textContent = `${state.t3Load} N`;
+        document.getElementById('v-t3-space').textContent = `${spaceMM} mm`;
+        document.getElementById('v-t3-cart').textContent = `${cartMM} mm`;
+        document.getElementById('v-t3-stress').textContent = `${stressMPa} MPa`;
+        document.getElementById('live-pill').textContent = `${stressMPa} MPa`;
+
+        const noteEl = document.getElementById('txt-t3-note');
+        if (state.t3Path === 'healthy') noteEl.textContent = dict.noteHealthy;
+        else if (isOA) noteEl.textContent = sev < 0.15 ? dict.noteOA0 : (sev < 0.65 ? dict.noteOAMid : dict.noteOAHigh);
+        else noteEl.textContent = sev < 0.15 ? dict.noteSprain0 : (sev < 0.65 ? dict.noteSprainMid : dict.noteSprainHigh);
+
+        const ostAnchor = labelAnchors.find(a => a.key === 'osteophytes');
+        if (ostAnchor) ostAnchor.hidden = !(state.t3Path === 'oa' && state.t3Sev > 20);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3D PROJECTED ANNOTATIONS UPDATER
+     * ============================================================================
+     */
+    const labelsLayer = document.getElementById('labels-layer');
+    const labelDOMPool = {};
+
+    function updateProjectedLabels() {
+      const dict = I18N[state.lang].labels3d;
+      Object.values(labelDOMPool).forEach(el => el.style.display = 'none');
+      if (!state.showLabels) return;
+
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+
+      labelAnchors.forEach(item => {
+        if (item.hidden || !item.obj) return;
+        let el = labelDOMPool[item.key];
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'label-3d';
+          el.innerHTML = `<span class="label-dot bg-sky-400"></span><span class="lbl-text"></span>`;
+          labelsLayer.appendChild(el);
+          labelDOMPool[item.key] = el;
+        }
+        el.querySelector('.lbl-text').textContent = dict[item.key] || item.key;
+
+        const worldPos = new THREE.Vector3();
+        item.obj.getWorldPosition(worldPos);
+        if (item.offset) worldPos.add(item.offset);
+
+        const projected = worldPos.project(camera);
+        if (projected.z < 1) {
+          const x = (projected.x * halfW) + halfW;
+          const y = -(projected.y * halfH) + halfH;
+          el.style.display = 'flex';
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * UI & LANGUAGE SYNCHRONIZATION
+     * ============================================================================
+     */
+    function applyLanguage() {
+      const lang = state.lang;
+      const dict = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+      const quickActions = document.getElementById('quick-actions');
+      const modePills = document.getElementById('mode-pills');
+      const controlPanel = document.getElementById('control-panel');
+      const hintPill = document.getElementById('hint-pill');
+
+      if (lang === 'ar') {
+        quickActions.classList.remove('left-4'); quickActions.classList.add('right-4');
+        modePills.classList.remove('right-4'); modePills.classList.add('left-4');
+        controlPanel.classList.remove('left-4'); controlPanel.classList.add('right-4');
+        hintPill.classList.remove('right-4'); hintPill.classList.add('left-4');
+      } else {
+        quickActions.classList.remove('right-4'); quickActions.classList.add('left-4');
+        modePills.classList.remove('left-4'); modePills.classList.add('right-4');
+        controlPanel.classList.remove('right-4'); controlPanel.classList.add('left-4');
+        hintPill.classList.remove('left-4'); hintPill.classList.add('right-4');
+      }
+
+      document.getElementById('txt-play-pause').textContent = state.isPlaying ? dict.pause : dict.play;
+      document.getElementById('txt-reset').textContent = dict.reset;
+      document.getElementById('txt-labels').textContent = dict.labels;
+      document.getElementById('txt-lang').textContent = dict.langBtn;
+      document.getElementById('txt-controls-toggle').textContent = dict.controlsToggle;
+      document.getElementById('txt-cam-hint').textContent = dict.camHint;
+
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`tab-${i}`).textContent = dict.tabs[i];
+      }
+
+      const meta = dict.tabMeta[state.activeTab];
+      document.getElementById('badge-category').textContent = meta.badge;
+      document.getElementById('panel-title').textContent = meta.title;
+      document.getElementById('panel-desc').textContent = meta.desc;
+
+      const U = dict.ui;
+      document.getElementById('lbl-focus-station').textContent = U.focusStation;
+      document.getElementById('st-all').textContent = U.stAll;
+      document.getElementById('st-immovable').textContent = U.stImmovable;
+      document.getElementById('st-slightly').textContent = U.stSlightly;
+      document.getElementById('st-freely').textContent = U.stFreely;
+      document.getElementById('lbl-t0-load').textContent = U.t0Load;
+      document.getElementById('lbl-t0-motion').textContent = U.t0Motion;
+      document.getElementById('m-t0-s1').textContent = U.mT0S1;
+      document.getElementById('v-t0-s1').textContent = U.vT0S1;
+      document.getElementById('m-t0-s2').textContent = U.mT0S2;
+      document.getElementById('v-t0-s2').textContent = U.vT0S2;
+      document.getElementById('m-t0-s3').textContent = U.mT0S3;
+      document.getElementById('v-t0-s3').textContent = U.vT0S3;
+
+      document.getElementById('lbl-t1-depth').textContent = U.t1Depth;
+      document.getElementById('hint-t1-low').textContent = U.hintT1Low;
+      document.getElementById('hint-t1-high').textContent = U.hintT1High;
+      document.getElementById('lbl-t1-lig').textContent = U.t1Lig;
+      document.getElementById('lbl-t1-muscle').textContent = U.t1Muscle;
+      document.getElementById('lbl-t1-shear').textContent = U.t1Shear;
+      document.getElementById('m-t1-trans-lbl').textContent = U.mT1Trans;
+      document.getElementById('m-t1-stab-lbl').textContent = U.mT1Stab;
+
+      document.getElementById('btn-rom-active').textContent = U.romActive;
+      document.getElementById('btn-rom-passive').textContent = U.romPassive;
+      document.getElementById('lbl-t2-angle').textContent = U.t2Angle;
+      document.getElementById('lbl-t2-temp').textContent = U.t2Temp;
+      document.getElementById('lbl-t2-speed').textContent = U.t2Speed;
+      document.getElementById('m-t2-spindle-lbl').textContent = U.mT2Spindle;
+      document.getElementById('m-t2-gto-lbl').textContent = U.mT2GTO;
+
+      document.getElementById('p-healthy').textContent = U.pHealthy;
+      document.getElementById('p-oa').textContent = U.pOA;
+      document.getElementById('p-sprain').textContent = U.pSprain;
+      document.getElementById('lbl-t3-sev').textContent = U.t3Sev;
+      document.getElementById('lbl-t3-load').textContent = U.t3Load;
+      document.getElementById('m-t3-space-lbl').textContent = U.mT3Space;
+      document.getElementById('m-t3-cart-lbl').textContent = U.mT3Cart;
+      document.getElementById('m-t3-stress-lbl').textContent = U.mT3Stress;
+
+      updateSimulation();
+    }
+
+    function selectTab(tabIndex) {
+      state.activeTab = tabIndex;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = Number(btn.dataset.tab) === tabIndex;
+        btn.className = active
+          ? 'tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer bg-sky-600 text-white shadow-xs'
+          : 'tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-stone-300 hover:bg-[#2c3a27]';
+      });
+
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`ctrl-tab-${i}`).classList.toggle('hidden', i !== tabIndex);
+      }
+
+      if (tabIndex === 0) buildTab0Model();
+      else if (tabIndex === 1) buildTab1Model();
+      else if (tabIndex === 2) buildTab2Model();
+      else if (tabIndex === 3) buildTab3Model();
+
+      applyLanguage();
+    }
+
+    /**
+     * ============================================================================
+     * BUTTON & SLIDER EVENT LISTENERS
+     * ============================================================================
+     */
+    // Play / Pause Toggle
+    document.getElementById('btn-play-pause').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+      document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+      applyLanguage();
+    });
+
+    // Reset to Normal
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      const keepLang = state.lang;
+      const keepTab = state.activeTab;
+      state = { ...DEFAULT_STATE, lang: keepLang, activeTab: keepTab };
+      animTime = 0;
+
+      document.getElementById('sl-t0-load').value = state.t0Load;
+      document.getElementById('sl-t0-motion').value = state.t0Motion;
+      document.getElementById('sl-t1-depth').value = state.t1Depth;
+      document.getElementById('sl-t1-lig').value = state.t1Lig;
+      document.getElementById('sl-t1-muscle').value = state.t1Muscle;
+      document.getElementById('sl-t1-shear').value = state.t1Shear;
+      document.getElementById('sl-t2-angle').value = state.t2Angle;
+      document.getElementById('sl-t2-temp').value = state.t2Temp;
+      document.getElementById('sl-t2-speed').value = state.t2Speed;
+      document.getElementById('sl-t3-sev').value = state.t3Sev;
+      document.getElementById('sl-t3-load').value = state.t3Load;
+
+      document.getElementById('icon-play').classList.add('hidden');
+      document.getElementById('icon-pause').classList.remove('hidden');
+      document.getElementById('dot-labels').className = 'w-2 h-2 rounded-full bg-emerald-400';
+
+      selectTab(keepTab);
+    });
+
+    // Labels Toggle
+    document.getElementById('btn-labels').addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      document.getElementById('dot-labels').className = `w-2 h-2 rounded-full ${state.showLabels ? 'bg-emerald-400' : 'bg-stone-600'}`;
+    });
+
+    // Language Switcher (AR / EN)
+    document.getElementById('btn-lang').addEventListener('click', () => {
+      state.lang = state.lang === 'ar' ? 'en' : 'ar';
+      applyLanguage();
+    });
+
+    // Mobile Drawer Toggle
+    document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
+      document.getElementById('control-panel').classList.toggle('hidden');
+    });
+
+    // Tab Buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectTab(Number(btn.dataset.tab)));
+    });
+
+    // Tab 0 Controls
+    document.querySelectorAll('.station-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.t0Station = btn.dataset.station;
+        document.querySelectorAll('.station-btn').forEach(b => {
+          const act = b.dataset.station === state.t0Station;
+          b.className = act
+            ? 'station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-sky-500 bg-sky-950/80 text-sky-300'
+            : 'station-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]';
+        });
+        updateTab0Camera();
+      });
+    });
+    document.getElementById('sl-t0-load').addEventListener('input', e => { state.t0Load = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t0-motion').addEventListener('input', e => { state.t0Motion = Number(e.target.value); updateSimulation(); });
+
+    // Tab 1 Controls
+    document.getElementById('sl-t1-depth').addEventListener('input', e => { state.t1Depth = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t1-lig').addEventListener('input', e => { state.t1Lig = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t1-muscle').addEventListener('input', e => { state.t1Muscle = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t1-shear').addEventListener('input', e => { state.t1Shear = Number(e.target.value); updateSimulation(); });
+
+    // Tab 2 Controls
+    document.querySelectorAll('.rom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.t2RomType = btn.dataset.rom;
+        document.querySelectorAll('.rom-btn').forEach(b => {
+          const act = b.dataset.rom === state.t2RomType;
+          b.className = act
+            ? 'rom-btn py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer border-sky-500 bg-sky-950/80 text-sky-300'
+            : 'rom-btn py-2 px-2.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]';
+        });
+        state.t2Angle = state.t2RomType === 'passive' ? 138 : 112;
+        document.getElementById('sl-t2-angle').value = state.t2Angle;
+        updateSimulation();
+      });
+    });
+    document.getElementById('sl-t2-angle').addEventListener('input', e => { state.t2Angle = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t2-temp').addEventListener('input', e => { state.t2Temp = Number(e.target.value); updateSimulation(); });
+    document.getElementById('sl-t2-speed').addEventListener('input', e => { state.t2Speed = Number(e.target.value); updateSimulation(); });
+
+    // Tab 3 Controls
+    document.querySelectorAll('.path-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.t3Path = btn.dataset.path;
+        document.querySelectorAll('.path-btn').forEach(b => {
+          const act = b.dataset.path === state.t3Path;
+          b.className = act
+            ? 'path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-rose-500 bg-rose-950/80 text-rose-300'
+            : 'path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]';
+        });
+        if (state.t3Path === 'healthy') state.t3Sev = 0;
+        else if (state.t3Sev === 0) state.t3Sev = 65;
+        document.getElementById('sl-t3-sev').value = state.t3Sev;
+        updateSimulation();
+      });
+    });
+    document.getElementById('sl-t3-sev').addEventListener('input', e => {
+      state.t3Sev = Number(e.target.value);
+      if (state.t3Sev > 0 && state.t3Path === 'healthy') {
+        state.t3Path = 'oa';
+        document.querySelectorAll('.path-btn').forEach(b => {
+          const act = b.dataset.path === 'oa';
+          b.className = act
+            ? 'path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-rose-500 bg-rose-950/80 text-rose-300'
+            : 'path-btn py-2 px-1.5 rounded-xl border text-xs font-bold cursor-pointer border-[#44573c] bg-[#253121]/70 text-stone-300 hover:bg-[#2e3c29]';
+        });
+      }
+      updateSimulation();
+    });
+    document.getElementById('sl-t3-load').addEventListener('input', e => { state.t3Load = Number(e.target.value); updateSimulation(); });
+
+    // Window Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /**
+     * ============================================================================
+     * MAIN 60FPS ANIMATION LOOP
+     * ============================================================================
+     */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+
+      if (state.isPlaying) {
+        animTime += dt;
+
+        if (state.activeTab === 2) {
+          const speedFactor = 0.8 + (state.t2Speed / 100) * 1.8;
+          const maxAng = state.t2RomType === 'passive' ? 142 : 115;
+          state.t2Angle = (Math.sin(animTime * speedFactor) * 0.5 + 0.5) * maxAng;
+          document.getElementById('sl-t2-angle').value = Math.round(state.t2Angle);
+        }
+
+        updateSimulation();
+      }
+
+      updateCameraTransform();
+      updateProjectedLabels();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      selectTab(0);
+      // Snap camera immediately on first frame so models are centered right away
+      orbitState.target.copy(orbitState.desiredTarget);
+      orbitState.spherical.copy(orbitState.desiredSpherical);
+      updateCameraTransform();
+      animate();
+    };
+  </script>
+</body>
+</html>
