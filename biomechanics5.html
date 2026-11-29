@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biomechanics Simulations | ZMS</title>
+  <style>
+    :root { --navy: #10283f; --teal: #26b8aa; --light: #f2f8f8; --muted: #657786; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #fff; color: var(--navy); line-height: 1.6; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 20px 8%; border-bottom: 1px solid #e5ecec; }
+    .logo { font-size: 26px; font-weight: 800; color: var(--teal); text-decoration: none; }
+    .back-btn { display: inline-block; padding: 8px 16px; border: 1px solid var(--teal); border-radius: 20px; color: var(--navy); text-decoration: none; font-size: 14px; font-weight: bold; }
+    .back-btn:hover { background: var(--teal); color: #fff; }
+    .container { max-width: 1100px; margin: 40px auto; padding: 0 8%; }
+    h1 { font-size: 32px; margin-bottom: 8px; }
+    .sub { color: var(--muted); margin-bottom: 32px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
+    .card { display: block; text-decoration: none; color: inherit; background: var(--light); border: 1px solid #dceaea; border-radius: 14px; padding: 22px; transition: 0.2s; }
+    .card:hover { transform: translateY(-3px); border-color: var(--teal); }
+    .num { font-size: 13px; font-weight: bold; color: var(--teal); margin-bottom: 6px; }
+    .card h2 { font-size: 19px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">ZMS</a>
+    <a class="back-btn" href="index.html">← Home / الرئيسية</a>
+  </header>
+
+  <main class="container">
+    <h1>Biomechanics Simulations — محاكيات الميكانيك الحيوي</h1>
+    <p class="sub">Select a simulation below to open it directly.</p>
+
+    <div class="grid">
+      <a class="card" href="biomechanics.html">
+        <div class="num">Simulation 01</div>
+        <h2>Biomechanics Simulation 1</h2>
+        <p>Interactive biomechanics simulation — المحاكاة الأولى</p>
+      </a>
+
+      <a class="card" href="biomechanics2.html">
+        <div class="num">Simulation 02</div>
+        <h2>Biomechanics Simulation 2</h2>
+        <p>Interactive biomechanics simulation — المحاكاة الثانية</p>
+      </a>
+
+      <a class="card" href="biomechanics3.html">
+        <div class="num">Simulation 03</div>
+        <h2>Biomechanics Simulation 3</h2>
+        <p>Interactive biomechanics simulation — المحاكاة الثالثة</p>
+      </a>
+
+      <a class="card" href="biomechanics4.html">
+        <div class="num">Simulation 04</div>
+        <h2>Biomechanics Simulation 4</h2>
+        <p>Interactive biomechanics simulation — المحاكاة الرابعة</p>
+      </a>
+    </div>
+  </main>
+</body>
+</html>
