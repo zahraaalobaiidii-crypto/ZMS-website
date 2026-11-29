@@ -1,63 +1,2153 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Biomechanics Simulations | ZMS</title>
+  <title>محاكاة ميكانيكا العضلات والعمود الفقري | Biomechanics Lecture 6 Simulation</title>
+
+  <!-- Google Fonts: Cairo for crisp Arabic + Inter for clean technical English -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pageBg: '#e2e8f0',
+            cardWhite: '#ffffff',
+            cardSubtle: '#f8fafc',
+            viewportGray: '#f1f5f9',
+            borderCrisp: '#cbd5e1',
+            inkPrimary: '#0f172a',
+            inkSecondary: '#475569'
+          },
+          fontFamily: {
+            ar: ['Cairo', 'Inter', 'sans-serif'],
+            en: ['Inter', 'Cairo', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
-    :root { --navy: #10283f; --teal: #26b8aa; --light: #f2f8f8; --muted: #657786; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, sans-serif; background: #fff; color: var(--navy); line-height: 1.6; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 20px 8%; border-bottom: 1px solid #e5ecec; }
-    .logo { font-size: 26px; font-weight: 800; color: var(--teal); text-decoration: none; }
-    .back-btn { display: inline-block; padding: 8px 16px; border: 1px solid var(--teal); border-radius: 20px; color: var(--navy); text-decoration: none; font-size: 14px; font-weight: bold; }
-    .back-btn:hover { background: var(--teal); color: #fff; }
-    .container { max-width: 1100px; margin: 40px auto; padding: 0 8%; }
-    h1 { font-size: 32px; margin-bottom: 8px; }
-    .sub { color: var(--muted); margin-bottom: 32px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; }
-    .card { display: block; text-decoration: none; color: inherit; background: var(--light); border: 1px solid #dceaea; border-radius: 14px; padding: 22px; transition: 0.2s; }
-    .card:hover { transform: translateY(-3px); border-color: var(--teal); }
-    .num { font-size: 13px; font-weight: bold; color: var(--teal); margin-bottom: 6px; }
-    .card h2 { font-size: 19px; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: var(--muted); }
+    /* Clean light slate-grey page background (#e2e8f0) without top header or bottom footer */
+    html, body {
+      background-color: #e2e8f0;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body[dir="rtl"] {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    body[dir="ltr"] {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* High-contrast clinical range slider styling */
+    input[type="range"].bio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].bio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"].bio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: #0369a1;
+    }
+
+    input[type="range"].bio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    /* Soft light grey #f1f5f9 3D viewport container */
+    .canvas-host {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: #f1f5f9;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (min-width: 1024px) {
+      .canvas-host {
+        height: 490px;
+      }
+    }
+
+    /* Soft light grey #f1f5f9 2D chart container */
+    .chart-canvas-host {
+      position: relative;
+      width: 100%;
+      height: 270px;
+      background: #f1f5f9;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .chart-canvas-host {
+        height: 310px;
+      }
+    }
   </style>
 </head>
-<body>
-  <header>
-    <a class="logo" href="index.html">ZMS</a>
-    <a class="back-btn" href="index.html">← Home / الرئيسية</a>
-  </header>
 
-  <main class="container">
-    <h1>Biomechanics Simulations — محاكيات الميكانيك الحيوي</h1>
-    <p class="sub">Select a simulation below to open it directly.</p>
+<body dir="rtl" class="bg-[#e2e8f0] text-[#0f172a] antialiased selection:bg-sky-200 selection:text-sky-950">
+  <!-- Main Application Shell (Strictly no top header bar or bottom footer bar) -->
+  <div id="app" class="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-4 space-y-4">
 
-    <div class="grid">
-      <a class="card" href="biomechanics.html">
-        <div class="num">Simulation 01</div>
-        <h2>Biomechanics Simulation 1</h2>
-        <p>Interactive biomechanics simulation — المحاكاة الأولى</p>
-      </a>
+    <!-- Compact Inline Control & Mode Toolbar -->
+    <section aria-label="Simulation Controls" class="bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-3.5 shadow-sm">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
 
-      <a class="card" href="biomechanics2.html">
-        <div class="num">Simulation 02</div>
-        <h2>Biomechanics Simulation 2</h2>
-        <p>Interactive biomechanics simulation — المحاكاة الثانية</p>
-      </a>
+        <!-- 4 Module Switcher Tabs -->
+        <div role="tablist" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#f1f5f9] p-1 rounded-xl border border-[#cbd5e1]">
+          <button type="button" data-tab="pennate" role="tab" aria-selected="true"
+            class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-center bg-sky-600 text-white shadow-sm">
+            <span data-i18n="tabPennate">1. العضلة الريشية والوتر (3D)</span>
+          </button>
+          <button type="button" data-tab="elbow" role="tab" aria-selected="false"
+            class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70">
+            <span data-i18n="tabElbow">2. عزم الكوع والمساحة (3D)</span>
+          </button>
+          <button type="button" data-tab="spine" role="tab" aria-selected="false"
+            class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70">
+            <span data-i18n="tabSpine">3. العمود الفقري والرفع (3D)</span>
+          </button>
+          <button type="button" data-tab="curves" role="tab" aria-selected="false"
+            class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70">
+            <span data-i18n="tabCurves">4. الطول–الشد والسرعة</span>
+          </button>
+        </div>
 
-      <a class="card" href="biomechanics3.html">
-        <div class="num">Simulation 03</div>
-        <h2>Biomechanics Simulation 3</h2>
-        <p>Interactive biomechanics simulation — المحاكاة الثالثة</p>
-      </a>
+        <!-- Global Action Buttons: Play/Pause, Reset to Default, Language Toggle -->
+        <div class="flex flex-wrap items-center justify-start xl:justify-end gap-2">
+          <!-- Play / Pause -->
+          <button id="btnPlayPause" type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white border border-sky-700/20 shadow-sm transition">
+            <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
+            <span id="labelPlayPause">إيقاف مؤقت</span>
+          </button>
 
-      <a class="card" href="biomechanics4.html">
-        <div class="num">Simulation 04</div>
-        <h2>Biomechanics Simulation 4</h2>
-        <p>Interactive biomechanics simulation — المحاكاة الرابعة</p>
-      </a>
+          <!-- Reset to Default -->
+          <button id="btnReset" type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] active:scale-[0.99] text-[#0f172a] border border-[#cbd5e1] shadow-sm transition">
+            <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span data-i18n="resetDefault">إعادة للوضع الطبيعي</span>
+          </button>
+
+          <!-- Language Switcher (AR / EN) -->
+          <button id="btnLang" type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] active:scale-[0.99] text-[#0f172a] border border-[#cbd5e1] shadow-sm transition">
+            <svg class="w-4 h-4 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            <span id="labelLang">English / EN</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Non-blocking Status Banner -->
+    <div id="statusBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs sm:text-sm text-amber-900 flex items-center justify-between">
+      <span id="statusBannerText"></span>
+      <button id="btnCloseBanner" type="button" class="text-amber-800 hover:text-amber-950 font-bold px-2">✕</button>
     </div>
-  </main>
+
+    <!-- =====================================================================
+         MODULE 1: 3D PENNATE MUSCLE & TENDON FORCE
+    ===================================================================== -->
+    <main id="panel-pennate" class="module-panel grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Viewport Column -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#0f172a]" data-i18n="m1Title">محاكاة العضلة الريشية وقوة الوتر ثلاثية الأبعاد</h2>
+            <p class="text-xs sm:text-sm text-[#475569]" data-i18n="m1Subtitle">تحليل مركبة القوة الموازية للوتر (F_tendon = F_fibers × cos α) والمركبة العمودية</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+              <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+              <span data-i18n="legendFibers">قوة الألياف F_fibers</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              <span data-i18n="legendTendon">قوة الوتر F_tendon</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+              <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+              <span data-i18n="legendLateral">مركبة جانبية</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="pennate3DHost" class="canvas-host border border-[#cbd5e1]"></div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] px-1">
+          <span data-i18n="dragHint3D">اسحب لتدوير الكاميرا 360° • عجلة الفأرة للتقريب • لمس مباشر على الأجهزة اللوحية</span>
+          <button type="button" data-reset-cam="pennate" class="text-sky-700 hover:text-sky-900 font-bold underline underline-offset-2" data-i18n="resetCamera">إعادة ضبط زاوية الكاميرا</button>
+        </div>
+      </div>
+
+      <!-- Controls & Live Math Column -->
+      <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+        <!-- Formula & Readout Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg" data-i18n="eqLabel">المعادلة الرياضية</span>
+            <span class="text-xs sm:text-sm font-mono font-bold text-[#0f172a] bg-[#f8fafc] px-2.5 py-1 rounded-lg border border-[#cbd5e1]" dir="ltr">F_tendon = F_fibers · cos(α)</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m1OutFibers">شد الألياف</div>
+              <div id="m1ValFibers" class="text-base sm:text-lg font-extrabold text-rose-600 tabular-nums mt-0.5">100.0 N</div>
+            </div>
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m1OutTendon">قوة الوتر F_t</div>
+              <div id="m1ValTendon" class="text-base sm:text-lg font-extrabold text-sky-600 tabular-nums mt-0.5">76.6 N</div>
+            </div>
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m1OutPerp">مركبة جانبية</div>
+              <div id="m1ValPerp" class="text-base sm:text-lg font-extrabold text-teal-600 tabular-nums mt-0.5">64.3 N</div>
+            </div>
+          </div>
+
+          <div id="m1CalcBreakdown" class="text-xs text-[#0f172a] bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5 font-mono tabular-nums" dir="ltr">
+            F_tendon = 100.0 × cos(40°) = 76.6 N
+          </div>
+        </div>
+
+        <!-- Sliders & Worked Example 1 Presets -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-4 shadow-sm">
+          <!-- Anatomical Architecture Selector: Bipennate vs Unipennate -->
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <span data-i18n="m1ArchLabel">النوع التشريحي للعضلة الريشية</span>
+              <span id="lblPennateArchType" class="text-teal-700 font-bold text-xs">Rectus Femoris</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-[#f1f5f9] p-1 rounded-xl border border-[#cbd5e1]">
+              <button type="button" data-arch="bipennate"
+                class="arch-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-center bg-sky-600 text-white shadow-sm">
+                <span data-i18n="m1ArchBipennate">ثنائية الريشة (Bipennate)</span>
+              </button>
+              <button type="button" data-arch="unipennate"
+                class="arch-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70">
+                <span data-i18n="m1ArchUnipennate">أحادية الريشة (Unipennate)</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <label for="slPennateTension" data-i18n="m1SliderTension">شد الألياف العضلية (F_fibers)</label>
+              <span id="lblPennateTension" class="text-sky-700 font-extrabold tabular-nums">100 N</span>
+            </div>
+            <input id="slPennateTension" type="range" min="0" max="300" step="5" value="100" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <label for="slPennateAngle" data-i18n="m1SliderAngle">زاوية الريشية (α)</label>
+              <span id="lblPennateAngle" class="text-sky-700 font-extrabold tabular-nums">40°</span>
+            </div>
+            <input id="slPennateAngle" type="range" min="0" max="85" step="1" value="40" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <label for="slPennateSpeed" data-i18n="sliderSpeed">سرعة نبض الانقباض</label>
+              <span id="lblPennateSpeed" class="text-[#475569] font-extrabold tabular-nums">1.0x</span>
+            </div>
+            <input id="slPennateSpeed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="bio-slider" />
+          </div>
+
+          <!-- Worked Example 1 Presets -->
+          <div class="pt-1 border-t border-[#cbd5e1]">
+            <div class="text-xs font-bold text-[#0f172a] mb-2" data-i18n="ex1Title">مثال محلول 1 (F_fibers = 100 N):</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-ex1-angle="40" class="ex1-preset px-2.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-sm transition tabular-nums">
+                α = 40° → 76.6 N
+              </button>
+              <button type="button" data-ex1-angle="60" class="ex1-preset px-2.5 py-2 rounded-xl text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums">
+                α = 60° → 50.0 N
+              </button>
+              <button type="button" data-ex1-angle="80" class="ex1-preset px-2.5 py-2 rounded-xl text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums">
+                α = 80° → 17.4 N
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concise Biomechanical Note -->
+        <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl p-4 text-xs sm:text-sm text-[#475569] leading-relaxed shadow-sm">
+          <span class="font-bold text-sky-700" data-i18n="keyTakeaway">خلاصة المحاضرة:</span>
+          <span data-i18n="m1Note">في العضلة الريشية تمتد الحزم العضلية المائلة بين الصفاق الوتري الخارجي والوتر المركزي داخل بطن العضلة المغلف بالنسيج الضام (Epimysium)؛ مما يحزم أليافاً أكثر لزيادة القوة، بينما تنتقل القوة على طول الوتر وفق cos(α).</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         MODULE 2: 3D ELBOW TORQUE & MUSCLE ARCHITECTURE (PCSA)
+    ===================================================================== -->
+    <section id="panel-elbow" class="module-panel hidden grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Viewport Column -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#0f172a]" data-i18n="m2Title">محاكاة عزم مفصل الكوع وذراع العزم ثلاثية الأبعاد</h2>
+            <p class="text-xs sm:text-sm text-[#475569]" data-i18n="m2Subtitle">حساب القوة العمودية (F_⊥ = F · sin α) وعزم الدوران (T = F_⊥ · d) ومساحة المقطع العرضي</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] sm:text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span data-i18n="legendTorque">عزم الكوع T (N·m)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              <span data-i18n="legendPerp">القوة العمودية F_⊥</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="elbow3DHost" class="canvas-host border border-[#cbd5e1]"></div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] px-1">
+          <span data-i18n="dragHint3D">اسحب لتدوير الكاميرا 360° • عجلة الفأرة للتقريب • لمس مباشر على الأجهزة اللوحية</span>
+          <button type="button" data-reset-cam="elbow" class="text-sky-700 hover:text-sky-900 font-bold underline underline-offset-2" data-i18n="resetCamera">إعادة ضبط زاوية الكاميرا</button>
+        </div>
+      </div>
+
+      <!-- Controls & Equations Column -->
+      <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+        <!-- Torque Readout Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg" data-i18n="m2TorqueBadge">عزم المفصل</span>
+            <span class="text-xs font-mono font-bold text-[#0f172a] bg-[#f8fafc] px-2.5 py-1 rounded-lg border border-[#cbd5e1]" dir="ltr">T = F · sin(α) · d</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m2OutFPerp">القوة العمودية F_⊥</div>
+              <div id="m2ValFPerp" class="text-base sm:text-lg font-extrabold text-sky-600 tabular-nums mt-0.5">346.4 N</div>
+            </div>
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m2OutTorque">عزم الكوع T</div>
+              <div id="m2ValTorque" class="text-base sm:text-lg font-extrabold text-amber-600 tabular-nums mt-0.5">10.4 N·m</div>
+            </div>
+          </div>
+
+          <div id="m2CalcBreakdown" class="text-xs text-[#0f172a] bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5 font-mono tabular-nums" dir="ltr">
+            T = (400 × sin 60°) × 0.03 m = 10.39 N·m
+          </div>
+        </div>
+
+        <!-- Elbow Sliders & Worked Example 2 Preset -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3.5 shadow-sm">
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slElbowTension" data-i18n="m2SliderForce">شد العضلة ذات الرأسين (F)</label>
+              <span id="lblElbowTension" class="text-sky-700 font-extrabold tabular-nums">400 N</span>
+            </div>
+            <input id="slElbowTension" type="range" min="0" max="800" step="10" value="400" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slElbowAngle" data-i18n="m2SliderAngle">زاوية الارتكاز / السحب (α)</label>
+              <span id="lblElbowAngle" class="text-sky-700 font-extrabold tabular-nums">60°</span>
+            </div>
+            <input id="slElbowAngle" type="range" min="15" max="135" step="1" value="60" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slElbowArm" data-i18n="m2SliderArm">ذراع العزم (d)</label>
+              <span id="lblElbowArm" class="text-sky-700 font-extrabold tabular-nums">3.0 cm</span>
+            </div>
+            <input id="slElbowArm" type="range" min="1.0" max="6.0" step="0.1" value="3.0" class="bio-slider" />
+          </div>
+
+          <button id="btnEx2Preset" type="button"
+            class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
+            <span data-i18n="ex2Btn">تطبيق مثال 2: F = 400 N، α = 60°، d = 3 cm → T ≈ 10.4 N·m</span>
+          </button>
+        </div>
+
+        <!-- PCSA & Worked Example 3 Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#0f172a]" data-i18n="m2PcsaTitle">مساحة المقطع العرضي الفسيولوجية (PCSA)</span>
+            <span class="text-xs font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md" dir="ltr">F = 90 N/cm² · A</span>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slPcsaArea" data-i18n="m2SliderArea">المساحة (A)</label>
+              <span id="lblPcsaArea" class="text-teal-700 font-extrabold tabular-nums">10 cm²</span>
+            </div>
+            <input id="slPcsaArea" type="range" min="1" max="25" step="0.5" value="10" class="bio-slider" />
+          </div>
+
+          <div class="flex items-center justify-between bg-[#f8fafc] border border-[#cbd5e1] rounded-xl px-3 py-2 text-xs">
+            <span class="text-[#475569] font-semibold" data-i18n="m2PcsaForceLabel">الشد التقديري (عند 90 N/cm²):</span>
+            <span id="m2ValPcsaForce" class="text-sm font-extrabold text-teal-700 tabular-nums">900 N</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ex3-area="4" class="ex3-preset px-2 py-1.5 rounded-lg text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums">
+              4 cm² → 360 N
+            </button>
+            <button type="button" data-ex3-area="10" class="ex3-preset px-2 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white shadow-sm transition tabular-nums">
+              10 cm² → 900 N
+            </button>
+            <button type="button" data-ex3-area="12" class="ex3-preset px-2 py-1.5 rounded-lg text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums">
+              12 cm² → 1080 N
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODULE 3: 3D SPINE & L5-S1 LIFTING MECHANICS
+    ===================================================================== -->
+    <section id="panel-spine" class="module-panel hidden grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 3D Viewport Column -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#0f172a]" data-i18n="m3Title">محاكاة العمود الفقري وأحمال الرفع عند L5-S1 ثلاثية الأبعاد</h2>
+            <p class="text-xs sm:text-sm text-[#475569]" data-i18n="m3Subtitle">انحناءات العمود الفقري (العنقي، الصدري، القطني، العجزي) والاتزان السكوني (ΣT = 0) لعضلات ناصبة الفقار</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] sm:text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              <span data-i18n="legendLordosis">قعس (Cervical / Lumbar)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+              <span data-i18n="legendKyphosis">تحدب (Thoracic / Sacral)</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="spine3DHost" class="canvas-host border border-[#cbd5e1]"></div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] px-1">
+          <span data-i18n="dragHint3D">اسحب لتدوير الكاميرا 360° • عجلة الفأرة للتقريب • لمس مباشر على الأجهزة اللوحية</span>
+          <button type="button" data-reset-cam="spine" class="text-sky-700 hover:text-sky-900 font-bold underline underline-offset-2" data-i18n="resetCamera">إعادة ضبط زاوية الكاميرا</button>
+        </div>
+      </div>
+
+      <!-- Controls & Equilibrium Math Column -->
+      <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+        <!-- L5-S1 Equilibrium Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg" data-i18n="m3EqBadge">الاتزان السكوني L5-S1</span>
+            <span class="text-xs font-mono font-bold text-[#0f172a] bg-[#f8fafc] px-2.5 py-1 rounded-lg border border-[#cbd5e1]" dir="ltr">ΣT = 0</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m3OutFlexMoment">عزم الثني الكلي</div>
+              <div id="m3ValFlexMoment" class="text-base sm:text-lg font-extrabold text-[#0f172a] tabular-nums mt-0.5">10,285 N·cm</div>
+            </div>
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m3OutErector">شد ناصبة الفقار F_e</div>
+              <div id="m3ValErector" class="text-base sm:text-lg font-extrabold text-rose-600 tabular-nums mt-0.5">1,714 N</div>
+            </div>
+          </div>
+
+          <!-- Spinal Load Meter -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-[#475569]" data-i18n="m3LoadLevel">مستوى الحمل القطني</span>
+              <span id="m3LoadBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">متوسط / مرتفع</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#e2e8f0] rounded-full overflow-hidden border border-[#cbd5e1]">
+              <div id="m3LoadBar" class="h-full bg-amber-500 rounded-full transition-all duration-200" style="width: 57%;"></div>
+            </div>
+          </div>
+
+          <div id="m3CalcBreakdown" class="text-[11px] text-[#0f172a] bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5 font-mono tabular-nums leading-relaxed" dir="ltr">
+            M_flex = 50×22 + 280×12 + 65×25 + 100×42 = 10,285 N·cm
+            Fe = 10,285 / 6.0 = 1,714 N
+          </div>
+        </div>
+
+        <!-- Spine Lifting Sliders & Example 4 Preset -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-3 shadow-sm">
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slSpineFlexion" data-i18n="m3SliderFlexion">انحناء الجذع للأمام (Flexion)</label>
+              <span id="lblSpineFlexion" class="text-sky-700 font-extrabold tabular-nums">35°</span>
+            </div>
+            <input id="slSpineFlexion" type="range" min="0" max="65" step="1" value="35" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slBoxWeight" data-i18n="m3SliderBoxW">وزن الصندوق المحمول</label>
+              <span id="lblBoxWeight" class="text-sky-700 font-extrabold tabular-nums">100 N</span>
+            </div>
+            <input id="slBoxWeight" type="range" min="0" max="250" step="5" value="100" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slBoxDist" data-i18n="m3SliderBoxD">ذراع عزم الصندوق عن L5-S1</label>
+              <span id="lblBoxDist" class="text-sky-700 font-extrabold tabular-nums">42 cm</span>
+            </div>
+            <input id="slBoxDist" type="range" min="15" max="55" step="1" value="42" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1">
+              <label for="slErectorArm" data-i18n="m3SliderErectorD">ذراع عزم ناصبة الفقار</label>
+              <span id="lblErectorArm" class="text-sky-700 font-extrabold tabular-nums">6.0 cm</span>
+            </div>
+            <input id="slErectorArm" type="range" min="4.0" max="8.0" step="0.2" value="6.0" class="bio-slider" />
+          </div>
+
+          <button id="btnEx4Preset" type="button"
+            class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 transition">
+            <span data-i18n="ex4Btn">تطبيق مثال 4: صندوق 100 N @ 42 cm، ذراع العضلة 6 cm → F_e ≈ 1,714 N</span>
+          </button>
+        </div>
+
+        <!-- Spinal Structures & Injuries Summary -->
+        <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl p-4 text-xs text-[#475569] space-y-1.5 leading-relaxed shadow-sm">
+          <div class="font-bold text-[#0f172a] text-sm" data-i18n="m3InjuriesTitle">إصابات الظهر والرقبة الشائعة</div>
+          <p data-i18n="m3InjuriesText">إبقاء الحمل قريباً من الجسم يقلل ذراع العزم وحمل العمود الفقري. من أبرز الإصابات: آلام أسفل الظهر (Low back pain)، الشد أو الالتواء (Strains/Sprains)، انفتاق القرص (Disc herniation)، الكسور الإجهادية (Stress fractures)، والإصابة الومضية (Whiplash).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODULE 4: FORCE-LENGTH, FORCE-VELOCITY & MUSCLE PROPERTIES (2D CANVAS)
+    ===================================================================== -->
+    <section id="panel-curves" class="module-panel hidden grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Curves Display Column -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- Length-Tension Curve Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]" data-i18n="m4LtTitle">علاقة الطول بالشد (Length–Tension Relationship)</h2>
+              <p class="text-xs text-[#475569]" data-i18n="m4LtSub">تعتمد القوة الفعالة على تداخل خيوط الأكتين والميوسين داخل القسيم العضلي (Sarcomere)</p>
+            </div>
+            <span id="m4LtBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200">الطول الأمثل (Optimal Length)</span>
+          </div>
+          <div id="lengthTensionHost" class="chart-canvas-host border border-[#cbd5e1]"></div>
+        </div>
+
+        <!-- Force-Velocity Curve Card -->
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-3 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-[#0f172a]" data-i18n="m4FvTitle">علاقة القوة بالسرعة (Force–Velocity Relationship)</h2>
+              <p class="text-xs text-[#475569]" data-i18n="m4FvSub">انقباض تقصيري (Concentric)، ثابت الطول (Isometric)، وانقباض إطالي (Eccentric) ودورة التقصير والإطالة (SSC)</p>
+            </div>
+            <span id="m4FvBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">ثابت الطول (Isometric)</span>
+          </div>
+          <div id="forceVelocityHost" class="chart-canvas-host border border-[#cbd5e1]"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Controls & Properties Column -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-white border border-[#cbd5e1] rounded-2xl p-4 space-y-4 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg inline-block" data-i18n="m4ControlsBadge">متغيرات التشغيل اللحظية</div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <label for="slRelLength" data-i18n="m4SliderLen">الطول النسبي للعضلة (L / L₀)</label>
+              <span id="lblRelLength" class="text-teal-700 font-extrabold tabular-nums">1.00 L₀</span>
+            </div>
+            <input id="slRelLength" type="range" min="0.55" max="1.45" step="0.01" value="1.00" class="bio-slider" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs sm:text-sm font-bold mb-1.5">
+              <label for="slRelVel" data-i18n="m4SliderVel">سرعة الانقباض (- تقصير / + إطالة)</label>
+              <span id="lblRelVel" class="text-sky-700 font-extrabold tabular-nums">0.00 v_max</span>
+            </div>
+            <input id="slRelVel" type="range" min="-1.0" max="0.8" step="0.02" value="0.00" class="bio-slider" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-center pt-1">
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m4OutLtForce">شد الطول–الشد</div>
+              <div id="m4ValLtForce" class="text-base font-extrabold text-teal-600 tabular-nums mt-0.5">100% F₀</div>
+            </div>
+            <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-2.5">
+              <div class="text-[11px] text-[#475569] font-semibold" data-i18n="m4OutFvForce">قدرة القوة–السرعة</div>
+              <div id="m4ValFvForce" class="text-base font-extrabold text-sky-600 tabular-nums mt-0.5">100% F₀</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Behavioral Properties & Motor Units Card -->
+        <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl p-4 space-y-2.5 text-xs sm:text-sm text-[#475569] leading-relaxed shadow-sm">
+          <div class="font-bold text-[#0f172a]" data-i18n="m4PropsTitle">الخصائص السلوكية والوحدات الحركية</div>
+          <ul class="space-y-1.5 text-xs">
+            <li data-i18n="m4Prop1">• القابلية للتمدد (Extensibility) والمرونة (Elasticity): تمدد دون إصابة والعودة للطول الأصلي.</li>
+            <li data-i18n="m4Prop2">• الاستثارة وتوليد الشد (Irritability & Tension): الاستجابة للمنبه وإنتاج القوة عبر الأكتين والميوسين.</li>
+            <li data-i18n="m4Prop3">• الألياف والوحدات الحركية: النوع I بطيء ومقاوم للإجهاد؛ النوع II سريع وعالي القدرة. التجنيد يبدأ من الوحدات الأصغر نحو الأكبر ويزداد بتردد الإطلاق.</li>
+            <li data-i18n="m4Prop4">• EMG والتعب والإحماء: يلتقط EMG النشاط الكهربائي ولا يقيس القوة مباشرة، والإحماء يحسن المرونة وسرعة الانقباض.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =======================================================================
+       APPLICATION LOGIC: BILINGUAL I18N, 3D THREE.JS SCENES & 2D CHARTS
+  ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------------------------------------------------------------------
+      // 1. BILINGUAL DICTIONARY (ARABIC RTL / ENGLISH LTR)
+      // ---------------------------------------------------------------------
+      const I18N = {
+        ar: {
+          tabPennate: '1. العضلة الريشية والوتر (3D)',
+          tabElbow: '2. عزم الكوع والمساحة (3D)',
+          tabSpine: '3. العمود الفقري والرفع (3D)',
+          tabCurves: '4. الطول–الشد والسرعة',
+          play: 'تشغيل',
+          pause: 'إيقاف مؤقت',
+          resetDefault: 'إعادة للوضع الطبيعي',
+          langToggle: 'English / EN',
+          m1Title: 'محاكاة العضلة الريشية وقوة الوتر ثلاثية الأبعاد',
+          m1Subtitle: 'تحليل مركبة القوة الموازية للوتر (F_tendon = F_fibers × cos α) والمركبة العمودية',
+          legendFibers: 'قوة الألياف F_fibers',
+          legendTendon: 'قوة الوتر F_tendon',
+          legendLateral: 'مركبة جانبية',
+          dragHint3D: 'اسحب لتدوير الكاميرا 360° • عجلة الفأرة للتقريب • لمس مباشر على الأجهزة اللوحية',
+          resetCamera: 'إعادة ضبط زاوية الكاميرا',
+          eqLabel: 'المعادلة الرياضية',
+          m1OutFibers: 'شد الألياف',
+          m1OutTendon: 'قوة الوتر F_t',
+          m1OutPerp: 'مركبة جانبية',
+          m1ArchLabel: 'النوع التشريحي للعضلة الريشية',
+          m1ArchBipennate: 'ثنائية الريشة (Bipennate)',
+          m1ArchUnipennate: 'أحادية الريشة (Unipennate)',
+          m1SliderTension: 'شد الألياف العضلية (F_fibers)',
+          m1SliderAngle: 'زاوية الريشية (α)',
+          sliderSpeed: 'سرعة نبض الانقباض',
+          ex1Title: 'مثال محلول 1 (F_fibers = 100 N):',
+          keyTakeaway: 'خلاصة المحاضرة:',
+          m1Note: 'في العضلة الريشية تمتد الحزم العضلية المائلة بين الصفاق الوتري الخارجي والوتر المركزي داخل بطن العضلة المغلف بالنسيج الضام (Epimysium)؛ مما يحزم أليافاً أكثر لزيادة القوة، بينما تنتقل القوة على طول الوتر وفق cos(α).',
+          legendTorque: 'عزم الكوع T (N·m)',
+          legendPerp: 'القوة العمودية F_⊥',
+          m2TorqueBadge: 'عزم المفصل',
+          m2OutFPerp: 'القوة العمودية F_⊥',
+          m2OutTorque: 'عزم الكوع T',
+          m2SliderForce: 'شد العضلة ذات الرأسين (F)',
+          m2SliderAngle: 'زاوية الارتكاز / السحب (α)',
+          m2SliderArm: 'ذراع العزم (d)',
+          ex2Btn: 'تطبيق مثال 2: F = 400 N، α = 60°، d = 3 cm → T ≈ 10.4 N·m',
+          m2PcsaTitle: 'مساحة المقطع العرضي الفسيولوجية (PCSA)',
+          m2SliderArea: 'المساحة (A)',
+          m2PcsaForceLabel: 'الشد التقديري (عند 90 N/cm²):',
+
+          m3Title: 'محاكاة العمود الفقري وأحمال الرفع عند L5-S1 ثلاثية الأبعاد',
+          m3Subtitle: 'انحناءات العمود الفقري (العنقي، الصدري، القطني، العجزي) والاتزان السكوني (ΣT = 0) لعضلات ناصبة الفقار',
+          legendLordosis: 'قعس (Cervical / Lumbar)',
+          legendKyphosis: 'تحدب (Thoracic / Sacral)',
+          m3EqBadge: 'الاتزان السكوني L5-S1',
+          m3OutFlexMoment: 'عزم الثني الكلي',
+          m3OutErector: 'شد ناصبة الفقار F_e',
+          m3LoadLevel: 'مستوى الحمل القطني',
+          m3SliderFlexion: 'انحناء الجذع للأمام (Flexion)',
+          m3SliderBoxW: 'وزن الصندوق المحمول',
+          m3SliderBoxD: 'ذراع عزم الصندوق عن L5-S1',
+          m3SliderErectorD: 'ذراع عزم ناصبة الفقار',
+          ex4Btn: 'تطبيق مثال 4: صندوق 100 N @ 42 cm، ذراع العضلة 6 cm → F_e ≈ 1,714 N',
+          m3InjuriesTitle: 'إصابات الظهر والرقبة الشائعة',
+          m3InjuriesText: 'إبقاء الحمل قريباً من الجسم يقلل ذراع العزم وحمل العمود الفقري. من أبرز الإصابات: آلام أسفل الظهر (Low back pain)، الشد أو الالتواء (Strains/Sprains)، انفتاق القرص (Disc herniation)، الكسور الإجهادية (Stress fractures)، والإصابة الومضية (Whiplash).',
+          loadLow: 'منخفض',
+          loadMod: 'متوسط',
+          loadHigh: 'مرتفع',
+          loadCrit: 'مرتفع جداً',
+
+          m4LtTitle: 'علاقة الطول بالشد (Length–Tension Relationship)',
+          m4LtSub: 'تعتمد القوة الفعالة على تداخل خيوط الأكتين والميوسين داخل القسيم العضلي (Sarcomere)',
+          m4FvTitle: 'علاقة القوة بالسرعة (Force–Velocity Relationship)',
+          m4FvSub: 'انقباض تقصيري (Concentric)، ثابت الطول (Isometric)، وانقباض إطالي (Eccentric) ودورة التقصير والإطالة (SSC)',
+          m4ControlsBadge: 'متغيرات التشغيل اللحظية',
+          m4SliderLen: 'الطول النسبي للعضلة (L / L₀)',
+          m4SliderVel: 'سرعة الانقباض (- تقصير / + إطالة)',
+          m4OutLtForce: 'شد الطول–الشد',
+          m4OutFvForce: 'قدرة القوة–السرعة',
+          m4PropsTitle: 'الخصائص السلوكية والوحدات الحركية',
+          m4Prop1: '• القابلية للتمدد (Extensibility) والمرونة (Elasticity): تمدد دون إصابة والعودة للطول الأصلي.',
+          m4Prop2: '• الاستثارة وتوليد الشد (Irritability & Tension): الاستجابة للمنبه وإنتاج القوة عبر الأكتين والميوسين.',
+          m4Prop3: '• الألياف والوحدات الحركية: النوع I بطيء ومقاوم للإجهاد؛ النوع II سريع وعالي القدرة. التجنيد يبدأ من الوحدات الأصغر نحو الأكبر ويزداد بتردد الإطلاق.',
+          m4Prop4: '• EMG والتعب والإحماء: يلتقط EMG النشاط الكهربائي ولا يقيس القوة مباشرة، والإحماء يحسن المرونة وسرعة الانقباض.',
+          ltOptimal: 'الطول الأمثل (Optimal Length)',
+          ltShort: 'قصير جداً (Too Short)',
+          ltLong: 'طويل جداً (Too Long)',
+          fvConcentric: 'تقصيري (Concentric)',
+          fvIsometric: 'ثابت الطول (Isometric)',
+          fvEccentric: 'إطالي (Eccentric)',
+          webglFallback: 'تعذر تهيئة سياق WebGL الثلاثي الأبعاد في هذا المتصفح؛ تم تفعيل العرض الاحتياطي.'
+        },
+        en: {
+          tabPennate: '1. Pennate Muscle & Tendon (3D)',
+          tabElbow: '2. Elbow Torque & PCSA (3D)',
+          tabSpine: '3. Spine & Lifting Load (3D)',
+          tabCurves: '4. Length–Tension & Velocity',
+          play: 'Play',
+          pause: 'Pause',
+          resetDefault: 'Reset to Default',
+          langToggle: 'العربية / AR',
+          m1Title: '3D Pennate Muscle & Tendon Force Simulation',
+          m1Subtitle: 'Resolving tendon-directed force (F_tendon = F_fibers × cos α) and lateral component',
+          legendFibers: 'Fiber Force F_fibers',
+          legendTendon: 'Tendon Force F_tendon',
+          legendLateral: 'Lateral Comp.',
+          dragHint3D: 'Drag to orbit 360° • Scroll to zoom • Touch supported on tablets & mobile',
+          resetCamera: 'Reset Camera Angle',
+          eqLabel: 'Governing Equation',
+          m1OutFibers: 'Fiber Tension',
+          m1OutTendon: 'Tendon Force F_t',
+          m1OutPerp: 'Lateral Comp.',
+          m1ArchLabel: 'Anatomical Pennate Architecture',
+          m1ArchBipennate: 'Bipennate (Double-Feathered)',
+          m1ArchUnipennate: 'Unipennate (Single-Feathered)',
+          m1SliderTension: 'Muscle Fiber Tension (F_fibers)',
+          m1SliderAngle: 'Pennation Angle (α)',
+          sliderSpeed: 'Contraction Pulse Speed',
+          ex1Title: 'Worked Example 1 (F_fibers = 100 N):',
+          keyTakeaway: 'Key Takeaway:',
+          m1Note: 'Anatomically, oblique fascicles run between outer tendinous aponeuroses and an intramuscular central tendon inside a translucent epimysium belly—packing more fibers for higher force, while tendon force resolves by cos(α).',
+          legendTorque: 'Elbow Torque T (N·m)',
+          legendPerp: 'Perpendicular Force F_⊥',
+          m2TorqueBadge: 'Joint Torque',
+          m2OutFPerp: 'Perp. Force F_⊥',
+          m2OutTorque: 'Elbow Torque T',
+          m2SliderForce: 'Biceps Tension (F)',
+          m2SliderAngle: 'Insertion Angle (α)',
+          m2SliderArm: 'Moment Arm (d)',
+          ex2Btn: 'Apply Ex. 2: F = 400 N, α = 60°, d = 3 cm → T ≈ 10.4 N·m',
+          m2PcsaTitle: 'Physiological Cross-Sectional Area (PCSA)',
+          m2SliderArea: 'Cross-Sectional Area (A)',
+          m2PcsaForceLabel: 'Estimated Tension (@ 90 N/cm²):',
+
+          m3Title: '3D Spinal Column & L5-S1 Lifting Mechanics Simulation',
+          m3Subtitle: 'Cervical, thoracic, lumbar & sacral curves with static equilibrium (ΣT = 0) at L5-S1',
+          legendLordosis: 'Lordotic (Cervical / Lumbar)',
+          legendKyphosis: 'Kyphotic (Thoracic / Sacral)',
+          m3EqBadge: 'Static Equilibrium L5-S1',
+          m3OutFlexMoment: 'Total Flexion Moment',
+          m3OutErector: 'Erector Spinae F_e',
+          m3LoadLevel: 'Lumbar Loading Level',
+          m3SliderFlexion: 'Trunk Forward Flexion',
+          m3SliderBoxW: 'Carried Box Weight',
+          m3SliderBoxD: 'Box Moment Arm from L5-S1',
+          m3SliderErectorD: 'Erector Spinae Moment Arm',
+          ex4Btn: 'Apply Ex. 4: Box 100 N @ 42 cm, Erector Arm 6 cm → F_e ≈ 1,714 N',
+          m3InjuriesTitle: 'Common Back & Neck Injuries',
+          m3InjuriesText: 'Keeping a load close to the body shortens its moment arm and lowers spinal loading. Key injuries include low back pain, strains/sprains, disc herniation, stress fractures, and whiplash.',
+          loadLow: 'Low',
+          loadMod: 'Moderate',
+          loadHigh: 'High',
+          loadCrit: 'Very High',
+
+          m4LtTitle: 'Length–Tension Relationship',
+          m4LtSub: 'Active force depends on actin–myosin filament overlap within repeating sarcomeres',
+          m4FvTitle: 'Force–Velocity Relationship',
+          m4FvSub: 'Concentric shortening, isometric hold, eccentric lengthening, and stretch-shortening cycle (SSC)',
+          m4ControlsBadge: 'Live Operating Parameters',
+          m4SliderLen: 'Relative Muscle Length (L / L₀)',
+          m4SliderVel: 'Contraction Velocity (- Shorten / + Lengthen)',
+          m4OutLtForce: 'Length–Tension Force',
+          m4OutFvForce: 'Force–Velocity Cap.',
+          m4PropsTitle: 'Behavioral Properties & Motor Units',
+          m4Prop1: '• Extensibility & Elasticity: Stretch without injury and recoil toward resting length.',
+          m4Prop2: '• Irritability & Tension: Response to stimulus and force generation via actin–myosin.',
+          m4Prop3: '• Fibers & Motor Units: Type I is slower & fatigue-resistant; Type II is faster & higher-power. Recruitment progresses from small to large units with firing rate.',
+          m4Prop4: '• EMG, Fatigue & Warm-up: EMG records electrical activity (not direct force); warm-up supports flexibility and speed.',
+          ltOptimal: 'Optimal Length',
+          ltShort: 'Too Short',
+          ltLong: 'Too Long',
+          fvConcentric: 'Concentric',
+          fvIsometric: 'Isometric',
+          fvEccentric: 'Eccentric',
+          webglFallback: 'WebGL 3D context could not be initialized in this environment; fallback rendering active.'
+        }
+      };
+
+      // ---------------------------------------------------------------------
+      // 2. APPLICATION STATE & DEFAULTS
+      // ---------------------------------------------------------------------
+      const DEFAULTS = {
+        lang: 'ar',
+        tab: 'pennate',
+        playing: true,
+        pennate: { tension: 100, angle: 40, speed: 1.0, arch: 'bipennate' },
+        elbow: { tension: 400, angle: 60, armCm: 3.0, pcsaCm2: 10.0 },
+        spine: { flexionDeg: 35, boxN: 100, boxArmCm: 42, erectorArmCm: 6.0 },
+        curves: { relLen: 1.0, relVel: 0.0 }
+      };
+
+      const state = {
+        lang: DEFAULTS.lang,
+        tab: DEFAULTS.tab,
+        playing: DEFAULTS.playing,
+        pennate: { ...DEFAULTS.pennate },
+        elbow: { ...DEFAULTS.elbow },
+        spine: { ...DEFAULTS.spine },
+        curves: { ...DEFAULTS.curves },
+        simTime: 0
+      };
+
+      // ---------------------------------------------------------------------
+      // 3. DOM REFERENCES & HELPERS
+      // ---------------------------------------------------------------------
+      const $ = (id) => document.getElementById(id);
+
+      function showBanner(msg) {
+        const banner = $('statusBanner');
+        const txt = $('statusBannerText');
+        if (!banner || !txt) return;
+        txt.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      $('btnCloseBanner').addEventListener('click', () => {
+        $('statusBanner').classList.add('hidden');
+      });
+
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      }
+
+      function applyLanguage() {
+        const isAr = state.lang === 'ar';
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+        document.body.dir = isAr ? 'rtl' : 'ltr';
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          el.textContent = t(key);
+        });
+
+        $('labelPlayPause').textContent = state.playing ? t('pause') : t('play');
+        $('iconPlay').classList.toggle('hidden', state.playing);
+        $('iconPause').classList.toggle('hidden', !state.playing);
+        $('labelLang').textContent = t('langToggle');
+
+        updateAllReadouts();
+        drawCharts2D();
+      }
+
+      function setActiveTab(tabName) {
+        state.tab = tabName;
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          if (active) {
+            btn.className = 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-center bg-sky-600 text-white shadow-sm';
+          } else {
+            btn.className = 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70';
+          }
+        });
+
+        document.querySelectorAll('.module-panel').forEach((panel) => {
+          const matches = panel.id === 'panel-' + tabName;
+          panel.classList.toggle('hidden', !matches);
+          panel.classList.toggle('grid', matches);
+        });
+
+        requestAnimationFrame(() => {
+          resizeAllViewports();
+          drawCharts2D();
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      // 4. BIOMECHANICS CALCULATIONS & READOUT UPDATES
+      // ---------------------------------------------------------------------
+      function computePennate() {
+        const F = state.pennate.tension;
+        const rad = (state.pennate.angle * Math.PI) / 180;
+        const fTendon = F * Math.cos(rad);
+        const fPerp = F * Math.sin(rad);
+        return { F, fTendon, fPerp };
+      }
+
+      function computeElbow() {
+        const F = state.elbow.tension;
+        const rad = (state.elbow.angle * Math.PI) / 180;
+        const dMeters = state.elbow.armCm / 100;
+        const fPerp = F * Math.sin(rad);
+        const torque = fPerp * dMeters;
+        const pcsaForce = state.elbow.pcsaCm2 * 90;
+        return { F, fPerp, torque, pcsaForce };
+      }
+
+      function computeSpine() {
+        const flexFactor = Math.max(0.15, Math.sin((Math.max(4, state.spine.flexionDeg) * Math.PI) / 180) / Math.sin((35 * Math.PI) / 180));
+        const headW = 50;
+        const headArm = 22 * flexFactor;
+        const trunkW = 280;
+        const trunkArm = 12 * flexFactor;
+        const armsW = 65;
+        const armsArm = 25 * flexFactor;
+        const boxW = state.spine.boxN;
+        const boxArm = state.spine.boxArmCm;
+        const erectorArm = state.spine.erectorArmCm;
+
+        const mFlexNcm = headW * headArm + trunkW * trunkArm + armsW * armsArm + boxW * boxArm;
+        const erectorForceN = erectorArm > 0 ? mFlexNcm / erectorArm : 0;
+
+        return {
+          mFlexNcm,
+          erectorForceN,
+          headArm,
+          trunkArm,
+          armsArm,
+          boxW,
+          boxArm,
+          erectorArm
+        };
+      }
+
+      function evalLengthTension(relLen) {
+        const sigma = 0.23;
+        const val = Math.exp(-Math.pow((relLen - 1.0) / sigma, 2));
+        return Math.max(0.05, Math.min(1.0, val));
+      }
+
+      function evalForceVelocity(relVel) {
+        if (relVel <= 0) {
+          const vMag = Math.min(1.0, Math.abs(relVel));
+          const k = 0.35;
+          const raw = (1 - vMag) / (1 + vMag / k);
+          return Math.max(0.0, Math.min(1.0, raw));
+        } else {
+          const eFrac = Math.min(1.0, relVel / 0.8);
+          return 1.0 + 0.45 * (1 - Math.exp(-2.4 * eFrac));
+        }
+      }
+
+      function updateAllReadouts() {
+        // Module 1
+        const p = computePennate();
+        const isBi = state.pennate.arch === 'bipennate';
+        $('lblPennateArchType').textContent = isBi ? 'Rectus Femoris' : 'Extensor Digitorum';
+        document.querySelectorAll('.arch-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-arch') === state.pennate.arch;
+          btn.className = active
+            ? 'arch-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-center bg-sky-600 text-white shadow-sm'
+            : 'arch-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-center text-[#475569] hover:text-[#0f172a] hover:bg-white/70';
+        });
+
+        $('lblPennateTension').textContent = `${p.F.toFixed(0)} N`;
+        $('lblPennateAngle').textContent = `${state.pennate.angle.toFixed(0)}°`;
+        $('lblPennateSpeed').textContent = `${state.pennate.speed.toFixed(1)}x`;
+        $('m1ValFibers').textContent = `${p.F.toFixed(1)} N`;
+        $('m1ValTendon').textContent = `${p.fTendon.toFixed(1)} N`;
+        $('m1ValPerp').textContent = `${p.fPerp.toFixed(1)} N`;
+        $('m1CalcBreakdown').textContent = `F_tendon = ${p.F.toFixed(1)} × cos(${state.pennate.angle}°) = ${p.fTendon.toFixed(1)} N`;
+
+        document.querySelectorAll('.ex1-preset').forEach((btn) => {
+          const ang = Number(btn.getAttribute('data-ex1-angle'));
+          const active = Math.abs(state.pennate.angle - ang) < 0.5 && Math.abs(state.pennate.tension - 100) < 0.5;
+          btn.className = active
+            ? 'ex1-preset px-2.5 py-2 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-sm transition tabular-nums'
+            : 'ex1-preset px-2.5 py-2 rounded-xl text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums';
+        });
+
+        // Module 2
+        const e = computeElbow();
+        $('lblElbowTension').textContent = `${e.F.toFixed(0)} N`;
+        $('lblElbowAngle').textContent = `${state.elbow.angle.toFixed(0)}°`;
+        $('lblElbowArm').textContent = `${state.elbow.armCm.toFixed(1)} cm`;
+        $('m2ValFPerp').textContent = `${e.fPerp.toFixed(1)} N`;
+        $('m2ValTorque').textContent = `${e.torque.toFixed(1)} N·m`;
+        $('m2CalcBreakdown').textContent = `T = (${e.F.toFixed(0)} × sin ${state.elbow.angle}°) × ${(state.elbow.armCm / 100).toFixed(3)} m = ${e.torque.toFixed(2)} N·m`;
+
+        $('lblPcsaArea').textContent = `${state.elbow.pcsaCm2.toFixed(1)} cm²`;
+        $('m2ValPcsaForce').textContent = `${e.pcsaForce.toFixed(0)} N`;
+
+        document.querySelectorAll('.ex3-preset').forEach((btn) => {
+          const areaVal = Number(btn.getAttribute('data-ex3-area'));
+          const active = Math.abs(state.elbow.pcsaCm2 - areaVal) < 0.05;
+          btn.className = active
+            ? 'ex3-preset px-2 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white shadow-sm transition tabular-nums'
+            : 'ex3-preset px-2 py-1.5 rounded-lg text-xs font-bold bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] transition tabular-nums';
+        });
+
+        // Module 3
+        const s = computeSpine();
+        $('lblSpineFlexion').textContent = `${state.spine.flexionDeg.toFixed(0)}°`;
+        $('lblBoxWeight').textContent = `${state.spine.boxN.toFixed(0)} N`;
+        $('lblBoxDist').textContent = `${state.spine.boxArmCm.toFixed(0)} cm`;
+        $('lblErectorArm').textContent = `${state.spine.erectorArmCm.toFixed(1)} cm`;
+
+        $('m3ValFlexMoment').textContent = `${Math.round(s.mFlexNcm).toLocaleString('en-US')} N·cm`;
+        $('m3ValErector').textContent = `${Math.round(s.erectorForceN).toLocaleString('en-US')} N`;
+        $('m3CalcBreakdown').textContent =
+          `M_flex = 50×${s.headArm.toFixed(1)} + 280×${s.trunkArm.toFixed(1)} + 65×${s.armsArm.toFixed(1)} + ${s.boxW.toFixed(0)}×${s.boxArm.toFixed(0)} = ${Math.round(s.mFlexNcm).toLocaleString('en-US')} N·cm\n` +
+          `Fe = ${Math.round(s.mFlexNcm).toLocaleString('en-US')} / ${s.erectorArm.toFixed(1)} = ${Math.round(s.erectorForceN).toLocaleString('en-US')} N`;
+
+        const pct = Math.max(4, Math.min(100, (s.erectorForceN / 3000) * 100));
+        const loadBar = $('m3LoadBar');
+        const loadBadge = $('m3LoadBadge');
+        loadBar.style.width = `${pct.toFixed(0)}%`;
+
+        if (s.erectorForceN < 900) {
+          loadBar.className = 'h-full bg-teal-500 rounded-full transition-all duration-200';
+          loadBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-900 border border-teal-200';
+          loadBadge.textContent = t('loadLow');
+        } else if (s.erectorForceN < 1600) {
+          loadBar.className = 'h-full bg-sky-500 rounded-full transition-all duration-200';
+          loadBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-200';
+          loadBadge.textContent = t('loadMod');
+        } else if (s.erectorForceN < 2300) {
+          loadBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-200';
+          loadBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200';
+          loadBadge.textContent = t('loadHigh');
+        } else {
+          loadBar.className = 'h-full bg-rose-600 rounded-full transition-all duration-200';
+          loadBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-900 border border-rose-200';
+          loadBadge.textContent = t('loadCrit');
+        }
+
+        // Module 4
+        const ltForce = evalLengthTension(state.curves.relLen);
+        const fvForce = evalForceVelocity(state.curves.relVel);
+        $('lblRelLength').textContent = `${state.curves.relLen.toFixed(2)} L₀`;
+        $('lblRelVel').textContent = `${state.curves.relVel >= 0 ? '+' : ''}${state.curves.relVel.toFixed(2)} v_max`;
+        $('m4ValLtForce').textContent = `${Math.round(ltForce * 100)}% F₀`;
+        $('m4ValFvForce').textContent = `${Math.round(fvForce * 100)}% F₀`;
+
+        const ltBadge = $('m4LtBadge');
+        if (state.curves.relLen < 0.88) {
+          ltBadge.textContent = t('ltShort');
+          ltBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+        } else if (state.curves.relLen > 1.12) {
+          ltBadge.textContent = t('ltLong');
+          ltBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200';
+        } else {
+          ltBadge.textContent = t('ltOptimal');
+          ltBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200';
+        }
+
+        const fvBadge = $('m4FvBadge');
+        if (state.curves.relVel < -0.03) {
+          fvBadge.textContent = t('fvConcentric');
+          fvBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+        } else if (state.curves.relVel > 0.03) {
+          fvBadge.textContent = t('fvEccentric');
+          fvBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200';
+        } else {
+          fvBadge.textContent = t('fvIsometric');
+          fvBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200';
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 5. THREE.JS r128 BASE SCENE, ORBIT CONTROLS & COMPATIBLE HELPERS
+      // ---------------------------------------------------------------------
+      const hasThree = typeof window.THREE !== 'undefined';
+      const scenes3D = { pennate: null, elbow: null, spine: null };
+
+      // r128-safe capsule builder (CylinderGeometry + SphereGeometry caps)
+      function createCapsuleMesh(radius, length, radialSegs, material) {
+        const group = new THREE.Group();
+        const cylLen = Math.max(0.01, length);
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, cylLen, radialSegs), material);
+        const capTop = new THREE.Mesh(new THREE.SphereGeometry(radius, radialSegs, Math.max(8, Math.floor(radialSegs * 0.75))), material);
+        const capBot = new THREE.Mesh(new THREE.SphereGeometry(radius, radialSegs, Math.max(8, Math.floor(radialSegs * 0.75))), material);
+        capTop.position.y = cylLen * 0.5;
+        capBot.position.y = -cylLen * 0.5;
+        group.add(cyl, capTop, capBot);
+        return group;
+      }
+
+      // 3D Force Vector Arrow helper
+      function createArrow(hexColor) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: hexColor,
+          emissive: hexColor,
+          emissiveIntensity: 0.16,
+          roughness: 0.34,
+          metalness: 0.08
+        });
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 14), mat);
+        shaft.position.y = 0.5;
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.28, 16), mat);
+        head.position.y = 1.0;
+        group.add(shaft, head);
+
+        group.setVector = function (origin, dir, length) {
+          const safeLen = Math.max(0.08, length);
+          const normDir = dir.clone().normalize();
+          group.position.copy(origin);
+          group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normDir);
+          const headH = Math.min(0.28, safeLen * 0.36);
+          const shaftH = Math.max(0.02, safeLen - headH * 0.75);
+          shaft.scale.set(1, shaftH, 1);
+          shaft.position.y = shaftH * 0.5;
+          head.scale.set(1, headH / 0.28, 1);
+          head.position.y = shaftH + headH * 0.35;
+        };
+
+        return group;
+      }
+
+      // Self-contained Mouse Drag Orbit, Wheel Zoom & Single/Two-Finger Touch Orbit
+      function attachOrbitController(domEl, camera, defaultPos, targetVec) {
+        const defaultTarget = targetVec.clone();
+        const target = targetVec.clone();
+        const offset = defaultPos.clone().sub(defaultTarget);
+        const spherical = new THREE.Spherical().setFromVector3(offset);
+        const initialSpherical = spherical.clone();
+
+        let dragging = false;
+        let prevX = 0;
+        let prevY = 0;
+        let pinchDist = 0;
+
+        function syncCamera() {
+          spherical.phi = Math.max(0.18, Math.min(Math.PI - 0.18, spherical.phi));
+          spherical.radius = Math.max(3.2, Math.min(18.0, spherical.radius));
+          const pos = new THREE.Vector3().setFromSpherical(spherical).add(target);
+          camera.position.copy(pos);
+          camera.lookAt(target);
+        }
+
+        domEl.addEventListener('mousedown', (ev) => {
+          dragging = true;
+          prevX = ev.clientX;
+          prevY = ev.clientY;
+        });
+
+        window.addEventListener('mousemove', (ev) => {
+          if (!dragging) return;
+          const dx = ev.clientX - prevX;
+          const dy = ev.clientY - prevY;
+          prevX = ev.clientX;
+          prevY = ev.clientY;
+          spherical.theta -= dx * 0.0075;
+          spherical.phi -= dy * 0.0075;
+          syncCamera();
+        });
+
+        window.addEventListener('mouseup', () => {
+          dragging = false;
+        });
+
+        domEl.addEventListener('wheel', (ev) => {
+          ev.preventDefault();
+          spherical.radius *= ev.deltaY > 0 ? 1.08 : 0.92;
+          syncCamera();
+        }, { passive: false });
+
+        domEl.addEventListener('touchstart', (ev) => {
+          if (ev.touches.length === 1) {
+            dragging = true;
+            prevX = ev.touches[0].clientX;
+            prevY = ev.touches[0].clientY;
+          } else if (ev.touches.length === 2) {
+            dragging = false;
+            const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+            const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+            pinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchmove', (ev) => {
+          if (ev.touches.length === 1 && dragging) {
+            const dx = ev.touches[0].clientX - prevX;
+            const dy = ev.touches[0].clientY - prevY;
+            prevX = ev.touches[0].clientX;
+            prevY = ev.touches[0].clientY;
+            spherical.theta -= dx * 0.0085;
+            spherical.phi -= dy * 0.0085;
+            syncCamera();
+          } else if (ev.touches.length === 2 && pinchDist > 0) {
+            const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+            const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+            const newDist = Math.hypot(dx, dy);
+            if (newDist > 0) {
+              spherical.radius *= pinchDist / newDist;
+              pinchDist = newDist;
+              syncCamera();
+            }
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchend', () => {
+          dragging = false;
+          pinchDist = 0;
+        });
+
+        syncCamera();
+
+        return {
+          reset() {
+            spherical.copy(initialSpherical);
+            target.copy(defaultTarget);
+            syncCamera();
+          }
+        };
+      }
+
+      // Base Three.js Scene Initializer on soft light grey 0xf1f5f9
+      function initBaseScene(hostEl, camPos, lookAtPos) {
+        const rect = hostEl.getBoundingClientRect();
+        const width = Math.max(300, Math.round(rect.width || hostEl.clientWidth || 640));
+        const height = Math.max(360, Math.round(rect.height || hostEl.clientHeight || 440));
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf1f5f9);
+
+        const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+        camera.position.copy(camPos);
+        camera.lookAt(lookAtPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height, false);
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        renderer.domElement.style.display = 'block';
+
+        hostEl.innerHTML = '';
+        hostEl.appendChild(renderer.domElement);
+
+        // Bright studio lighting tailored for #f1f5f9 light grey viewport
+        const ambient = new THREE.AmbientLight(0xffffff, 0.78);
+        const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        keyLight.position.set(5, 8, 7);
+        const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+        rimLight.position.set(-6, -3, -5);
+        scene.add(ambient, keyLight, rimLight);
+
+        // Clean reference grid on #f1f5f9 light grey viewport
+        const grid = new THREE.GridHelper(12, 16, 0x94a3b8, 0xcbd5e1);
+        grid.position.y = -2.35;
+        scene.add(grid);
+
+        const orbit = attachOrbitController(renderer.domElement, camera, camPos, lookAtPos);
+
+        function resize() {
+          const r = hostEl.getBoundingClientRect();
+          const w = Math.round(r.width || hostEl.clientWidth);
+          const h = Math.round(r.height || hostEl.clientHeight);
+          if (w > 20 && h > 20) {
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
+          }
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resize());
+          ro.observe(hostEl);
+        }
+
+        return {
+          scene,
+          camera,
+          renderer,
+          orbit,
+          resize,
+          update: function () {}
+        };
+      }
+
+      // --- 3D SCENE 1: ANATOMICAL PENNATE MUSCLE & TENDON FORCE ---
+      function buildPennateScene(hostEl) {
+        const base = initBaseScene(
+          hostEl,
+          new THREE.Vector3(0.2, 1.85, 8.6),
+          new THREE.Vector3(0.0, 0.0, 0)
+        );
+
+        const root = new THREE.Group();
+        base.scene.add(root);
+
+        // Crisp clinical materials with strong contrast against #f1f5f9
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.48, metalness: 0.05 });
+        const boneCondyleMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.52 });
+        const tendonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.06 });
+        const aponeurosisMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          roughness: 0.38,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.94
+        });
+        const epimysiumMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe11d48,
+          roughness: 0.3,
+          metalness: 0.02,
+          transparent: true,
+          opacity: 0.15,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const fascicleMat = new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          roughness: 0.38,
+          metalness: 0.05
+        });
+        const highlightFascicleMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.22,
+          roughness: 0.3,
+          metalness: 0.08
+        });
+
+        function createBoneAnchor(isDistal) {
+          const g = new THREE.Group();
+          const shaft = createCapsuleMesh(0.25, 1.1, 18, boneMat);
+          shaft.rotation.z = Math.PI / 2;
+          shaft.position.x = isDistal ? 0.55 : -0.55;
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 18), boneCondyleMat);
+          head.scale.set(0.85, 1.15, 0.95);
+          head.position.x = isDistal ? 0.05 : -0.05;
+
+          const tuberosity = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), boneMat);
+          tuberosity.position.set(isDistal ? 0.18 : -0.18, 0.24, 0.14);
+
+          g.add(shaft, head, tuberosity);
+          return g;
+        }
+
+        const proximalBone = createBoneAnchor(false);
+        proximalBone.position.set(-3.95, 0, 0);
+        const distalBone = createBoneAnchor(true);
+        distalBone.position.set(3.95, 0, 0);
+        root.add(proximalBone, distalBone);
+
+        const tendonCurvePts = [];
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const r = u < 0.72
+            ? 0.032 + 0.095 * (u / 0.72)
+            : 0.127 + 0.025 * Math.sin(((u - 0.72) / 0.28) * Math.PI * 0.5);
+          tendonCurvePts.push(new THREE.Vector2(r, (u - 0.5) * 6.9));
+        }
+        const centralTendon = new THREE.Mesh(new THREE.LatheGeometry(tendonCurvePts, 24), tendonMat);
+        centralTendon.rotation.z = -Math.PI / 2;
+        centralTendon.position.x = 0.42;
+        root.add(centralTendon);
+
+        const aponeurosisGeo = new THREE.CylinderGeometry(0.11, 0.04, 5.2, 18, 1, false);
+        const topAponeurosis = new THREE.Mesh(aponeurosisGeo, aponeurosisMat);
+        topAponeurosis.rotation.z = Math.PI / 2;
+        topAponeurosis.scale.set(1.0, 1.0, 2.6);
+
+        const botAponeurosis = new THREE.Mesh(aponeurosisGeo, aponeurosisMat);
+        botAponeurosis.rotation.z = Math.PI / 2;
+        botAponeurosis.scale.set(1.0, 1.0, 2.6);
+        root.add(topAponeurosis, botAponeurosis);
+
+        const bellyProfile = [];
+        for (let i = 0; i <= 28; i++) {
+          const u = i / 28;
+          const profile = Math.sin(Math.pow(u, 0.85) * Math.PI);
+          bellyProfile.push(new THREE.Vector2(0.06 + 1.18 * profile, (u - 0.5) * 6.2));
+        }
+        const epimysiumBelly = new THREE.Mesh(new THREE.LatheGeometry(bellyProfile, 32), epimysiumMat);
+        epimysiumBelly.rotation.z = -Math.PI / 2;
+        epimysiumBelly.position.set(-0.2, 0, 0);
+        root.add(epimysiumBelly);
+
+        const fascicleGroup = new THREE.Group();
+        root.add(fascicleGroup);
+
+        const pairsPerRow = 11;
+        const depthLayers = [-0.36, 0, 0.36];
+        const fascicleEntries = [];
+
+        depthLayers.forEach((zOff, layerIdx) => {
+          for (let i = 0; i < pairsPerRow; i++) {
+            const isHighlighted = layerIdx === 2 && i === 5;
+            const mat = isHighlighted ? highlightFascicleMat : fascicleMat;
+            const radius = layerIdx === 1 ? 0.062 : 0.052;
+            const topMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, 1, 12), mat);
+            const botMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, 1, 12), mat);
+            fascicleGroup.add(topMesh, botMesh);
+            fascicleEntries.push({ topMesh, botMesh, i, pairsPerRow, zOff, layerIdx, isHighlighted });
+          }
+        });
+
+        const angleArcMat = new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide });
+        const angleArcMesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.63, 28, 1, Math.PI * 0.78, 0.4), angleArcMat);
+        root.add(angleArcMesh);
+
+        const arrowFiber = createArrow(0xe11d48);
+        const arrowTendon = createArrow(0x0284c7);
+        const arrowPerp = createArrow(0x0d9488);
+        root.add(arrowFiber, arrowTendon, arrowPerp);
+
+        base.update = function (elapsed) {
+          const p = computePennate();
+          const isBi = state.pennate.arch === 'bipennate';
+          const contractWave = state.playing ? 0.5 + 0.5 * Math.sin(elapsed * 3.0 * state.pennate.speed) : 0.25;
+          const contraction = (p.F / 300) * (0.4 + 0.6 * contractWave);
+
+          const baseAlphaDeg = state.pennate.angle;
+          const effectiveAlphaDeg = Math.min(86, baseAlphaDeg + contraction * 4.5);
+          const alphaRad = (effectiveAlphaDeg * Math.PI) / 180;
+
+          const tendonPullX = 0.42 + contraction * 0.24;
+          centralTendon.position.x = tendonPullX;
+          distalBone.position.x = 3.95 + contraction * 0.24;
+
+          const tendonY = isBi ? 0.0 : -0.78;
+          centralTendon.position.y = tendonY;
+
+          const bellyRadiusScale = (isBi ? 1.0 : 0.86) * (1.0 + contraction * 0.14);
+          epimysiumBelly.scale.set(1.0, bellyRadiusScale, bellyRadiusScale * 0.82);
+          epimysiumBelly.position.set(-0.22 + contraction * 0.1, isBi ? 0.0 : -0.08, 0);
+
+          const halfSpanY = isBi ? 1.05 * bellyRadiusScale : 1.38 * bellyRadiusScale;
+          topAponeurosis.position.set(-1.15, isBi ? halfSpanY : 0.68 * bellyRadiusScale, 0);
+          botAponeurosis.visible = isBi;
+          botAponeurosis.position.set(-1.15, -halfSpanY, 0);
+
+          const spanVertical = isBi ? halfSpanY - 0.08 : (0.68 * bellyRadiusScale - tendonY - 0.08);
+          const safeSin = Math.max(0.14, Math.sin(alphaRad));
+          const safeCos = Math.cos(alphaRad);
+
+          let highlightInsert = new THREE.Vector3(0.1, tendonY + 0.08, 0.42);
+          let highlightDir = new THREE.Vector3(-safeCos, safeSin, 0).normalize();
+
+          for (const entry of fascicleEntries) {
+            const u = entry.i / (entry.pairsPerRow - 1);
+            const taper = 0.55 + 0.45 * Math.sin((0.12 + 0.76 * u) * Math.PI);
+            const depthFactor = entry.layerIdx === 1 ? 1.0 : 0.88;
+            const localSpanY = spanVertical * taper * depthFactor;
+
+            const insertX = -2.1 + u * 4.2 + contraction * 0.22;
+            const insertYTop = tendonY + 0.07;
+
+            const dirTop = new THREE.Vector3(-safeCos, safeSin, entry.zOff * 0.08).normalize();
+            const lenTop = Math.min(2.45, localSpanY / safeSin);
+
+            entry.topMesh.scale.set(1, lenTop, 1);
+            entry.topMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirTop);
+            entry.topMesh.position.set(insertX, insertYTop, entry.zOff).addScaledVector(dirTop, lenTop * 0.5);
+
+            if (entry.isHighlighted) {
+              highlightInsert.set(insertX, insertYTop, entry.zOff + 0.08);
+              highlightDir.copy(dirTop);
+            }
+
+            if (isBi) {
+              entry.botMesh.visible = true;
+              const insertYBot = tendonY - 0.07;
+              const dirBot = new THREE.Vector3(-safeCos, -safeSin, entry.zOff * 0.08).normalize();
+              entry.botMesh.scale.set(1, lenTop, 1);
+              entry.botMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirBot);
+              entry.botMesh.position.set(insertX, insertYBot, entry.zOff).addScaledVector(dirBot, lenTop * 0.5);
+            } else {
+              entry.botMesh.visible = false;
+            }
+          }
+
+          angleArcMesh.geometry.dispose();
+          angleArcMesh.geometry = new THREE.RingGeometry(
+            0.48,
+            0.56,
+            24,
+            1,
+            Math.PI - alphaRad,
+            Math.max(0.04, alphaRad)
+          );
+          angleArcMesh.position.copy(highlightInsert).add(new THREE.Vector3(0, 0, 0.04));
+
+          const origin = highlightInsert.clone().add(new THREE.Vector3(0, 0, 0.14));
+          const scaleF = Math.max(0.18, (p.F / 300) * 2.35 * (0.94 + 0.06 * contractWave));
+          const tendonPullDir = new THREE.Vector3(-1, 0, 0);
+          const perpDir = new THREE.Vector3(0, 1, 0);
+
+          arrowFiber.setVector(origin, highlightDir, scaleF);
+          arrowTendon.setVector(origin, tendonPullDir, scaleF * Math.cos(alphaRad));
+          arrowPerp.setVector(origin, perpDir, scaleF * Math.sin(alphaRad));
+        };
+
+        return base;
+      }
+
+      // --- 3D SCENE 2: ELBOW TORQUE & FOREARM ---
+      function buildElbowScene(hostEl) {
+        const base = initBaseScene(
+          hostEl,
+          new THREE.Vector3(0.4, 1.2, 8.0),
+          new THREE.Vector3(0.2, -0.2, 0)
+        );
+
+        const root = new THREE.Group();
+        base.scene.add(root);
+
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.48, metalness: 0.05 });
+        const boneTrimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52 });
+        const humerus = createCapsuleMesh(0.25, 2.8, 20, boneMat);
+        humerus.position.set(-1.2, 1.4, 0);
+        const humerusCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 20), boneTrimMat);
+        humerusCap.position.set(-1.2, 3.0, 0);
+        root.add(humerus, humerusCap);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(-1.2, -0.2, 0);
+        root.add(pivot);
+
+        const jointSphere = new THREE.Mesh(
+          new THREE.SphereGeometry(0.35, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.36 })
+        );
+        pivot.add(jointSphere);
+
+        const forearm = createCapsuleMesh(0.21, 3.4, 20, boneMat);
+        forearm.rotation.z = -Math.PI / 2;
+        forearm.position.set(1.9, 0, 0);
+        pivot.add(forearm);
+
+        const bicepsMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+        const bicepsBelly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), bicepsMat);
+        bicepsBelly.scale.set(0.75, 1.85, 0.75);
+        bicepsBelly.position.set(-0.85, 1.25, 0.38);
+        root.add(bicepsBelly);
+
+        const tendonLine = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.8, 12), bicepsMat);
+        root.add(tendonLine);
+
+        const torqueRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.68, 0.05, 12, 36, Math.PI * 1.25),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.36 })
+        );
+        pivot.add(torqueRing);
+
+        const arrowForce = createArrow(0xe11d48);
+        const arrowPerp = createArrow(0x0284c7);
+        root.add(arrowForce, arrowPerp);
+
+        base.update = function (elapsed) {
+          const e = computeElbow();
+          const pulse = state.playing ? 1 + 0.04 * Math.sin(elapsed * 2.5) : 1;
+
+          const forearmLift = Math.min(0.65, (e.torque / 35) * 0.65) * pulse;
+          pivot.rotation.z = forearmLift;
+
+          const dNorm = (state.elbow.armCm - 1.0) / 5.0;
+          const localAttach = new THREE.Vector3(0.6 + dNorm * 1.25, 0.2, 0.25);
+          const worldAttach = localAttach.clone().applyMatrix4(pivot.matrixWorld);
+
+          const bellyPos = new THREE.Vector3(-0.85, 1.25, 0.32);
+          const span = worldAttach.clone().sub(bellyPos);
+          const spanLen = Math.max(0.2, span.length());
+          tendonLine.scale.set(1, spanLen / 1.8, 1);
+          tendonLine.position.copy(bellyPos).addScaledVector(span, 0.5);
+          tendonLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.clone().normalize());
+
+          const alphaRad = (state.elbow.angle * Math.PI) / 180;
+          const forearmDir = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), forearmLift).normalize();
+          const perpDir = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), forearmLift).normalize();
+
+          const pullDir = forearmDir.clone().multiplyScalar(Math.cos(alphaRad))
+            .addScaledVector(perpDir, Math.sin(alphaRad))
+            .normalize();
+
+          const fLen = Math.max(0.1, (e.F / 800) * 2.3);
+          arrowForce.setVector(worldAttach, pullDir, fLen);
+          arrowPerp.setVector(worldAttach, perpDir, fLen * Math.abs(Math.sin(alphaRad)));
+
+          const tScale = Math.max(0.45, Math.min(1.45, 0.55 + (e.torque / 25) * 0.7));
+          torqueRing.scale.set(tScale, tScale, 1);
+        };
+
+        return base;
+      }
+
+      // --- 3D SCENE 3: SPINE & L5-S1 LIFTING ---
+      function buildSpineScene(hostEl) {
+        const base = initBaseScene(
+          hostEl,
+          new THREE.Vector3(0.0, 1.2, 9.2),
+          new THREE.Vector3(0.0, 0.3, 0)
+        );
+
+        const root = new THREE.Group();
+        base.scene.add(root);
+
+        const l5s1Pivot = new THREE.Group();
+        l5s1Pivot.position.set(0, -1.5, 0);
+        root.add(l5s1Pivot);
+
+        const pelvis = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 0.9, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.45 })
+        );
+        pelvis.position.set(0, -0.55, 0);
+        l5s1Pivot.add(pelvis);
+
+        const spineGroup = new THREE.Group();
+        l5s1Pivot.add(spineGroup);
+
+        const segments = [];
+        const totalVerts = 14;
+        const lordosisMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+        const kyphosisMat = new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.4 });
+        const discMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.36 });
+
+        for (let i = 0; i < totalVerts; i++) {
+          const isKyphotic = i >= 5 && i <= 10;
+          const vert = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.3, 0.22, 18),
+            isKyphotic ? kyphosisMat : lordosisMat
+          );
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 16), discMat);
+          spineGroup.add(vert, disc);
+          segments.push({ vert, disc, i, isKyphotic });
+        }
+
+        const trunkMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.55, 2.2, 18),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.55, transparent: true, opacity: 0.42 })
+        );
+        spineGroup.add(trunkMesh);
+
+        const headMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 })
+        );
+        spineGroup.add(headMesh);
+
+        const boxMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.42 });
+        const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), boxMat);
+        root.add(boxMesh);
+
+        const arrowErector = createArrow(0xe11d48);
+        root.add(arrowErector);
+
+        base.update = function (elapsed) {
+          const s = computeSpine();
+          const sway = state.playing ? Math.sin(elapsed * 2.0) * 1.2 : 0;
+          const flexRad = ((state.spine.flexionDeg + sway) * Math.PI) / 180;
+
+          spineGroup.rotation.z = -flexRad;
+
+          let curX = 0;
+          let curY = 0.12;
+          for (const seg of segments) {
+            const curveAngle = seg.isKyphotic ? -0.055 : 0.055;
+            curX += Math.sin(curveAngle) * 0.28;
+            curY += 0.27;
+            seg.vert.position.set(curX, curY, 0);
+            seg.vert.rotation.z = curveAngle;
+            seg.disc.position.set(curX, curY - 0.16, 0);
+          }
+
+          trunkMesh.position.set(curX * 0.45, curY * 0.55, -0.42);
+          trunkMesh.rotation.z = curX * 0.12;
+
+          headMesh.position.set(curX + 0.15, curY + 0.55, 0);
+
+          const boxWorldX = (state.spine.boxArmCm / 55) * 4.2;
+          const boxWorldY = -0.35 - flexRad * 0.6;
+          const boxScale = 0.55 + (state.spine.boxN / 250) * 0.75;
+          boxMesh.scale.setScalar(boxScale);
+          boxMesh.position.set(boxWorldX, boxWorldY, 0);
+
+          const erectorOrigin = new THREE.Vector3(-0.35, -1.45, 0.45);
+          const eLen = Math.max(0.2, Math.min(3.2, (s.erectorForceN / 2500) * 2.5));
+          arrowErector.setVector(erectorOrigin, new THREE.Vector3(0.15, 1, 0), eLen);
+        };
+
+        return base;
+      }
+
+      function initAll3DScenes() {
+        if (!hasThree) {
+          showBanner(t('webglFallback'));
+          return;
+        }
+        let anyFailed = false;
+        try {
+          scenes3D.pennate = buildPennateScene($('pennate3DHost'));
+        } catch (err) {
+          console.error('Pennate 3D init error:', err);
+          anyFailed = true;
+        }
+        try {
+          scenes3D.elbow = buildElbowScene($('elbow3DHost'));
+        } catch (err) {
+          console.error('Elbow 3D init error:', err);
+          anyFailed = true;
+        }
+        try {
+          scenes3D.spine = buildSpineScene($('spine3DHost'));
+        } catch (err) {
+          console.error('Spine 3D init error:', err);
+          anyFailed = true;
+        }
+        if (anyFailed && !scenes3D.pennate && !scenes3D.elbow && !scenes3D.spine) {
+          showBanner(t('webglFallback'));
+        }
+      }
+
+      function resizeAllViewports() {
+        Object.values(scenes3D).forEach((sc) => {
+          if (sc && typeof sc.resize === 'function') sc.resize();
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      // 6. 2D INTERACTIVE CHARTS ON #f1f5f9: LENGTH-TENSION & FORCE-VELOCITY
+      // ---------------------------------------------------------------------
+      let ltCanvas = null;
+      let fvCanvas = null;
+
+      function ensureChartCanvases() {
+        if (!ltCanvas && $('lengthTensionHost')) {
+          ltCanvas = document.createElement('canvas');
+          ltCanvas.className = 'w-full h-full block';
+          $('lengthTensionHost').innerHTML = '';
+          $('lengthTensionHost').appendChild(ltCanvas);
+        }
+        if (!fvCanvas && $('forceVelocityHost')) {
+          fvCanvas = document.createElement('canvas');
+          fvCanvas.className = 'w-full h-full block';
+          $('forceVelocityHost').innerHTML = '';
+          $('forceVelocityHost').appendChild(fvCanvas);
+        }
+      }
+
+      function drawSingleCurve(canvas, opts) {
+        if (!canvas || !canvas.parentElement) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, canvas.parentElement.clientWidth || 600);
+        const h = Math.max(180, canvas.parentElement.clientHeight || 280);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 48;
+        const padR = 20;
+        const padT = 18;
+        const padB = 36;
+        const plotW = Math.max(60, w - padL - padR);
+        const plotH = Math.max(60, h - padT - padB);
+
+        const mapX = (xVal) => padL + ((xVal - opts.xMin) / (opts.xMax - opts.xMin)) * plotW;
+        const mapY = (yVal) => padT + plotH - ((yVal - opts.yMin) / (opts.yMax - opts.yMin)) * plotH;
+
+        // Crisp grid lines on #f1f5f9 soft light grey canvas
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const yGrid = padT + (i / 4) * plotH;
+          ctx.beginPath();
+          ctx.moveTo(padL, yGrid);
+          ctx.lineTo(padL + plotW, yGrid);
+          ctx.stroke();
+        }
+
+        // Dark crisp axes (#334155)
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        // Zero-velocity vertical reference if applicable
+        if (opts.zeroLineX !== undefined) {
+          const zx = mapX(opts.zeroLineX);
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#64748b';
+          ctx.beginPath();
+          ctx.moveTo(zx, padT);
+          ctx.lineTo(zx, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Curve path
+        ctx.strokeStyle = opts.strokeColor;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        const steps = 120;
+        for (let s = 0; s <= steps; s++) {
+          const xv = opts.xMin + (s / steps) * (opts.xMax - opts.xMin);
+          const yv = opts.evalFn(xv);
+          const px = mapX(xv);
+          const py = mapY(yv);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Dark high-contrast axis labels (#0f172a)
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 11px Inter, Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(opts.xLabel, padL + plotW * 0.5, h - 8);
+
+        ctx.save();
+        ctx.translate(14, padT + plotH * 0.5);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(opts.yLabel, 0, 0);
+        ctx.restore();
+
+        // Active operating point marker
+        const curY = opts.evalFn(opts.activeX);
+        const mx = mapX(opts.activeX);
+        const my = mapY(curY);
+
+        ctx.strokeStyle = '#64748b';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx, padT + plotH);
+        ctx.moveTo(padL, my);
+        ctx.lineTo(mx, my);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = opts.markerColor;
+        ctx.beginPath();
+        ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCharts2D() {
+        ensureChartCanvases();
+
+        drawSingleCurve(ltCanvas, {
+          xMin: 0.55,
+          xMax: 1.45,
+          yMin: 0,
+          yMax: 1.15,
+          activeX: state.curves.relLen,
+          evalFn: evalLengthTension,
+          strokeColor: '#0d9488',
+          markerColor: '#d97706',
+          xLabel: state.lang === 'ar' ? 'الطول النسبي (L / L₀)' : 'Relative Length (L / L₀)',
+          yLabel: state.lang === 'ar' ? 'الشد الفعال (F / F₀)' : 'Active Force (F / F₀)'
+        });
+
+        drawSingleCurve(fvCanvas, {
+          xMin: -1.0,
+          xMax: 0.8,
+          yMin: 0,
+          yMax: 1.6,
+          zeroLineX: 0.0,
+          activeX: state.curves.relVel,
+          evalFn: evalForceVelocity,
+          strokeColor: '#0284c7',
+          markerColor: '#e11d48',
+          xLabel: state.lang === 'ar' ? 'السرعة (- تقصير / + إطالة)' : 'Velocity (- Shortening / + Lengthening)',
+          yLabel: state.lang === 'ar' ? 'قدرة القوة (F / F₀)' : 'Force Capacity (F / F₀)'
+        });
+      }
+
+      // ---------------------------------------------------------------------
+      // 7. EVENT BINDINGS & RESET TO DEFAULT
+      // ---------------------------------------------------------------------
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setActiveTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      $('btnPlayPause').addEventListener('click', () => {
+        state.playing = !state.playing;
+        $('labelPlayPause').textContent = state.playing ? t('pause') : t('play');
+        $('iconPlay').classList.toggle('hidden', state.playing);
+        $('iconPause').classList.toggle('hidden', !state.playing);
+      });
+
+      $('btnLang').addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        applyLanguage();
+      });
+
+      document.querySelectorAll('[data-reset-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-reset-cam');
+          if (scenes3D[key] && scenes3D[key].orbit) {
+            scenes3D[key].orbit.reset();
+          }
+        });
+      });
+
+      // Module 1 controls
+      $('slPennateTension').addEventListener('input', (e) => {
+        state.pennate.tension = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slPennateAngle').addEventListener('input', (e) => {
+        state.pennate.angle = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slPennateSpeed').addEventListener('input', (e) => {
+        state.pennate.speed = Number(e.target.value);
+        updateAllReadouts();
+      });
+      document.querySelectorAll('.ex1-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pennate.tension = 100;
+          state.pennate.angle = Number(btn.getAttribute('data-ex1-angle'));
+          $('slPennateTension').value = '100';
+          $('slPennateAngle').value = String(state.pennate.angle);
+          updateAllReadouts();
+        });
+      });
+      document.querySelectorAll('.arch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pennate.arch = btn.getAttribute('data-arch');
+          updateAllReadouts();
+        });
+      });
+
+      // Module 2 controls
+      $('slElbowTension').addEventListener('input', (e) => {
+        state.elbow.tension = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slElbowAngle').addEventListener('input', (e) => {
+        state.elbow.angle = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slElbowArm').addEventListener('input', (e) => {
+        state.elbow.armCm = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('btnEx2Preset').addEventListener('click', () => {
+        state.elbow.tension = 400;
+        state.elbow.angle = 60;
+        state.elbow.armCm = 3.0;
+        $('slElbowTension').value = '400';
+        $('slElbowAngle').value = '60';
+        $('slElbowArm').value = '3.0';
+        updateAllReadouts();
+      });
+      $('slPcsaArea').addEventListener('input', (e) => {
+        state.elbow.pcsaCm2 = Number(e.target.value);
+        updateAllReadouts();
+      });
+      document.querySelectorAll('.ex3-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.elbow.pcsaCm2 = Number(btn.getAttribute('data-ex3-area'));
+          $('slPcsaArea').value = String(state.elbow.pcsaCm2);
+          updateAllReadouts();
+        });
+      });
+
+      // Module 3 controls
+      $('slSpineFlexion').addEventListener('input', (e) => {
+        state.spine.flexionDeg = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slBoxWeight').addEventListener('input', (e) => {
+        state.spine.boxN = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slBoxDist').addEventListener('input', (e) => {
+        state.spine.boxArmCm = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('slErectorArm').addEventListener('input', (e) => {
+        state.spine.erectorArmCm = Number(e.target.value);
+        updateAllReadouts();
+      });
+      $('btnEx4Preset').addEventListener('click', () => {
+        state.spine.flexionDeg = 35;
+        state.spine.boxN = 100;
+        state.spine.boxArmCm = 42;
+        state.spine.erectorArmCm = 6.0;
+        $('slSpineFlexion').value = '35';
+        $('slBoxWeight').value = '100';
+        $('slBoxDist').value = '42';
+        $('slErectorArm').value = '6.0';
+        updateAllReadouts();
+      });
+
+      // Module 4 controls
+      $('slRelLength').addEventListener('input', (e) => {
+        state.curves.relLen = Number(e.target.value);
+        updateAllReadouts();
+        drawCharts2D();
+      });
+      $('slRelVel').addEventListener('input', (e) => {
+        state.curves.relVel = Number(e.target.value);
+        updateAllReadouts();
+        drawCharts2D();
+      });
+
+      // Reset to Default button
+      $('btnReset').addEventListener('click', () => {
+        state.lang = DEFAULTS.lang;
+        state.tab = DEFAULTS.tab;
+        state.playing = DEFAULTS.playing;
+        state.pennate = { ...DEFAULTS.pennate };
+        state.elbow = { ...DEFAULTS.elbow };
+        state.spine = { ...DEFAULTS.spine };
+        state.curves = { ...DEFAULTS.curves };
+        state.simTime = 0;
+
+        $('slPennateTension').value = String(DEFAULTS.pennate.tension);
+        $('slPennateAngle').value = String(DEFAULTS.pennate.angle);
+        $('slPennateSpeed').value = String(DEFAULTS.pennate.speed);
+
+        $('slElbowTension').value = String(DEFAULTS.elbow.tension);
+        $('slElbowAngle').value = String(DEFAULTS.elbow.angle);
+        $('slElbowArm').value = String(DEFAULTS.elbow.armCm);
+        $('slPcsaArea').value = String(DEFAULTS.elbow.pcsaCm2);
+
+        $('slSpineFlexion').value = String(DEFAULTS.spine.flexionDeg);
+        $('slBoxWeight').value = String(DEFAULTS.spine.boxN);
+        $('slBoxDist').value = String(DEFAULTS.spine.boxArmCm);
+        $('slErectorArm').value = String(DEFAULTS.spine.erectorArmCm);
+
+        $('slRelLength').value = String(DEFAULTS.curves.relLen);
+        $('slRelVel').value = String(DEFAULTS.curves.relVel);
+
+        Object.values(scenes3D).forEach((sc) => {
+          if (sc && sc.orbit) sc.orbit.reset();
+        });
+
+        setActiveTab(DEFAULTS.tab);
+        applyLanguage();
+      });
+
+      window.addEventListener('resize', () => {
+        resizeAllViewports();
+        drawCharts2D();
+      });
+
+      // ---------------------------------------------------------------------
+      // 8. MAIN ANIMATION LOOP
+      // ---------------------------------------------------------------------
+      let lastTs = null;
+
+      function animate(ts) {
+        requestAnimationFrame(animate);
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.playing) {
+          state.simTime += dt;
+        }
+
+        if (hasThree) {
+          try {
+            if (state.tab === 'pennate' && scenes3D.pennate) {
+              scenes3D.pennate.update(state.simTime);
+              scenes3D.pennate.renderer.render(scenes3D.pennate.scene, scenes3D.pennate.camera);
+            } else if (state.tab === 'elbow' && scenes3D.elbow) {
+              scenes3D.elbow.update(state.simTime);
+              scenes3D.elbow.renderer.render(scenes3D.elbow.scene, scenes3D.elbow.camera);
+            } else if (state.tab === 'spine' && scenes3D.spine) {
+              scenes3D.spine.update(state.simTime);
+              scenes3D.spine.renderer.render(scenes3D.spine.scene, scenes3D.spine.camera);
+            }
+          } catch (err) {
+            console.error('3D render frame error:', err);
+          }
+        }
+      }
+
+      // Initialize everything cleanly on load
+      window.addEventListener('load', () => {
+        initAll3DScenes();
+        applyLanguage();
+        setActiveTab(DEFAULTS.tab);
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
 </body>
 </html>
