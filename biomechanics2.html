@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المفاهيم الحركية في الميكانيكا الحيوية | Biomechanics Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- مكتبة Three.js وأداة التحكم بالكاميرا OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #DCE3EC;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #CBD5E1;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0284C7;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(15,23,42,0.28);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0284C7;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(15,23,42,0.28);
+            cursor: pointer;
+        }
+        .sim-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #E8EEF5;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="bg-[#DCE3EC] text-[#0F172A] min-h-screen p-3 sm:p-5">
+
+    <!-- حاوية التطبيق الرئيسية (بدون ترويسة علوية أو تذييل سفلي) -->
+    <main class="max-w-7xl mx-auto bg-[#DCE3EC]">
+
+        <!-- شريط التبويبات المدمج مع زر تبديل اللغة -->
+        <nav class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-5" role="tablist">
+            <button onclick="switchTab('vectors')" id="tab-vectors"
+                class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-sky-600 bg-sky-600 text-white shadow-sm flex items-center gap-1.5">
+                <span data-i18n="tab_vectors">١. تحليل المتجهات والمحصلة (2D)</span>
+            </button>
+            <button onclick="switchTab('pressure')" id="tab-pressure"
+                class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-[#CBD5E1] bg-[#EEF2F6] text-[#1E293B] hover:bg-[#F8FAFC] flex items-center gap-1.5">
+                <span data-i18n="tab_pressure">٢. الضغط والإجهاد القطني</span>
+                <span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-100 text-sky-800 border border-sky-300 font-extrabold">3D</span>
+            </button>
+            <button onclick="switchTab('torque')" id="tab-torque"
+                class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-[#CBD5E1] bg-[#EEF2F6] text-[#1E293B] hover:bg-[#F8FAFC] flex items-center gap-1.5">
+                <span data-i18n="tab_torque">٣. العزم والدفع (2D)</span>
+            </button>
+            <button onclick="switchTab('loads')" id="tab-loads"
+                class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-[#CBD5E1] bg-[#EEF2F6] text-[#1E293B] hover:bg-[#F8FAFC] flex items-center gap-1.5">
+                <span data-i18n="tab_loads">٤. الأحمال الميكانيكية على الأنسجة</span>
+                <span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-100 text-sky-800 border border-sky-300 font-extrabold">3D</span>
+            </button>
+
+            <!-- زر التبديل الفوري بين العربية والإنجليزية مدمج ضمن شريط التبويبات -->
+            <button onclick="toggleLanguage()" id="lang-toggle-btn" title="Switch Language / تغيير اللغة"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all border border-[#CBD5E1] bg-[#EEF2F6] text-[#1E293B] hover:bg-[#F8FAFC] hover:border-sky-500 shadow-sm flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                </svg>
+                <span id="lang-toggle-label">English</span>
+            </button>
+
+            <!-- زر التشغيل والإيقاف التلقائي للمحاكاة (Play / Pause) -->
+            <button onclick="togglePlay()" id="play-toggle-btn"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm flex items-center gap-1.5">
+                <span id="play-toggle-icon">▶</span>
+                <span id="play-toggle-label" data-i18n="btn_play">تشغيل</span>
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- التبويب ١: تحليل المتجهات ومحصلة القوى (2D Interactive Canvas)        -->
+        <!-- ===================================================================== -->
+        <section id="module-vectors" class="module-section grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- لوحة التحكم -->
+            <div class="lg:col-span-5 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                    <!-- التبديل بين وضع التحليل ووضع المحصلة -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-[#DCE3EC] border border-[#CBD5E1] rounded-xl mb-4">
+                        <button onclick="setVectorMode('resultant')" id="vmode-resultant"
+                            class="py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
+                            <span data-i18n="vmode_res">محصلة قوتين (مثال الثلاجة)</span>
+                        </button>
+                        <button onclick="setVectorMode('resolution')" id="vmode-resolution"
+                            class="py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition">
+                            <span data-i18n="vmode_solo">تحليل متجه (Fx, Fy)</span>
+                        </button>
+                    </div>
+
+                    <!-- ضوابط وضع المحصلة (Worked Problem 4) -->
+                    <div id="controls-vec-resultant" class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-slate-800">
+                                <span data-i18n="law_cos">قانون جيب التمام:</span>
+                                <span dir="ltr" class="font-mono text-sky-700">R² = A² + B² - 2AB·cos(γ)</span>
+                            </span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="presetFridge()" class="px-2 py-1 bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 text-[11px] font-bold rounded-lg transition">
+                                    <span data-i18n="btn_preset_fridge">مثال المحاضرة (680N)</span>
+                                </button>
+                                <button onclick="presetMovingFridge()" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[11px] font-bold rounded-lg transition">
+                                    <span data-i18n="btn_preset_move">حالة الحركة (>700N)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3">
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-sky-700" data-i18n="lbl_fa">القوة الأولى (Force A - Terry)</span>
+                                <span id="val-fa" class="text-sky-800" dir="ltr">350 N</span>
+                            </div>
+                            <input type="range" id="slider-fa" min="0" max="600" step="5" value="350" oninput="pauseSimulation(); updateVectors()">
+                            <div class="flex justify-between text-xs font-semibold mt-2 mb-1">
+                                <span class="text-slate-700" data-i18n="lbl_theta1">زاوية القوة A (θ₁)</span>
+                                <span id="val-theta1" class="text-[#0F172A] font-bold" dir="ltr">+30°</span>
+                            </div>
+                            <input type="range" id="slider-theta1" min="-60" max="60" step="1" value="30" oninput="pauseSimulation(); updateVectors()">
+                        </div>
+
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3">
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-rose-700" data-i18n="lbl_fb">القوة الثانية (Force B - Charlie)</span>
+                                <span id="val-fb" class="text-rose-800" dir="ltr">400 N</span>
+                            </div>
+                            <input type="range" id="slider-fb" min="0" max="600" step="5" value="400" oninput="pauseSimulation(); updateVectors()">
+                            <div class="flex justify-between text-xs font-semibold mt-2 mb-1">
+                                <span class="text-slate-700" data-i18n="lbl_theta2">زاوية القوة B (θ₂)</span>
+                                <span id="val-theta2" class="text-[#0F172A] font-bold" dir="ltr">-20°</span>
+                            </div>
+                            <input type="range" id="slider-theta2" min="-60" max="60" step="1" value="-20" oninput="pauseSimulation(); updateVectors()">
+                        </div>
+
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3">
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-amber-700" data-i18n="lbl_friction">قوة الاحتكاك المقاومة (Friction)</span>
+                                <span id="val-friction" class="text-amber-800" dir="ltr">700 N</span>
+                            </div>
+                            <input type="range" id="slider-friction" min="50" max="1100" step="10" value="700" oninput="pauseSimulation(); updateVectors()">
+                        </div>
+                    </div>
+
+                    <!-- ضوابط وضع تحليل المتجه (Vector Resolution) -->
+                    <div id="controls-vec-resolution" class="hidden space-y-3">
+                        <p class="text-xs text-slate-700 leading-relaxed" data-i18n="desc_vec_res">
+                            تحليل القوة المائلة (F) إلى مركبة أفقية (Fx = F·cos θ) ومركبة عمودية (Fy = F·sin θ).
+                        </p>
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5 space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-sky-700" data-i18n="lbl_res_f">مقدار القوة الكلية (Force F)</span>
+                                    <span id="val-res-f" class="text-sky-800" dir="ltr">500 N</span>
+                                </div>
+                                <input type="range" id="slider-res-f" min="50" max="800" step="10" value="500" oninput="pauseSimulation(); updateResolution()">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-slate-800" data-i18n="lbl_res_theta">الزاوية مع الأفقي (Angle θ)</span>
+                                    <span id="val-res-theta" class="text-[#0F172A]" dir="ltr">37°</span>
+                                </div>
+                                <input type="range" id="slider-res-theta" min="0" max="90" step="1" value="37" oninput="pauseSimulation(); updateResolution()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة النتائج -->
+                <div id="vec-results-box" class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5">
+                    <div class="grid grid-cols-3 gap-2 text-center mb-2">
+                        <div class="bg-[#EEF2F6] p-2 rounded-lg border border-[#CBD5E1]">
+                            <div id="lbl-card-r" class="text-[11px] text-slate-700 font-semibold" data-i18n="card_r">المحصلة (R)</div>
+                            <div id="res-r" class="text-sm sm:text-base font-extrabold text-emerald-700" dir="ltr">679.7 N</div>
+                        </div>
+                        <div class="bg-[#EEF2F6] p-2 rounded-lg border border-[#CBD5E1]">
+                            <div id="lbl-card-gamma" class="text-[11px] text-slate-700 font-semibold" data-i18n="card_gamma">الزاوية المحصورة (γ)</div>
+                            <div id="res-gamma" class="text-sm sm:text-base font-extrabold text-[#0F172A]" dir="ltr">130°</div>
+                        </div>
+                        <div class="bg-[#EEF2F6] p-2 rounded-lg border border-[#CBD5E1]">
+                            <div id="lbl-card-rx" class="text-[11px] text-slate-700 font-semibold" data-i18n="card_rx">الدفع الأفقي (Rx)</div>
+                            <div id="res-rx" class="text-sm sm:text-base font-extrabold text-[#0F172A]" dir="ltr">679.0 N</div>
+                        </div>
+                    </div>
+                    <div id="motion-status" class="text-center py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                        الثلاجة ساكنة: الدفع الأفقي (679 N) أقل من الاحتكاك (700 N)
+                    </div>
+                </div>
+            </div>
+
+            <!-- لوحة الرسم 2D -->
+            <div class="lg:col-span-7 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-3 flex flex-col shadow-sm">
+                <div class="sim-viewport h-[390px] sm:h-[470px] border border-[#CBD5E1]">
+                    <canvas id="canvas-vectors"></canvas>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 px-1">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> <span data-i18n="leg_fa">القوة A / F</span></span>
+                        <span class="flex items-center gap-1 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> <span data-i18n="leg_fb">القوة B / Fy</span></span>
+                        <span class="flex items-center gap-1 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> <span data-i18n="leg_fr">المحصلة R / Fx</span></span>
+                    </div>
+                    <button onclick="resetBoxPosition()" class="text-sky-700 hover:text-sky-800 hover:underline font-bold" data-i18n="btn_reset_pos">إعادة موضع الجسم</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- التبويب ٢: الضغط والإجهاد على الفقرات القطنية (3D Three.js Model)     -->
+        <!-- ===================================================================== -->
+        <section id="module-pressure" class="module-section hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- لوحة التحكم -->
+            <div class="lg:col-span-5 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                    <!-- التبديل بين وضع القرص القطني ووضع مساحة التلامس -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-[#DCE3EC] border border-[#CBD5E1] rounded-xl mb-4">
+                        <button onclick="set3DPressureMode('disc')" id="pmode-disc"
+                            class="py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
+                            <span data-i18n="pmode_disc">إجهاد القرص القطني (L4-L5)</span>
+                        </button>
+                        <button onclick="set3DPressureMode('shoe')" id="pmode-shoe"
+                            class="py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition">
+                            <span data-i18n="pmode_shoe">الضغط ومساحة التلامس (P=F/A)</span>
+                        </button>
+                    </div>
+
+                    <!-- ضوابط القرص القطني (Worked Problem 3) -->
+                    <div id="controls-3d-disc" class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-800">
+                                <span data-i18n="comp_stress_lbl">الإجهاد الانضغاطي:</span>
+                                <span dir="ltr" class="font-mono text-sky-700">σ = F / A</span>
+                            </span>
+                            <div class="flex gap-1.5 shrink-0">
+                                <button onclick="presetDisc3D(0)" class="px-2 py-1 bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 text-[11px] font-bold rounded-lg transition" data-i18n="btn_standing">
+                                    وقوف فقط
+                                </button>
+                                <button onclick="presetDisc3D(222)" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 text-[11px] font-bold rounded-lg transition" data-i18n="btn_suitcase">
+                                    حقيبة (222 N)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-slate-800" data-i18n="lbl_bw">وزن الجسم (Body Weight - W)</span>
+                                    <span id="val-s-bw" class="text-sky-700" dir="ltr">625 N</span>
+                                </div>
+                                <input type="range" id="slider-s-bw" min="400" max="1100" step="5" value="625" oninput="pauseSimulation(); updateStress3D()">
+                                <div class="text-[11px] text-slate-600 mt-0.5" data-i18n="hint_bw">يتحمل القرص 45% من وزن الجسم العلوي</div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-amber-700" data-i18n="lbl_suitcase">حمل الحقيبة الإضافي (Suitcase Load)</span>
+                                    <span id="val-s-load" class="text-amber-800" dir="ltr">222 N</span>
+                                </div>
+                                <input type="range" id="slider-s-load" min="0" max="400" step="2" value="222" oninput="pauseSimulation(); updateStress3D()">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-slate-800" data-i18n="lbl_disc_area">مساحة مقطع القرص (Disc Area A)</span>
+                                    <span id="val-s-area" class="text-[#0F172A]" dir="ltr">20 cm²</span>
+                                </div>
+                                <input type="range" id="slider-s-area" min="12" max="30" step="1" value="20" oninput="pauseSimulation(); updateStress3D()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ضوابط مساحة التلامس (Worked Problem 2) -->
+                    <div id="controls-3d-shoe" class="hidden space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-800">
+                                <span data-i18n="surf_press_lbl">الضغط السطحي:</span>
+                                <span dir="ltr" class="font-mono text-sky-700">P = F / A</span>
+                            </span>
+                            <div class="flex gap-1.5 shrink-0">
+                                <button onclick="presetShoe3D('heel')" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-[11px] font-bold rounded-lg transition" data-i18n="btn_heel">
+                                    كعب مدبب (4 cm²)
+                                </button>
+                                <button onclick="presetShoe3D('court')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-[11px] font-bold rounded-lg transition" data-i18n="btn_court">
+                                    حذاء مسطح (175 cm²)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 space-y-3">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-slate-800" data-i18n="lbl_p_force">القوة العمودية / الوزن (Force F)</span>
+                                    <span id="val-p-force" class="text-sky-700" dir="ltr">556 N</span>
+                                </div>
+                                <input type="range" id="slider-p-force" min="200" max="1200" step="4" value="556" oninput="pauseSimulation(); updatePressure3D()">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span class="text-slate-800" data-i18n="lbl_p_area">مساحة التلامس (Contact Area A)</span>
+                                    <span id="val-p-area" class="text-sky-700" dir="ltr">4 cm²</span>
+                                </div>
+                                <input type="range" id="slider-p-area" min="4" max="180" step="1" value="4" oninput="pauseSimulation(); updatePressure3D()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة النتائج الرقمية -->
+                <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5">
+                    <div id="readout-3d-disc" class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-[#EEF2F6] border border-[#CBD5E1] p-2 rounded-lg">
+                            <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_disc_f">القوة الكلية على القرص (F)</div>
+                            <div id="res-s-force" class="text-lg font-extrabold text-[#0F172A]" dir="ltr">503.3 N</div>
+                        </div>
+                        <div class="bg-[#EEF2F6] border border-[#CBD5E1] p-2 rounded-lg">
+                            <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_disc_stress">الإجهاد الانضغاطي (σ)</div>
+                            <div id="res-s-stress" class="text-lg font-extrabold text-amber-700" dir="ltr">25.2 N/cm²</div>
+                        </div>
+                    </div>
+
+                    <div id="readout-3d-shoe" class="hidden grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-[#EEF2F6] border border-[#CBD5E1] p-2 rounded-lg">
+                            <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_p_ncm">الضغط (N/cm²)</div>
+                            <div id="res-p-ncm" class="text-lg font-extrabold text-rose-700" dir="ltr">139.0 N/cm²</div>
+                        </div>
+                        <div class="bg-[#EEF2F6] border border-[#CBD5E1] p-2 rounded-lg">
+                            <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_p_kpa">الضغط بالباسكال (kPa)</div>
+                            <div id="res-p-kpa" class="text-lg font-extrabold text-[#0F172A]" dir="ltr">1,390 kPa</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- مسرح العرض ثلاثي الأبعاد 3D -->
+            <div class="lg:col-span-7 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-3 flex flex-col shadow-sm">
+                <div id="container-3d-pressure" class="sim-viewport h-[390px] sm:h-[470px] border border-[#CBD5E1] cursor-grab active:cursor-grabbing">
+                    <!-- أزرار التحكم بالكاميرا داخل المشهد -->
+                    <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+                        <button onclick="resetCameraPressure()" class="px-3 py-1.5 bg-[#F8FAFC]/95 hover:bg-white border border-[#CBD5E1] text-[#0F172A] text-xs font-bold rounded-lg shadow-sm transition" data-i18n="btn_reset_cam">
+                            إعادة ضبط الزاوية 3D
+                        </button>
+                    </div>
+                    <div id="badge-3d-pressure" class="absolute bottom-3 left-3 z-10 px-3 py-1 bg-[#F8FAFC]/95 border border-[#CBD5E1] rounded-lg text-xs font-bold text-[#0F172A] shadow-sm">
+                        الفقرتان القطنيتان L4 - L5 والقرص الغضروفي (3D)
+                    </div>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 px-1">
+                    <span class="font-semibold" data-i18n="hint_3d_orbit">اسحب بالماوس أو الإصبع لتدوير النموذج 360° • استخدم العجلة للتقريب</span>
+                    <div class="flex items-center gap-2 font-bold">
+                        <span class="text-sky-700" data-i18n="leg_low">● إجهاد منخفض</span>
+                        <span class="text-amber-700" data-i18n="leg_med">● متوسط</span>
+                        <span class="text-rose-700" data-i18n="leg_high">● مرتفع</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- التبويب ٣: العزم وذراع القوة والدفع (2D Interactive Physics)          -->
+        <!-- ===================================================================== -->
+        <section id="module-torque" class="module-section hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- العزم (Torque) -->
+            <div class="bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-[#0F172A] mb-1" data-i18n="title_torque">العزم وذراع القوة (τ = F × d⊥)</h2>
+                    <p class="text-xs text-slate-700 mb-3" data-i18n="desc_torque">
+                        زيادة المسافة العمودية عن محور الدوران (d⊥) تزيد من الأثر الدوراني (Torque) بنفس مقدار القوة العضلية.
+                    </p>
+
+                    <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5 mb-3 space-y-2.5">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800" data-i18n="lbl_t_force">القوة العضلية (Force F)</span>
+                                <span id="val-t-force" class="text-sky-700" dir="ltr">200 N</span>
+                            </div>
+                            <input type="range" id="slider-t-force" min="20" max="500" step="10" value="200" oninput="pauseSimulation(); updateTorque()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800" data-i18n="lbl_t_dist">المسافة عن محور المفصل (r)</span>
+                                <span id="val-t-dist" class="text-sky-700" dir="ltr">0.35 m</span>
+                            </div>
+                            <input type="range" id="slider-t-dist" min="0.05" max="0.80" step="0.01" value="0.35" oninput="pauseSimulation(); updateTorque()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800" data-i18n="lbl_t_angle">زاوية شد العضلة (Angle θ)</span>
+                                <span id="val-t-angle" class="text-[#0F172A]" dir="ltr">90°</span>
+                            </div>
+                            <input type="range" id="slider-t-angle" min="15" max="165" step="1" value="90" oninput="pauseSimulation(); updateTorque()">
+                        </div>
+                    </div>
+
+                    <div class="sim-viewport h-[220px] border border-[#CBD5E1]">
+                        <canvas id="canvas-torque"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 text-center">
+                    <div>
+                        <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_t_arm">ذراع العزم الفعال (d⊥ = r·sinθ)</div>
+                        <div id="res-t-arm" class="text-base font-extrabold text-[#0F172A]" dir="ltr">0.35 m</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_t_val">العزم الناتج (Torque τ)</div>
+                        <div id="res-t-val" class="text-lg font-extrabold text-sky-700" dir="ltr">70.0 N·m</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الدفع وزمن الهبوط (Impulse) -->
+            <div class="bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <h2 class="text-base sm:text-lg font-extrabold text-[#0F172A] mb-1" data-i18n="title_impulse">الدفع وزمن الهبوط (J = F·Δt = Δp)</h2>
+                        <button onclick="triggerJumpAnimation()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm" data-i18n="btn_replay_jump">
+                            إعادة الهبوط
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-700 mb-3" data-i18n="desc_impulse">
+                        ثني الركبتين يطيل زمن التلامس (Δt)، فيخفض متوسط قوة الصدمة (F) لنفس التغير في الزخم (Δp).
+                    </p>
+
+                    <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3.5 mb-3 space-y-2.5">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800" data-i18n="lbl_i_mass">كتلة الجسم (Mass m)</span>
+                                <span id="val-i-mass" class="text-sky-700" dir="ltr">70 kg</span>
+                            </div>
+                            <input type="range" id="slider-i-mass" min="40" max="110" step="2" value="70" oninput="pauseSimulation(); updateImpulse()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-slate-800" data-i18n="lbl_i_vel">سرعة الهبوط (Velocity v)</span>
+                                <span id="val-i-vel" class="text-sky-700" dir="ltr">4.0 m/s</span>
+                            </div>
+                            <input type="range" id="slider-i-vel" min="1.5" max="7.0" step="0.1" value="4.0" oninput="pauseSimulation(); updateImpulse()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-emerald-700" data-i18n="lbl_i_time">زمن التلامس / ثني الركبة (Δt)</span>
+                                <span id="val-i-time" class="text-emerald-800" dir="ltr">0.35 s</span>
+                            </div>
+                            <input type="range" id="slider-i-time" min="0.05" max="0.60" step="0.01" value="0.35" oninput="pauseSimulation(); updateImpulse()">
+                        </div>
+                    </div>
+
+                    <div class="sim-viewport h-[220px] border border-[#CBD5E1]">
+                        <canvas id="canvas-impulse"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 text-center">
+                    <div>
+                        <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_i_imp">الدفع الكلي (Impulse J = Δp)</div>
+                        <div id="res-i-imp" class="text-base font-extrabold text-[#0F172A]" dir="ltr">280.0 N·s</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-slate-700 font-semibold" data-i18n="card_i_force">متوسط قوة الصدمة (F = Δp/Δt)</div>
+                        <div id="res-i-force" class="text-lg font-extrabold text-emerald-700" dir="ltr">800 N</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- التبويب ٤: الأحمال الميكانيكية على الأنسجة (3D Three.js Model)       -->
+        <!-- ===================================================================== -->
+        <section id="module-loads" class="module-section hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- لوحة التحكم بالأحمال -->
+            <div class="lg:col-span-5 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-[#0F172A] mb-1.5" data-i18n="title_loads">الأحمال الميكانيكية ثلاثية الأبعاد (3D)</h2>
+                    <p class="text-xs text-slate-700 mb-3" data-i18n="desc_loads">
+                        اختر نوع الحمل لمشاهدة التشوه ثلاثي الأبعاد للعظم/النسيج وتوزيع الإجهاد الداخلي والمحور المحايد (Neutral Axis).
+                    </p>
+
+                    <div class="grid grid-cols-1 gap-2 mb-3.5">
+                        <button onclick="selectLoad3D('compression')" id="btn-load-compression"
+                            class="load-btn px-3.5 py-2 rounded-xl border border-sky-600 bg-sky-600 text-white font-bold text-xs sm:text-sm transition flex justify-between items-center">
+                            <span data-i18n="load_comp">١. الانضغاط (Compression)</span>
+                            <span class="text-[11px] text-sky-100" data-i18n="load_comp_sub">قوى محورية للداخل</span>
+                        </button>
+                        <button onclick="selectLoad3D('tension')" id="btn-load-tension"
+                            class="load-btn px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#1E293B] hover:bg-white font-bold text-xs sm:text-sm transition flex justify-between items-center">
+                            <span data-i18n="load_tens">٢. الشد (Tension)</span>
+                            <span class="text-[11px] text-slate-600" data-i18n="load_tens_sub">قوى محورية للخارج</span>
+                        </button>
+                        <button onclick="selectLoad3D('shear')" id="btn-load-shear"
+                            class="load-btn px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#1E293B] hover:bg-white font-bold text-xs sm:text-sm transition flex justify-between items-center">
+                            <span data-i18n="load_shear">٣. القص (Shear)</span>
+                            <span class="text-[11px] text-slate-600" data-i18n="load_shear_sub">قوى موازية متعاكسة</span>
+                        </button>
+                        <button onclick="selectLoad3D('torsion')" id="btn-load-torsion"
+                            class="load-btn px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#1E293B] hover:bg-white font-bold text-xs sm:text-sm transition flex justify-between items-center">
+                            <span data-i18n="load_tors">٤. الالتواء (Torsion)</span>
+                            <span class="text-[11px] text-slate-600" data-i18n="load_tors_sub">فتل حول المحور الطولي</span>
+                        </button>
+                        <button onclick="selectLoad3D('bending')" id="btn-load-bending"
+                            class="load-btn px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#1E293B] hover:bg-white font-bold text-xs sm:text-sm transition flex justify-between items-center">
+                            <span data-i18n="load_bend">٥. الانحناء (Bending)</span>
+                            <span class="text-[11px] text-slate-600" data-i18n="load_bend_sub">ضغط + شد + محور محايد</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-slate-800" data-i18n="lbl_load_mag">شدة الحمل الميكانيكي (Load Magnitude)</span>
+                            <span id="val-load-mag" class="text-sky-700" dir="ltr">70%</span>
+                        </div>
+                        <input type="range" id="slider-load-mag" min="0" max="100" step="1" value="70" oninput="pauseSimulation(); updateLoadMag3D()">
+                        <div class="mt-2 flex items-center gap-2">
+                            <input type="checkbox" id="chk-neutral-axis" checked onchange="toggleNeutralAxis3D()" class="w-4 h-4 accent-emerald-600 rounded">
+                            <label for="chk-neutral-axis" class="text-xs font-semibold text-slate-800 cursor-pointer" data-i18n="lbl_neutral_axis">
+                                إظهار المحور المحايد (Neutral Axis) والشبكة الهندسية
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الشرح البيوميكانيكي للحمل -->
+                <div id="load-description" class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-3 text-xs leading-relaxed text-slate-800">
+                    <strong class="text-sky-700 block mb-1 text-sm">الانضغاط (Compression):</strong>
+                    قوى محورية تتجه نحو بعضها البعض فتؤدي إلى تقصير طول العظم وزيادة قطره العرضي. يظهر هذا الحمل في الفقرات وعظام الساق أثناء الوقوف.
+                </div>
+            </div>
+
+            <!-- مسرح العرض ثلاثي الأبعاد 3D للأحمال -->
+            <div class="lg:col-span-7 bg-[#EEF2F6] border border-[#CBD5E1] rounded-2xl p-3 flex flex-col shadow-sm">
+                <div id="container-3d-loads" class="sim-viewport h-[390px] sm:h-[470px] border border-[#CBD5E1] cursor-grab active:cursor-grabbing">
+                    <div class="absolute top-3 right-3 z-10 flex items-center gap-2">
+                        <button onclick="resetCameraLoads()" class="px-3 py-1.5 bg-[#F8FAFC]/95 hover:bg-white border border-[#CBD5E1] text-[#0F172A] text-xs font-bold rounded-lg shadow-sm transition" data-i18n="btn_reset_cam">
+                            إعادة ضبط الزاوية 3D
+                        </button>
+                    </div>
+                    <div id="badge-3d-loads" class="absolute bottom-3 left-3 z-10 px-3 py-1 bg-[#F8FAFC]/95 border border-[#CBD5E1] rounded-lg text-xs font-bold text-[#0F172A] shadow-sm">
+                        نموذج عظمي 3D — انضغاط محوري (Compression)
+                    </div>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 px-1">
+                    <span class="font-semibold" data-i18n="hint_3d_loads">لف النموذج بالماوس لمشاهدة التشوه من جميع الزوايا</span>
+                    <div class="flex items-center gap-3 font-bold">
+                        <span class="text-rose-700" data-i18n="leg_comp_stress">■ انضغاط / إجهاد عالٍ</span>
+                        <span class="text-emerald-700" data-i18n="leg_na">--- محور محايد</span>
+                        <span class="text-sky-700" data-i18n="leg_tens">■ شد (Tension)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 0. نظام الترجمة ثنائي اللغة (العربية RTL / الإنجليزية LTR) وحالة التشغيل
+        // =========================================================================
+        let currentLang = 'ar';
+        let isPlaying = false;
+        let simTime = 0;
+
+        const i18n = {
+            ar: {
+                lang_btn: 'English',
+                btn_play: 'تشغيل',
+                btn_pause: 'إيقاف',
+                tab_vectors: '١. تحليل المتجهات والمحصلة (2D)',
+                tab_pressure: '٢. الضغط والإجهاد القطني',
+                tab_torque: '٣. العزم والدفع (2D)',
+                tab_loads: '٤. الأحمال الميكانيكية على الأنسجة',
+                vmode_res: 'محصلة قوتين (مثال الثلاجة)',
+                vmode_solo: 'تحليل متجه (Fx, Fy)',
+                law_cos: 'قانون جيب التمام:',
+                btn_preset_fridge: 'مثال المحاضرة (680N)',
+                btn_preset_move: 'حالة الحركة (>700N)',
+                lbl_fa: 'القوة الأولى (Force A - Terry)',
+                lbl_theta1: 'زاوية القوة A (θ₁)',
+                lbl_fb: 'القوة الثانية (Force B - Charlie)',
+                lbl_theta2: 'زاوية القوة B (θ₂)',
+                lbl_friction: 'قوة الاحتكاك المقاومة (Friction)',
+                desc_vec_res: 'تحليل القوة المائلة (F) إلى مركبة أفقية (Fx = F·cos θ) ومركبة عمودية (Fy = F·sin θ).',
+                lbl_res_f: 'مقدار القوة الكلية (Force F)',
+                lbl_res_theta: 'الزاوية مع الأفقي (Angle θ)',
+                card_r: 'المحصلة (R)',
+                card_gamma: 'الزاوية المحصورة (γ)',
+                card_rx: 'الدفع الأفقي (Rx)',
+                card_res_f: 'القوة الكلية (F)',
+                card_res_fx: 'المركبة الأفقية (Fx)',
+                card_res_fy: 'المركبة العمودية (Fy)',
+                leg_fa: 'القوة A / F',
+                leg_fb: 'القوة B / Fy',
+                leg_fr: 'المحصلة R / Fx',
+                btn_reset_pos: 'إعادة موضع الجسم',
+                status_moving: (rx, fric) => `الجسم يتحرك للأمام! الدفع الأفقي (${rx} N) > الاحتكاك (${fric} N)`,
+                status_static: (rx, fric) => `الثلاجة ساكنة: الدفع الأفقي (${rx} N) < الاحتكاك (${fric} N)`,
+                pmode_disc: 'إجهاد القرص القطني (L4-L5)',
+                pmode_shoe: 'الضغط ومساحة التلامس (P=F/A)',
+                comp_stress_lbl: 'الإجهاد الانضغاطي:',
+                btn_standing: 'وقوف فقط',
+                btn_suitcase: 'حقيبة (222 N)',
+                lbl_bw: 'وزن الجسم (Body Weight - W)',
+                hint_bw: 'يتحمل القرص 45% من وزن الجسم العلوي',
+                lbl_suitcase: 'حمل الحقيبة الإضافي (Suitcase Load)',
+                lbl_disc_area: 'مساحة مقطع القرص (Disc Area A)',
+                surf_press_lbl: 'الضغط السطحي:',
+                btn_heel: 'كعب مدبب (4 cm²)',
+                btn_court: 'حذاء مسطح (175 cm²)',
+                lbl_p_force: 'القوة العمودية / الوزن (Force F)',
+                lbl_p_area: 'مساحة التلامس (Contact Area A)',
+                card_disc_f: 'القوة الكلية على القرص (F)',
+                card_disc_stress: 'الإجهاد الانضغاطي (σ)',
+                card_p_ncm: 'الضغط (N/cm²)',
+                card_p_kpa: 'الضغط بالباسكال (kPa)',
+                btn_reset_cam: 'إعادة ضبط الزاوية 3D',
+                badge_disc: 'الفقرتان القطنيتان L4 - L5 والقرص الغضروفي (3D)',
+                badge_shoe: 'توزيع الضغط السطحي حسب مساحة التلامس P = F/A (3D)',
+                hint_3d_orbit: 'اسحب بالماوس أو الإصبع لتدوير النموذج 360° • استخدم العجلة للتقريب',
+                leg_low: '● إجهاد منخفض',
+                leg_med: '● متوسط',
+                leg_high: '● مرتفع',
+                title_torque: 'العزم وذراع القوة (τ = F × d⊥)',
+                desc_torque: 'زيادة المسافة العمودية عن محور الدوران (d⊥) تزيد من الأثر الدوراني (Torque) بنفس مقدار القوة العضلية.',
+                lbl_t_force: 'القوة العضلية (Force F)',
+                lbl_t_dist: 'المسافة عن محور المفصل (r)',
+                lbl_t_angle: 'زاوية شد العضلة (Angle θ)',
+                card_t_arm: 'ذراع العزم الفعال (d⊥ = r·sinθ)',
+                card_t_val: 'العزم الناتج (Torque τ)',
+                title_impulse: 'الدفع وزمن الهبوط (J = F·Δt = Δp)',
+                btn_replay_jump: 'إعادة الهبوط',
+                desc_impulse: 'ثني الركبتين يطيل زمن التلامس (Δt)، فيخفض متوسط قوة الصدمة (F) لنفس التغير في الزخم (Δp).',
+                lbl_i_mass: 'كتلة الجسم (Mass m)',
+                lbl_i_vel: 'سرعة الهبوط (Velocity v)',
+                lbl_i_time: 'زمن التلامس / ثني الركبة (Δt)',
+                card_i_imp: 'الدفع الكلي (Impulse J = Δp)',
+                card_i_force: 'متوسط قوة الصدمة (F = Δp/Δt)',
+                canvas_imp_label: 'قوة الصدمة (F)',
+                title_loads: 'الأحمال الميكانيكية ثلاثية الأبعاد (3D)',
+                desc_loads: 'اختر نوع الحمل لمشاهدة التشوه ثلاثي الأبعاد للعظم/النسيج وتوزيع الإجهاد الداخلي والمحور المحايد (Neutral Axis).',
+                load_comp: '١. الانضغاط (Compression)',
+                load_comp_sub: 'قوى محورية للداخل',
+                load_tens: '٢. الشد (Tension)',
+                load_tens_sub: 'قوى محورية للخارج',
+                load_shear: '٣. القص (Shear)',
+                load_shear_sub: 'قوى موازية متعاكسة',
+                load_tors: '٤. الالتواء (Torsion)',
+                load_tors_sub: 'فتل حول المحور الطولي',
+                load_bend: '٥. الانحناء (Bending)',
+                load_bend_sub: 'ضغط + شد + محور محايد',
+                lbl_load_mag: 'شدة الحمل الميكانيكي (Load Magnitude)',
+                lbl_neutral_axis: 'إظهار المحور المحايد (Neutral Axis) والشبكة الهندسية',
+                hint_3d_loads: 'لف النموذج بالماوس لمشاهدة التشوه من جميع الزوايا',
+                leg_comp_stress: '■ انضغاط / إجهاد عالٍ',
+                leg_na: '--- محور محايد',
+                leg_tens: '■ شد (Tension)'
+            },
+            en: {
+                lang_btn: 'العربية',
+                btn_play: 'Play',
+                btn_pause: 'Pause',
+                tab_vectors: '1. Vector Resolution & Resultant (2D)',
+                tab_pressure: '2. Pressure & Lumbar Stress',
+                tab_torque: '3. Torque & Impulse (2D)',
+                tab_loads: '4. Mechanical Tissue Loads',
+                vmode_res: 'Resultant Force (Fridge Example)',
+                vmode_solo: 'Vector Resolution (Fx, Fy)',
+                law_cos: 'Law of Cosines:',
+                btn_preset_fridge: 'Lecture Preset (680N)',
+                btn_preset_move: 'Moving Case (>700N)',
+                lbl_fa: 'First Force (Force A - Terry)',
+                lbl_theta1: 'Angle of Force A (θ₁)',
+                lbl_fb: 'Second Force (Force B - Charlie)',
+                lbl_theta2: 'Angle of Force B (θ₂)',
+                lbl_friction: 'Opposing Friction Force',
+                desc_vec_res: 'Resolving an angled force (F) into horizontal (Fx = F·cos θ) and vertical (Fy = F·sin θ) components.',
+                lbl_res_f: 'Total Force Magnitude (Force F)',
+                lbl_res_theta: 'Angle to Horizontal (Angle θ)',
+                card_r: 'Resultant (R)',
+                card_gamma: 'Included Angle (γ)',
+                card_rx: 'Horizontal Push (Rx)',
+                card_res_f: 'Total Force (F)',
+                card_res_fx: 'Horizontal (Fx)',
+                card_res_fy: 'Vertical (Fy)',
+                leg_fa: 'Force A / F',
+                leg_fb: 'Force B / Fy',
+                leg_fr: 'Resultant R / Fx',
+                btn_reset_pos: 'Reset Object Position',
+                status_moving: (rx, fric) => `Moving Forward! Horizontal push (${rx} N) > Friction (${fric} N)`,
+                status_static: (rx, fric) => `Stationary: Horizontal push (${rx} N) < Friction (${fric} N)`,
+                pmode_disc: 'Lumbar Disc Stress (L4-L5)',
+                pmode_shoe: 'Contact Pressure (P = F/A)',
+                comp_stress_lbl: 'Compressive Stress:',
+                btn_standing: 'Standing Only',
+                btn_suitcase: 'Suitcase (222 N)',
+                lbl_bw: 'Body Weight (W)',
+                hint_bw: 'Disc supports 45% of upper body weight',
+                lbl_suitcase: 'Added Suitcase Load',
+                lbl_disc_area: 'Disc Cross-Sectional Area (A)',
+                surf_press_lbl: 'Surface Pressure:',
+                btn_heel: 'Spike Heel (4 cm²)',
+                btn_court: 'Court Shoe (175 cm²)',
+                lbl_p_force: 'Normal Force / Weight (F)',
+                lbl_p_area: 'Contact Area (A)',
+                card_disc_f: 'Total Force on Disc (F)',
+                card_disc_stress: 'Compressive Stress (σ)',
+                card_p_ncm: 'Pressure (N/cm²)',
+                card_p_kpa: 'Pressure in Pascals (kPa)',
+                btn_reset_cam: 'Reset 3D View',
+                badge_disc: 'Lumbar Vertebrae L4 - L5 & Intervertebral Disc (3D)',
+                badge_shoe: 'Surface Pressure Distribution P = F/A (3D)',
+                hint_3d_orbit: 'Drag with mouse or touch to rotate 360° • Scroll to zoom',
+                leg_low: '● Low Stress',
+                leg_med: '● Moderate',
+                leg_high: '● High Stress',
+                title_torque: 'Torque & Moment Arm (τ = F × d⊥)',
+                desc_torque: 'Increasing the perpendicular distance from the axis of rotation (d⊥) increases torque for the same muscle force.',
+                lbl_t_force: 'Muscle Force (F)',
+                lbl_t_dist: 'Distance from Joint Axis (r)',
+                lbl_t_angle: 'Angle of Pull (θ)',
+                card_t_arm: 'Moment Arm (d⊥ = r·sinθ)',
+                card_t_val: 'Resulting Torque (τ)',
+                title_impulse: 'Impulse & Landing Time (J = F·Δt = Δp)',
+                btn_replay_jump: 'Replay Landing',
+                desc_impulse: 'Bending the knees increases contact time (Δt), reducing average impact force (F) for a given change in momentum (Δp).',
+                lbl_i_mass: 'Body Mass (m)',
+                lbl_i_vel: 'Landing Velocity (v)',
+                lbl_i_time: 'Contact Time / Knee Flexion (Δt)',
+                card_i_imp: 'Total Impulse (J = Δp)',
+                card_i_force: 'Avg Impact Force (F = Δp/Δt)',
+                canvas_imp_label: 'Impact Force (F)',
+                title_loads: '3D Mechanical Loads on Tissues',
+                desc_loads: 'Select a load type to inspect 3D bone/tissue deformation, internal stress distribution, and the Neutral Axis.',
+                load_comp: '1. Compression',
+                load_comp_sub: 'Inward axial forces',
+                load_tens: '2. Tension',
+                load_tens_sub: 'Outward pulling forces',
+                load_shear: '3. Shear',
+                load_shear_sub: 'Parallel opposite forces',
+                load_tors: '4. Torsion',
+                load_tors_sub: 'Twisting about longitudinal axis',
+                load_bend: '5. Bending',
+                load_bend_sub: 'Compression + Tension + Neutral Axis',
+                lbl_load_mag: 'Mechanical Load Magnitude',
+                lbl_neutral_axis: 'Show Neutral Axis & Geometric Mesh',
+                hint_3d_loads: 'Rotate 3D model with mouse/touch to inspect deformation',
+                leg_comp_stress: '■ Compression / High Stress',
+                leg_na: '--- Neutral Axis',
+                leg_tens: '■ Tension'
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const dict = i18n[currentLang];
+            const htmlEl = document.documentElement;
+            htmlEl.lang = currentLang;
+            htmlEl.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+
+            document.getElementById('lang-toggle-label').textContent = dict.lang_btn;
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    el.textContent = dict[key];
+                }
+            });
+
+            updatePlayButtonUI();
+
+            // تحديث النصوص الديناميكية والحالات
+            if (vecMode === 'resultant') {
+                updateVectors();
+            } else {
+                updateResolution();
+            }
+
+            const badgeP = document.getElementById('badge-3d-pressure');
+            if (badgeP) {
+                badgeP.textContent = pMode3D === 'disc' ? dict.badge_disc : dict.badge_shoe;
+            }
+
+            selectLoad3D(currentLoad3D);
+        }
+
+        function updatePlayButtonUI() {
+            const dict = i18n[currentLang];
+            const btn = document.getElementById('play-toggle-btn');
+            const icon = document.getElementById('play-toggle-icon');
+            const label = document.getElementById('play-toggle-label');
+            if (!btn || !icon || !label) return;
+
+            if (isPlaying) {
+                icon.textContent = '⏸';
+                label.textContent = dict.btn_pause;
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 shadow-sm flex items-center gap-1.5';
+            } else {
+                icon.textContent = '▶';
+                label.textContent = dict.btn_play;
+                btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm flex items-center gap-1.5';
+            }
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            updatePlayButtonUI();
+        }
+
+        function pauseSimulation() {
+            if (isPlaying) {
+                isPlaying = false;
+                updatePlayButtonUI();
+            }
+        }
+
+        // =========================================================================
+        // 1. إدارة التبويبات وتحجيم اللوحات
+        // =========================================================================
+        let activeTab = 'vectors';
+
+        function switchTab(tabId) {
+            pauseSimulation();
+            activeTab = tabId;
+            document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('module-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-[#CBD5E1] bg-[#EEF2F6] text-[#1E293B] hover:bg-[#F8FAFC] flex items-center gap-1.5';
+            });
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.className = 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-sky-600 bg-sky-600 text-white shadow-sm flex items-center gap-1.5';
+
+            resizeAllCanvases();
+            if (tabId === 'pressure') resize3DPressure();
+            if (tabId === 'loads') resize3DLoads();
+        }
+
+        function setup2DCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return null;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return null;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            return { canvas, ctx, width: rect.width, height: rect.height };
+        }
+
+        let canvases2D = {};
+
+        function resizeAllCanvases() {
+            canvases2D.vectors = setup2DCanvas('canvas-vectors');
+            canvases2D.torque = setup2DCanvas('canvas-torque');
+            canvases2D.impulse = setup2DCanvas('canvas-impulse');
+            resize3DPressure();
+            resize3DLoads();
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+
+        function drawArrow2D(ctx, fromX, fromY, toX, toY, color, lineWidth = 3, dashed = false) {
+            const headlen = 11;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const angle = Math.atan2(dy, dx);
+            const dist = Math.hypot(dx, dy);
+            if (dist < 2) return;
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineWidth;
+            if (dashed) ctx.setLineDash([5, 5]);
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 2. التبويب ١: تحليل المتجهات والمحصلة (2D)
+        // =========================================================================
+        let vecMode = 'resultant';
+        let vecState = {
+            fa: 350, theta1: 30,
+            fb: 400, theta2: -20,
+            friction: 700,
+            boxOffsetX: 0,
+            resF: 500, resTheta: 37
+        };
+
+        function setVectorMode(mode) {
+            vecMode = mode;
+            const btnRes = document.getElementById('vmode-resultant');
+            const btnSolo = document.getElementById('vmode-resolution');
+            const ctrlRes = document.getElementById('controls-vec-resultant');
+            const ctrlSolo = document.getElementById('controls-vec-resolution');
+
+            if (mode === 'resultant') {
+                btnRes.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition';
+                btnSolo.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition';
+                ctrlRes.classList.remove('hidden');
+                ctrlSolo.classList.add('hidden');
+                updateVectors();
+            } else {
+                btnSolo.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition';
+                btnRes.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition';
+                ctrlSolo.classList.remove('hidden');
+                ctrlRes.classList.add('hidden');
+                updateResolution();
+            }
+        }
+
+        function presetFridge() {
+            pauseSimulation();
+            document.getElementById('slider-fa').value = 350;
+            document.getElementById('slider-theta1').value = 30;
+            document.getElementById('slider-fb').value = 400;
+            document.getElementById('slider-theta2').value = -20;
+            document.getElementById('slider-friction').value = 700;
+            vecState.boxOffsetX = 0;
+            updateVectors();
+        }
+
+        function presetMovingFridge() {
+            pauseSimulation();
+            document.getElementById('slider-fa').value = 450;
+            document.getElementById('slider-theta1').value = 15;
+            document.getElementById('slider-fb').value = 450;
+            document.getElementById('slider-theta2').value = -10;
+            document.getElementById('slider-friction').value = 700;
+            vecState.boxOffsetX = 0;
+            updateVectors();
+        }
+
+        function resetBoxPosition() {
+            vecState.boxOffsetX = 0;
+        }
+
+        function updateVectors() {
+            vecState.fa = parseFloat(document.getElementById('slider-fa').value);
+            vecState.theta1 = parseFloat(document.getElementById('slider-theta1').value);
+            vecState.fb = parseFloat(document.getElementById('slider-fb').value);
+            vecState.theta2 = parseFloat(document.getElementById('slider-theta2').value);
+            vecState.friction = parseFloat(document.getElementById('slider-friction').value);
+
+            document.getElementById('val-fa').textContent = vecState.fa + ' N';
+            document.getElementById('val-theta1').textContent = (vecState.theta1 >= 0 ? '+' : '') + vecState.theta1 + '°';
+            document.getElementById('val-fb').textContent = vecState.fb + ' N';
+            document.getElementById('val-theta2').textContent = (vecState.theta2 >= 0 ? '+' : '') + vecState.theta2 + '°';
+            document.getElementById('val-friction').textContent = vecState.friction + ' N';
+
+            const dict = i18n[currentLang];
+            document.getElementById('lbl-card-r').textContent = dict.card_r;
+            document.getElementById('lbl-card-gamma').textContent = dict.card_gamma;
+            document.getElementById('lbl-card-rx').textContent = dict.card_rx;
+
+            const rad1 = vecState.theta1 * Math.PI / 180;
+            const rad2 = vecState.theta2 * Math.PI / 180;
+
+            const rx = vecState.fa * Math.cos(rad1) + vecState.fb * Math.cos(rad2);
+            const ry = vecState.fa * Math.sin(rad1) + vecState.fb * Math.sin(rad2);
+            const r = Math.hypot(rx, ry);
+
+            // الزاوية المحصورة في مثلث جمع المتجهات (رأس إلى ذيل)
+            const diffAngle = Math.abs(vecState.theta1 - vecState.theta2);
+            const gamma = 180 - diffAngle;
+
+            document.getElementById('res-r').textContent = r.toFixed(1) + ' N';
+            document.getElementById('res-gamma').textContent = gamma.toFixed(0) + '°';
+            document.getElementById('res-rx').textContent = rx.toFixed(1) + ' N';
+
+            const statusEl = document.getElementById('motion-status');
+            if (rx > vecState.friction) {
+                statusEl.className = 'text-center py-2 px-3 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300';
+                statusEl.textContent = dict.status_moving(rx.toFixed(0), vecState.friction);
+            } else {
+                statusEl.className = 'text-center py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
+                statusEl.textContent = dict.status_static(rx.toFixed(0), vecState.friction);
+            }
+        }
+
+        function updateResolution() {
+            vecState.resF = parseFloat(document.getElementById('slider-res-f').value);
+            vecState.resTheta = parseFloat(document.getElementById('slider-res-theta').value);
+
+            document.getElementById('val-res-f').textContent = vecState.resF + ' N';
+            document.getElementById('val-res-theta').textContent = vecState.resTheta + '°';
+
+            const dict = i18n[currentLang];
+            document.getElementById('lbl-card-r').textContent = dict.card_res_f;
+            document.getElementById('lbl-card-gamma').textContent = dict.card_res_fx;
+            document.getElementById('lbl-card-rx').textContent = dict.card_res_fy;
+
+            const rad = vecState.resTheta * Math.PI / 180;
+            const fx = vecState.resF * Math.cos(rad);
+            const fy = vecState.resF * Math.sin(rad);
+
+            document.getElementById('res-r').textContent = vecState.resF.toFixed(0) + ' N';
+            document.getElementById('res-gamma').textContent = fx.toFixed(1) + ' N';
+            document.getElementById('res-rx').textContent = fy.toFixed(1) + ' N';
+
+            const statusEl = document.getElementById('motion-status');
+            statusEl.className = 'text-center py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-100 text-sky-900 border border-sky-300';
+            statusEl.dir = 'ltr';
+            statusEl.textContent = `Fx = ${vecState.resF}·cos(${vecState.resTheta}°) = ${fx.toFixed(1)} N  |  Fy = ${vecState.resF}·sin(${vecState.resTheta}°) = ${fy.toFixed(1)} N`;
+        }
+
+        function renderVectors2D() {
+            const c = canvases2D.vectors;
+            if (!c || activeTab !== 'vectors') return;
+            const { ctx, width, height } = c;
+            ctx.clearRect(0, 0, width, height);
+
+            // شبكة خلفية رصاصية فاتحة واضحة
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+            for (let y = 0; y < height; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+
+            if (vecMode === 'resolution') {
+                const originX = width * 0.22;
+                const originY = height * 0.76;
+                const scale = Math.min(0.45, (width * 0.55) / 800);
+
+                // محاور X و Y
+                drawArrow2D(ctx, originX, originY, originX + 340, originY, '#475569', 2);
+                drawArrow2D(ctx, originX, originY, originX, originY - 260, '#475569', 2);
+
+                const rad = vecState.resTheta * Math.PI / 180;
+                const fx = vecState.resF * Math.cos(rad);
+                const fy = vecState.resF * Math.sin(rad);
+
+                const endX = originX + fx * scale;
+                const endY = originY - fy * scale;
+
+                // خطوط الإسقاط المتقطعة
+                ctx.save();
+                ctx.strokeStyle = '#64748B';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(endX, originY);
+                ctx.lineTo(endX, endY);
+                ctx.lineTo(originX, endY);
+                ctx.stroke();
+                ctx.restore();
+
+                // قوس الزاوية
+                ctx.strokeStyle = '#0284C7';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(originX, originY, 42, -rad, 0);
+                ctx.stroke();
+                ctx.fillStyle = '#0369A1';
+                ctx.font = 'bold 12px Cairo';
+                ctx.fillText(`θ = ${vecState.resTheta}°`, originX + 48, originY - 12);
+
+                // رسم المركبة Fx (أخضر داكن واضح)
+                drawArrow2D(ctx, originX, originY, endX, originY, '#059669', 4);
+                ctx.fillStyle = '#047857';
+                ctx.fillText(`Fx = ${fx.toFixed(1)} N`, originX + (fx * scale) / 2 - 30, originY + 22);
+
+                // رسم المركبة Fy (أحمر قرمزي واضح)
+                drawArrow2D(ctx, endX, originY, endX, endY, '#E11D48', 3.5, true);
+                ctx.fillStyle = '#BE123C';
+                ctx.fillText(`Fy = ${fy.toFixed(1)} N`, endX + 10, originY - (fy * scale) / 2);
+
+                // رسم المتجه الأصلي F (أزرق واضح)
+                drawArrow2D(ctx, originX, originY, endX, endY, '#0284C7', 4.5);
+                ctx.fillStyle = '#0369A1';
+                ctx.font = 'bold 13px Cairo';
+                ctx.fillText(`F = ${vecState.resF} N`, endX + 8, endY - 8);
+                return;
+            }
+
+            // وضع المحصلة ومثال الثلاجة
+            const rad1 = vecState.theta1 * Math.PI / 180;
+            const rad2 = vecState.theta2 * Math.PI / 180;
+            const ax = vecState.fa * Math.cos(rad1);
+            const ay = vecState.fa * Math.sin(rad1);
+            const bx = vecState.fb * Math.cos(rad2);
+            const by = vecState.fb * Math.sin(rad2);
+            const rx = ax + bx;
+            const ry = ay + by;
+
+            if (rx > vecState.friction) {
+                vecState.boxOffsetX += Math.min(3.2, (rx - vecState.friction) * 0.012);
+                if (vecState.boxOffsetX > width * 0.42) vecState.boxOffsetX = -width * 0.1;
+            }
+
+            const floorY = height * 0.72;
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(20, floorY); ctx.lineTo(width - 20, floorY); ctx.stroke();
+
+            const boxW = 86;
+            const boxH = 120;
+            const trembleX = (isPlaying && rx <= vecState.friction && rx > 0) ? Math.sin(simTime * 35) * 2.2 : 0;
+            const boxX = Math.max(55, width * 0.2) + vecState.boxOffsetX + trembleX;
+            const boxY = floorY - boxH;
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(boxX, boxY + 40); ctx.lineTo(boxX + boxW, boxY + 40); ctx.stroke();
+
+            const originX = boxX + boxW;
+            const originY = boxY + boxH * 0.55;
+            const scale = Math.min(0.34, (width * 0.42) / 700);
+
+            const endAx = originX + ax * scale;
+            const endAy = originY - ay * scale;
+            const endBx = originX + bx * scale;
+            const endBy = originY - by * scale;
+            const endRx = originX + rx * scale;
+            const endRy = originY - ry * scale;
+
+            // متوازي الأضلاع
+            ctx.save();
+            ctx.strokeStyle = '#64748B';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(endAx, endAy); ctx.lineTo(endRx, endRy);
+            ctx.moveTo(endBx, endBy); ctx.lineTo(endRx, endRy);
+            ctx.stroke();
+            ctx.restore();
+
+            drawArrow2D(ctx, originX, originY, endAx, endAy, '#0284C7', 3.5);
+            ctx.fillStyle = '#0369A1'; ctx.font = 'bold 12px Cairo';
+            ctx.fillText(`A (${vecState.fa}N)`, endAx + 6, endAy - 6);
+
+            drawArrow2D(ctx, originX, originY, endBx, endBy, '#E11D48', 3.5);
+            ctx.fillStyle = '#BE123C';
+            ctx.fillText(`B (${vecState.fb}N)`, endBx + 6, endBy + 14);
+
+            drawArrow2D(ctx, originX, originY, endRx, endRy, '#059669', 4.5);
+            ctx.fillStyle = '#047857'; ctx.font = 'bold 13px Cairo';
+            ctx.fillText(`R = ${Math.hypot(rx, ry).toFixed(0)}N`, endRx + 8, endRy);
+
+            const fricLen = Math.min(vecState.friction * scale * 0.7, boxX - 15);
+            drawArrow2D(ctx, boxX + boxW * 0.5, floorY - 4, boxX + boxW * 0.5 - fricLen, floorY - 4, '#D97706', 3.5);
+            ctx.fillStyle = '#B45309'; ctx.font = 'bold 11px Cairo';
+            ctx.fillText(`Friction: ${vecState.friction}N`, Math.max(15, boxX - 30), floorY + 22);
+        }
+
+        // =========================================================================
+        // 3. التبويب ٢: الضغط والإجهاد على الفقرات القطنية (3D Three.js Scene)
+        // =========================================================================
+        let sceneP, cameraP, rendererP, controlsP;
+        let pMode3D = 'disc';
+        let discGroup3D, shoeGroup3D;
+        let upperVertMesh, lowerVertMesh, lumbarDiscMesh, discArrowsGroup;
+        let shoeIndenterMesh, floorPadMesh, shoeArrowsGroup;
+
+        let disc3DParams = { bw: 625, load: 222, area: 20 };
+        let shoe3DParams = { force: 556, area: 4 };
+
+        function create3DArrow(colorHex, length = 1.2) {
+            const group = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 });
+            const shaftGeo = new THREE.CylinderGeometry(0.06, 0.06, length * 0.72, 16);
+            const shaft = new THREE.Mesh(shaftGeo, mat);
+            shaft.position.y = length * 0.64;
+
+            const headGeo = new THREE.ConeGeometry(0.16, length * 0.28, 16);
+            const head = new THREE.Mesh(headGeo, mat);
+            head.rotation.x = Math.PI;
+            head.position.y = length * 0.14;
+
+            group.add(shaft, head);
+            return group;
+        }
+
+        function init3DPressureScene() {
+            const container = document.getElementById('container-3d-pressure');
+            if (!container || typeof THREE === 'undefined') return;
+
+            sceneP = new THREE.Scene();
+            sceneP.background = new THREE.Color(0xE8EEF5); // خلفية رصاصية فاتحة ناعمة
+
+            cameraP = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+            cameraP.position.set(3.8, 2.6, 4.6);
+
+            rendererP = new THREE.WebGLRenderer({ antialias: true });
+            rendererP.setSize(container.clientWidth, container.clientHeight);
+            rendererP.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(rendererP.domElement);
+
+            controlsP = new THREE.OrbitControls(cameraP, rendererP.domElement);
+            controlsP.enableDamping = true;
+            controlsP.dampingFactor = 0.06;
+            controlsP.minDistance = 2.2;
+            controlsP.maxDistance = 10;
+
+            // إضاءة متوازنة على الخلفية الفاتحة
+            const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+            sceneP.add(ambient);
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.65);
+            dirLight1.position.set(5, 8, 6);
+            sceneP.add(dirLight1);
+            const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.35);
+            dirLight2.position.set(-5, -3, -4);
+            sceneP.add(dirLight2);
+
+            // شبكة أرضية هندسية واضحة
+            const grid = new THREE.GridHelper(7, 14, 0x94A3B8, 0xCBD5E1);
+            grid.position.y = -1.6;
+            sceneP.add(grid);
+
+            // --- المجموعة الأولى: نموذج الفقرات القطنية والقرص الغضروفي (L4 - Disc - L5) ---
+            discGroup3D = new THREE.Group();
+            const boneMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.45, metalness: 0.05 });
+            const boneEdgeMat = new THREE.LineBasicMaterial({ color: 0x64748B });
+
+            function buildVertebra() {
+                const vGroup = new THREE.Group();
+                // جسم الفقرة الأسطواني البيضاوي
+                const bodyGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.68, 32);
+                bodyGeo.scale(1.15, 1, 0.88);
+                const bodyMesh = new THREE.Mesh(bodyGeo, boneMat);
+                const edges = new THREE.EdgesGeometry(bodyGeo);
+                bodyMesh.add(new THREE.LineSegments(edges, boneEdgeMat));
+                vGroup.add(bodyMesh);
+
+                // النتوء الشوكي الخلفي (Spinous Process) والنتوءات المستعرضة
+                const spinousGeo = new THREE.BoxGeometry(0.28, 0.45, 0.95);
+                const spinous = new THREE.Mesh(spinousGeo, boneMat);
+                spinous.position.set(0, -0.05, -1.15);
+                vGroup.add(spinous);
+
+                const transGeo = new THREE.BoxGeometry(2.8, 0.24, 0.26);
+                const trans = new THREE.Mesh(transGeo, boneMat);
+                trans.position.set(0, 0.05, -0.75);
+                vGroup.add(trans);
+
+                return vGroup;
+            }
+
+            upperVertMesh = buildVertebra();
+            upperVertMesh.position.y = 0.65;
+            lowerVertMesh = buildVertebra();
+            lowerVertMesh.position.y = -0.65;
+
+            // القرص الغضروفي (Intervertebral Disc)
+            const discGeo = new THREE.CylinderGeometry(1.18, 1.18, 0.44, 36);
+            discGeo.scale(1.15, 1, 0.88);
+            const discMat = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.35 });
+            lumbarDiscMesh = new THREE.Mesh(discGeo, discMat);
+
+            // أسهم القوة الضاغطة من الأعلى
+            discArrowsGroup = new THREE.Group();
+            const a1 = create3DArrow(0xDC2626, 1.1);
+            a1.position.set(0, 1.05, 0);
+            const a2 = create3DArrow(0xD97706, 0.9);
+            a2.position.set(0.65, 1.05, 0.25);
+            const a3 = create3DArrow(0xD97706, 0.9);
+            a3.position.set(-0.65, 1.05, 0.25);
+            discArrowsGroup.add(a1, a2, a3);
+
+            discGroup3D.add(upperVertMesh, lumbarDiscMesh, lowerVertMesh, discArrowsGroup);
+            sceneP.add(discGroup3D);
+
+            // --- المجموعة الثانية: نموذج مساحة التلامس والضغط (P = F / A) ---
+            shoeGroup3D = new THREE.Group();
+            shoeGroup3D.visible = false;
+
+            // قاعدة قياس الضغط الأرضية
+            const padGeo = new THREE.BoxGeometry(3.4, 0.28, 3.4);
+            const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+            floorPadMesh = new THREE.Mesh(padGeo, padMat);
+            floorPadMesh.position.y = -0.85;
+
+            // حلقة تركيز الضغط على الأرضية
+            const ringGeo = new THREE.CylinderGeometry(1.0, 1.0, 0.30, 32);
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0xFB7185, roughness: 0.4 });
+            const pressureSpot = new THREE.Mesh(ringGeo, ringMat);
+            pressureSpot.position.y = -0.845;
+            pressureSpot.name = 'pressureSpot';
+
+            // المجسم الضاغط (يمثل قاعدة الكعب أو نعل الحذاء)
+            const indGeo = new THREE.CylinderGeometry(1.0, 1.0, 1.1, 32);
+            const indMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.35 });
+            shoeIndenterMesh = new THREE.Mesh(indGeo, indMat);
+            shoeIndenterMesh.position.y = -0.15;
+
+            shoeArrowsGroup = new THREE.Group();
+            const sa = create3DArrow(0xDC2626, 1.2);
+            sa.position.set(0, 0.45, 0);
+            shoeArrowsGroup.add(sa);
+
+            shoeGroup3D.add(floorPadMesh, pressureSpot, shoeIndenterMesh, shoeArrowsGroup);
+            sceneP.add(shoeGroup3D);
+
+            updateStress3D();
+        }
+
+        function resize3DPressure() {
+            const container = document.getElementById('container-3d-pressure');
+            if (!container || !rendererP || !cameraP) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            cameraP.aspect = w / h;
+            cameraP.updateProjectionMatrix();
+            rendererP.setSize(w, h);
+        }
+
+        function resetCameraPressure() {
+            if (!cameraP || !controlsP) return;
+            cameraP.position.set(3.8, 2.6, 4.6);
+            controlsP.target.set(0, 0, 0);
+            controlsP.update();
+        }
+
+        function set3DPressureMode(mode) {
+            pMode3D = mode;
+            const dict = i18n[currentLang];
+            const btnDisc = document.getElementById('pmode-disc');
+            const btnShoe = document.getElementById('pmode-shoe');
+            const ctrlDisc = document.getElementById('controls-3d-disc');
+            const ctrlShoe = document.getElementById('controls-3d-shoe');
+            const readDisc = document.getElementById('readout-3d-disc');
+            const readShoe = document.getElementById('readout-3d-shoe');
+            const badge = document.getElementById('badge-3d-pressure');
+
+            if (mode === 'disc') {
+                btnDisc.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition';
+                btnShoe.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition';
+                ctrlDisc.classList.remove('hidden');
+                ctrlShoe.classList.add('hidden');
+                readDisc.classList.remove('hidden');
+                readShoe.classList.add('hidden');
+                if (discGroup3D) discGroup3D.visible = true;
+                if (shoeGroup3D) shoeGroup3D.visible = false;
+                badge.textContent = dict.badge_disc;
+                updateStress3D();
+            } else {
+                btnShoe.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition';
+                btnDisc.className = 'py-2 px-3 rounded-lg text-xs font-bold text-[#1E293B] hover:bg-[#F8FAFC] transition';
+                ctrlShoe.classList.remove('hidden');
+                ctrlDisc.classList.add('hidden');
+                readShoe.classList.remove('hidden');
+                readDisc.classList.add('hidden');
+                if (discGroup3D) discGroup3D.visible = false;
+                if (shoeGroup3D) shoeGroup3D.visible = true;
+                badge.textContent = dict.badge_shoe;
+                updatePressure3D();
+            }
+        }
+
+        function presetDisc3D(loadVal) {
+            document.getElementById('slider-s-bw').value = 625;
+            document.getElementById('slider-s-load').value = loadVal;
+            document.getElementById('slider-s-area').value = 20;
+            updateStress3D();
+        }
+
+        function updateStress3D() {
+            disc3DParams.bw = parseFloat(document.getElementById('slider-s-bw').value);
+            disc3DParams.load = parseFloat(document.getElementById('slider-s-load').value);
+            disc3DParams.area = parseFloat(document.getElementById('slider-s-area').value);
+
+            document.getElementById('val-s-bw').textContent = disc3DParams.bw + ' N';
+            document.getElementById('val-s-load').textContent = disc3DParams.load + ' N';
+            document.getElementById('val-s-area').textContent = disc3DParams.area + ' cm²';
+
+            const discForce = disc3DParams.bw * 0.45 + disc3DParams.load;
+            const stress = discForce / disc3DParams.area;
+
+            document.getElementById('res-s-force').textContent = discForce.toFixed(1) + ' N';
+            document.getElementById('res-s-stress').textContent = stress.toFixed(1) + ' N/cm²';
+
+            if (!lumbarDiscMesh) return;
+
+            // تحديث حجم القرص والفقرات بناءً على المساحة والإجهاد
+            const areaScale = Math.sqrt(disc3DParams.area / 20);
+            const stressRatio = Math.min(1, Math.max(0, (stress - 10) / 35));
+            const squashY = Math.max(0.55, 1 - stressRatio * 0.36);
+            const bulgeXZ = areaScale * (1 + stressRatio * 0.14);
+
+            lumbarDiscMesh.scale.set(bulgeXZ, squashY, bulgeXZ);
+            upperVertMesh.scale.set(areaScale, 1, areaScale);
+            lowerVertMesh.scale.set(areaScale, 1, areaScale);
+
+            const halfDiscH = 0.22 * squashY;
+            upperVertMesh.position.y = halfDiscH + 0.34;
+            lowerVertMesh.position.y = -(halfDiscH + 0.34);
+            discArrowsGroup.position.y = halfDiscH + 0.68 - 1.05;
+
+            // تلوين القرص من الأزرق السماوي (طبيعي) إلى البرتقالي والأحمر (إجهاد مرتفع)
+            const color = new THREE.Color();
+            color.setHSL(0.55 * (1 - stressRatio), 0.85, 0.48);
+            lumbarDiscMesh.material.color.copy(color);
+        }
+
+        function presetShoe3D(type) {
+            if (type === 'heel') {
+                document.getElementById('slider-p-force').value = 556;
+                document.getElementById('slider-p-area').value = 4;
+            } else {
+                document.getElementById('slider-p-force').value = 556;
+                document.getElementById('slider-p-area').value = 175;
+            }
+            updatePressure3D();
+        }
+
+        function updatePressure3D() {
+            shoe3DParams.force = parseFloat(document.getElementById('slider-p-force').value);
+            shoe3DParams.area = parseFloat(document.getElementById('slider-p-area').value);
+
+            document.getElementById('val-p-force').textContent = shoe3DParams.force + ' N';
+            document.getElementById('val-p-area').textContent = shoe3DParams.area + ' cm²';
+
+            const pNcm = shoe3DParams.force / shoe3DParams.area;
+            const pKpa = pNcm * 10;
+
+            document.getElementById('res-p-ncm').textContent = pNcm.toFixed(2) + ' N/cm²';
+            document.getElementById('res-p-kpa').textContent = pKpa.toFixed(0) + ' kPa';
+
+            if (!shoeIndenterMesh) return;
+
+            // نصف القطر يتناسب مع الجذر التربيعي للمساحة
+            const radiusScale = Math.max(0.18, Math.sqrt(shoe3DParams.area / 175) * 1.35);
+            shoeIndenterMesh.scale.set(radiusScale, 1, radiusScale);
+
+            const spot = shoeGroup3D.getObjectByName('pressureSpot');
+            if (spot) {
+                spot.scale.set(radiusScale * 1.05, 1, radiusScale * 1.05);
+                const pRatio = Math.min(1, pNcm / 120);
+                spot.material.color.setHSL(0.35 * (1 - pRatio), 0.88, 0.46);
+            }
+        }
+
+        // =========================================================================
+        // 4. التبويب ٣: العزم والدفع (2D)
+        // =========================================================================
+        let torqueState = { force: 200, dist: 0.35, angle: 90 };
+        let impState = { mass: 70, vel: 4.0, time: 0.35, animProgress: 0 };
+
+        function updateTorque() {
+            torqueState.force = parseFloat(document.getElementById('slider-t-force').value);
+            torqueState.dist = parseFloat(document.getElementById('slider-t-dist').value);
+            torqueState.angle = parseFloat(document.getElementById('slider-t-angle').value);
+
+            document.getElementById('val-t-force').textContent = torqueState.force + ' N';
+            document.getElementById('val-t-dist').textContent = torqueState.dist.toFixed(2) + ' m';
+            document.getElementById('val-t-angle').textContent = torqueState.angle + '°';
+
+            const dPerp = torqueState.dist * Math.sin(torqueState.angle * Math.PI / 180);
+            const torque = torqueState.force * dPerp;
+
+            document.getElementById('res-t-arm').textContent = dPerp.toFixed(2) + ' m';
+            document.getElementById('res-t-val').textContent = torque.toFixed(1) + ' N·m';
+        }
+
+        function renderTorque2D() {
+            const c = canvases2D.torque;
+            if (!c || activeTab !== 'torque') return;
+            const { ctx, width, height } = c;
+            ctx.clearRect(0, 0, width, height);
+
+            const pivotX = width * 0.25;
+            const pivotY = height * 0.68;
+            const armLenPx = (torqueState.dist / 0.80) * (width * 0.55);
+
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.moveTo(pivotX, pivotY);
+            ctx.lineTo(pivotX - 16, pivotY + 28);
+            ctx.lineTo(pivotX + 16, pivotY + 28);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 9;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(pivotX, pivotY);
+            ctx.lineTo(pivotX + width * 0.60, pivotY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0284C7';
+            ctx.beginPath(); ctx.arc(pivotX, pivotY, 6.5, 0, Math.PI * 2); ctx.fill();
+
+            const appX = pivotX + armLenPx;
+            const appY = pivotY;
+            const fLen = 38 + (torqueState.force / 500) * 52;
+            const rad = torqueState.angle * Math.PI / 180;
+            const fEndX = appX - fLen * Math.cos(rad);
+            const fEndY = appY - fLen * Math.sin(rad);
+
+            drawArrow2D(ctx, appX, appY, fEndX, fEndY, '#E11D48', 3.5);
+
+            const dPerp = torqueState.dist * Math.sin(rad);
+            const dPerpPx = armLenPx * Math.sin(rad);
+            const footX = pivotX + dPerpPx * Math.sin(rad);
+            const footY = pivotY - dPerpPx * Math.cos(rad);
+
+            ctx.save();
+            ctx.strokeStyle = '#64748B';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(fEndX, fEndY);
+            ctx.lineTo(appX + fLen * Math.cos(rad), appY + fLen * Math.sin(rad));
+            ctx.stroke();
+
+            ctx.strokeStyle = '#059669';
+            ctx.setLineDash([]);
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(pivotX, pivotY);
+            ctx.lineTo(footX, footY);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = '#047857'; ctx.font = 'bold 12px Cairo';
+            ctx.fillText(`d⊥ = ${dPerp.toFixed(2)}m`, (pivotX + footX) / 2 - 22, (pivotY + footY) / 2 + 16);
+            ctx.fillStyle = '#BE123C';
+            ctx.fillText(`F = ${torqueState.force}N`, fEndX - 18, fEndY - 8);
+        }
+
+        function triggerJumpAnimation() { impState.animProgress = 0; }
+
+        function updateImpulse() {
+            impState.mass = parseFloat(document.getElementById('slider-i-mass').value);
+            impState.vel = parseFloat(document.getElementById('slider-i-vel').value);
+            impState.time = parseFloat(document.getElementById('slider-i-time').value);
+
+            document.getElementById('val-i-mass').textContent = impState.mass + ' kg';
+            document.getElementById('val-i-vel').textContent = impState.vel.toFixed(1) + ' m/s';
+            document.getElementById('val-i-time').textContent = impState.time.toFixed(2) + ' s';
+
+            const impulse = impState.mass * impState.vel;
+            const avgForce = impulse / impState.time;
+
+            document.getElementById('res-i-imp').textContent = impulse.toFixed(1) + ' N·s';
+            document.getElementById('res-i-force').textContent = avgForce.toFixed(0) + ' N';
+            impState.animProgress = 0;
+        }
+
+        function renderImpulse2D() {
+            const c = canvases2D.impulse;
+            if (!c || activeTab !== 'torque') return;
+            const { ctx, width, height } = c;
+            ctx.clearRect(0, 0, width, height);
+
+            impState.animProgress += 0.015;
+            if (impState.animProgress > 1.4) impState.animProgress = 0;
+
+            const groundY = height * 0.80;
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(20, groundY); ctx.lineTo(width - 20, groundY); ctx.stroke();
+
+            const personX = width * 0.30;
+            let dropY = groundY;
+            let kneeBend = 0;
+
+            if (impState.animProgress < 0.45) {
+                const t = impState.animProgress / 0.45;
+                dropY = (groundY - 80) + (t * t) * 80;
+            } else {
+                const contactT = Math.min(1, (impState.animProgress - 0.45) / (impState.time * 1.2));
+                const maxBend = Math.min(36, impState.time * 62);
+                kneeBend = Math.sin(contactT * Math.PI) * maxBend;
+            }
+
+            const hipY = dropY - 50 + kneeBend;
+            const headY = hipY - 38;
+
+            // رسم الشخص القافز على منصة القياس
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            // الرأس
+            ctx.fillStyle = '#0284C7';
+            ctx.beginPath(); ctx.arc(personX, headY - 10, 10, 0, Math.PI * 2); ctx.fill();
+            // الجذع
+            ctx.beginPath(); ctx.moveTo(personX, headY); ctx.lineTo(personX, hipY); ctx.stroke();
+            // الساقان (تنثنيان عند الركبتين أثناء التلامس)
+            const kneeX = personX + kneeBend * 0.65;
+            const kneeY = (hipY + dropY) / 2;
+            ctx.beginPath();
+            ctx.moveTo(personX, hipY);
+            ctx.lineTo(kneeX, kneeY);
+            ctx.lineTo(personX, dropY);
+            ctx.stroke();
+
+            // شريط قياس قوة الصدمة (Impact Force Bar)
+            const impulse = impState.mass * impState.vel;
+            const avgForce = impulse / impState.time;
+            const barX = width * 0.64;
+            const maxBarH = height * 0.58;
+            const barH = Math.min(maxBarH, (avgForce / 4500) * maxBarH);
+
+            ctx.fillStyle = '#CBD5E1';
+            ctx.fillRect(barX, groundY - maxBarH, 42, maxBarH);
+
+            const barColor = avgForce > 2200 ? '#E11D48' : (avgForce > 1200 ? '#D97706' : '#059669');
+            ctx.fillStyle = barColor;
+            ctx.beginPath();
+            ctx.roundRect(barX, groundY - barH, 42, barH, [6, 6, 0, 0]);
+            ctx.fill();
+
+            ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Cairo, Inter'; ctx.textAlign = 'center';
+            ctx.fillText(i18n[currentLang].canvas_imp_label, barX + 21, groundY + 16);
+            ctx.fillText(`${avgForce.toFixed(0)} N`, barX + 21, groundY - barH - 6);
+            ctx.textAlign = 'start';
+        }
+
+        // =========================================================================
+        // 5. التبويب ٤: الأحمال الميكانيكية ثلاثية الأبعاد (3D Three.js Model)
+        // =========================================================================
+        let sceneL, cameraL, rendererL, controlsL;
+        let boneMesh3D, boneOrigPositions, neutralAxisMesh3D, loadArrows3DGroup;
+        let currentLoad3D = 'compression';
+        let loadMag3D = 0.70;
+
+        const loadDescriptions3D = {
+            ar: {
+                compression: {
+                    title: 'الانضغاط (Compression):',
+                    badge: 'نموذج عظمي 3D — انضغاط محوري (Compression)',
+                    text: 'قوى محورية تتجه نحو بعضها البعض فتؤدي إلى تقصير طول العظم وزيادة قطره العرضي. يظهر هذا الحمل في الفقرات وعظام الساق أثناء الوقوف.'
+                },
+                tension: {
+                    title: 'الشد (Tension):',
+                    badge: 'نموذج عظمي 3D — شد محوري (Tension)',
+                    text: 'قوى سحب تتجه بعيداً عن بعضها البعض فتؤدي إلى استطالة النسيج وتضييق مقطعه العرضي. تتعرض الأوتار والأربطة لقوى الشد باستمرار.'
+                },
+                shear: {
+                    title: 'القص (Shear):',
+                    badge: 'نموذج عظمي 3D — إجهاد القص (Shear)',
+                    text: 'قوى تؤثر بشكل موازٍ للمقطع العرضي وفي اتجاهين متعاكسين، مما يسبب انزلاق طبقات النسيج أفقياً بالنسبة لبعضها.'
+                },
+                torsion: {
+                    title: 'الالتواء (Torsion):',
+                    badge: 'نموذج عظمي 3D — التواء حول المحور الطولي (Torsion)',
+                    text: 'حمل فتل حول المحور الطولي للعظم، يولد إجهادات قص تبلغ ذروتها عند السطح الخارجي وتنعدم تماماً عند المحور المحايد المركزي (Neutral Axis).'
+                },
+                bending: {
+                    title: 'الانحناء (Bending):',
+                    badge: 'نموذج عظمي 3D — انحناء ثلاثي النقاط (Bending)',
+                    text: 'حمل مركب يولد قوى انضغاط (باللون الأحمر) على الجانب المقعر وقوى شد (باللون الأزرق) على الجانب المحدب، ويفصل بينهما المحور المحايد الأخضر.'
+                }
+            },
+            en: {
+                compression: {
+                    title: 'Compression:',
+                    badge: '3D Bone Model — Axial Compression',
+                    text: 'Axial forces directed toward each other, tending to shorten the structure and widen its cross-section. Common in vertebrae and lower limb bones during standing.'
+                },
+                tension: {
+                    title: 'Tension:',
+                    badge: '3D Bone Model — Axial Tension',
+                    text: 'Pulling forces directed away from each other, tending to elongate the tissue and narrow its cross-section. Tendons and ligaments routinely resist tensile loads.'
+                },
+                shear: {
+                    title: 'Shear:',
+                    badge: '3D Bone Model — Transverse Shear',
+                    text: 'Forces acting parallel to a cross-sectional surface in opposite directions, causing internal layers to slide horizontally relative to one another.'
+                },
+                torsion: {
+                    title: 'Torsion:',
+                    badge: '3D Bone Model — Longitudinal Torsion',
+                    text: 'Twisting load about the longitudinal axis. Generates internal shear stresses that are maximum at the outer surface and zero at the central Neutral Axis.'
+                },
+                bending: {
+                    title: 'Bending:',
+                    badge: '3D Bone Model — Three-Point Bending',
+                    text: 'Combined loading producing compression (red) on the concave side and tension (blue) on the convex side, separated by the green Neutral Axis.'
+                }
+            }
+        };
+
+        function init3DLoadsScene() {
+            const container = document.getElementById('container-3d-loads');
+            if (!container || typeof THREE === 'undefined') return;
+
+            sceneL = new THREE.Scene();
+            sceneL.background = new THREE.Color(0xE8EEF5); // خلفية رصاصية فاتحة
+
+            cameraL = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+            cameraL.position.set(3.6, 2.2, 4.8);
+
+            rendererL = new THREE.WebGLRenderer({ antialias: true });
+            rendererL.setSize(container.clientWidth, container.clientHeight);
+            rendererL.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(rendererL.domElement);
+
+            controlsL = new THREE.OrbitControls(cameraL, rendererL.domElement);
+            controlsL.enableDamping = true;
+            controlsL.dampingFactor = 0.06;
+            controlsL.minDistance = 2.5;
+            controlsL.maxDistance = 11;
+
+            const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+            sceneL.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+            dirLight.position.set(5, 7, 6);
+            sceneL.add(dirLight);
+            const backLight = new THREE.DirectionalLight(0x93c5fd, 0.4);
+            backLight.position.set(-5, -4, -5);
+            sceneL.add(backLight);
+
+            const grid = new THREE.GridHelper(7, 14, 0x94A3B8, 0xCBD5E1);
+            grid.position.y = -2.1;
+            sceneL.add(grid);
+
+            // بناء أسطوانة عظمية عالية التقسيم لتشوه ناعم ودقيق مع Vertex Colors
+            const radius = 0.68;
+            const height = 2.8;
+            const geo = new THREE.CylinderGeometry(radius, radius, height, 36, 36, false);
+
+            // حفظ الإحداثيات الأصلية للرؤوس (Vertices)
+            const posAttr = geo.attributes.position;
+            boneOrigPositions = new Float32Array(posAttr.array.length);
+            boneOrigPositions.set(posAttr.array);
+
+            // إضافة مصفوفة ألوان الرؤوس لتلوين مناطق الضغط والشد ديناميكياً
+            const colors = new Float32Array(posAttr.count * 3);
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.38,
+                metalness: 0.05
+            });
+
+            boneMesh3D = new THREE.Mesh(geo, mat);
+
+            // إضافة خطوط شبكة خارجية (Wireframe Overlay) لإبراز الالتواء والقص والانحناء بوضوح
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x0F172A,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.14
+            });
+            const wireMesh = new THREE.Mesh(geo, wireMat);
+            wireMesh.name = 'wireOverlay';
+            boneMesh3D.add(wireMesh);
+
+            sceneL.add(boneMesh3D);
+
+            // المحور المحايد (Neutral Axis)
+            const naGeo = new THREE.CylinderGeometry(0.035, 0.035, 3.6, 12);
+            const naMat = new THREE.MeshBasicMaterial({ color: 0x059669 });
+            neutralAxisMesh3D = new THREE.Mesh(naGeo, naMat);
+            sceneL.add(neutralAxisMesh3D);
+
+            // مجموعة أسهم القوى ثلاثية الأبعاد
+            loadArrows3DGroup = new THREE.Group();
+            sceneL.add(loadArrows3DGroup);
+
+            applyDeformation3D();
+        }
+
+        function resize3DLoads() {
+            const container = document.getElementById('container-3d-loads');
+            if (!container || !rendererL || !cameraL) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            cameraL.aspect = w / h;
+            cameraL.updateProjectionMatrix();
+            rendererL.setSize(w, h);
+        }
+
+        function resetCameraLoads() {
+            if (!cameraL || !controlsL) return;
+            cameraL.position.set(3.6, 2.2, 4.8);
+            controlsL.target.set(0, 0, 0);
+            controlsL.update();
+        }
+
+        function selectLoad3D(type) {
+            currentLoad3D = type;
+            document.querySelectorAll('.load-btn').forEach(btn => {
+                btn.className = 'load-btn px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#1E293B] hover:bg-white font-bold text-xs sm:text-sm transition flex justify-between items-center';
+            });
+            const active = document.getElementById('btn-load-' + type);
+            active.className = 'load-btn px-3.5 py-2 rounded-xl border border-sky-600 bg-sky-600 text-white font-bold text-xs sm:text-sm transition flex justify-between items-center';
+
+            const info = loadDescriptions3D[currentLang][type];
+            document.getElementById('load-description').innerHTML = `<strong class="text-sky-700 block mb-1 text-sm">${info.title}</strong>${info.text}`;
+            document.getElementById('badge-3d-loads').textContent = info.badge;
+
+            applyDeformation3D();
+        }
+
+        function updateLoadMag3D() {
+            const val = parseFloat(document.getElementById('slider-load-mag').value);
+            loadMag3D = val / 100;
+            document.getElementById('val-load-mag').textContent = val + '%';
+            applyDeformation3D();
+        }
+
+        function toggleNeutralAxis3D() {
+            const show = document.getElementById('chk-neutral-axis').checked;
+            if (neutralAxisMesh3D) neutralAxisMesh3D.visible = show;
+            if (boneMesh3D) {
+                const wire = boneMesh3D.getObjectByName('wireOverlay');
+                if (wire) wire.visible = show;
+            }
+        }
+
+        function rebuildLoadArrows3D() {
+            if (!loadArrows3DGroup) return;
+            while (loadArrows3DGroup.children.length > 0) {
+                loadArrows3DGroup.remove(loadArrows3DGroup.children[0]);
+            }
+
+            const m = loadMag3D;
+            const halfH = 1.4;
+
+            if (currentLoad3D === 'compression') {
+                const topY = halfH * (1 - m * 0.25);
+                const aTop = create3DArrow(0xDC2626, 0.95);
+                aTop.position.set(0, topY + 0.08, 0);
+
+                const aBot = create3DArrow(0xDC2626, 0.95);
+                aBot.rotation.z = Math.PI;
+                aBot.position.set(0, -topY - 0.08, 0);
+                loadArrows3DGroup.add(aTop, aBot);
+
+            } else if (currentLoad3D === 'tension') {
+                const topY = halfH * (1 + m * 0.28);
+                const aTop = create3DArrow(0x0284C7, 0.95);
+                aTop.rotation.z = Math.PI;
+                aTop.position.set(0, topY + 1.0, 0);
+
+                const aBot = create3DArrow(0x0284C7, 0.95);
+                aBot.position.set(0, -topY - 1.0, 0);
+                loadArrows3DGroup.add(aTop, aBot);
+
+            } else if (currentLoad3D === 'shear') {
+                const aTop = create3DArrow(0xDC2626, 1.05);
+                aTop.rotation.z = -Math.PI / 2;
+                aTop.position.set(0.85, 0.55, 0);
+
+                const aBot = create3DArrow(0xDC2626, 1.05);
+                aBot.rotation.z = Math.PI / 2;
+                aBot.position.set(-0.85, -0.55, 0);
+                loadArrows3DGroup.add(aTop, aBot);
+
+            } else if (currentLoad3D === 'torsion') {
+                // أسهم عزم الالتواء في الأعلى والأسفل
+                const a1 = create3DArrow(0xDC2626, 0.9);
+                a1.rotation.x = Math.PI / 2;
+                a1.position.set(0.75, halfH + 0.1, 0.45);
+
+                const a2 = create3DArrow(0xDC2626, 0.9);
+                a2.rotation.x = -Math.PI / 2;
+                a2.position.set(-0.75, halfH + 0.1, -0.45);
+
+                const a3 = create3DArrow(0x0284C7, 0.9);
+                a3.rotation.x = -Math.PI / 2;
+                a3.position.set(0.75, -halfH - 0.1, -0.45);
+
+                const a4 = create3DArrow(0x0284C7, 0.9);
+                a4.rotation.x = Math.PI / 2;
+                a4.position.set(-0.75, -halfH - 0.1, 0.45);
+                loadArrows3DGroup.add(a1, a2, a3, a4);
+
+            } else if (currentLoad3D === 'bending') {
+                // انحناء ثلاثي النقاط (Three-point bending)
+                const bendShift = m * 0.55;
+                const aMid = create3DArrow(0xDC2626, 1.0);
+                aMid.rotation.z = -Math.PI / 2;
+                aMid.position.set(0.72 + bendShift, 0, 0);
+
+                const aTop = create3DArrow(0x0284C7, 0.9);
+                aTop.rotation.z = Math.PI / 2;
+                aTop.position.set(-0.75 - bendShift * 0.3, 1.25, 0);
+
+                const aBot = create3DArrow(0x0284C7, 0.9);
+                aBot.rotation.z = Math.PI / 2;
+                aBot.position.set(-0.75 - bendShift * 0.3, -1.25, 0);
+                loadArrows3DGroup.add(aMid, aTop, aBot);
+            }
+        }
+
+        function applyDeformation3D() {
+            if (!boneMesh3D || !boneOrigPositions) return;
+
+            const geo = boneMesh3D.geometry;
+            const posAttr = geo.attributes.position;
+            const colAttr = geo.attributes.color;
+            const m = loadMag3D;
+            const halfH = 1.4;
+            const maxR = 0.68;
+
+            const cNeutral = new THREE.Color(0x94A3B8);
+            const cComp = new THREE.Color(0xFB7185); // أحمر وردي واضح للضغط والالتواء الخارجي
+            const cTens = new THREE.Color(0x38BDF8); // أزرق سماوي واضح للشد
+            const tempCol = new THREE.Color();
+
+            // إعادة تدوير العظم والمحور المحايد
+            boneMesh3D.rotation.set(0, 0, 0);
+            neutralAxisMesh3D.rotation.set(0, 0, 0);
+            neutralAxisMesh3D.position.set(0, 0, 0);
+
+            for (let i = 0; i < posAttr.count; i++) {
+                const ox = boneOrigPositions[i * 3];
+                const oy = boneOrigPositions[i * 3 + 1];
+                const oz = boneOrigPositions[i * 3 + 2];
+
+                let nx = ox, ny = oy, nz = oz;
+                tempCol.copy(cNeutral);
+
+                if (currentLoad3D === 'compression') {
+                    // تقصير طولي وتوسع جانبي في المنتصف (Barrel bulging)
+                    const bulge = 1 + m * 0.28 * Math.cos((oy / halfH) * (Math.PI / 2));
+                    nx = ox * bulge;
+                    nz = oz * bulge;
+                    ny = oy * (1 - m * 0.25);
+                    tempCol.lerp(cComp, m * 0.85);
+
+                } else if (currentLoad3D === 'tension') {
+                    // استطالة وتضيق في المنتصف (Necking)
+                    const neck = 1 - m * 0.22 * Math.cos((oy / halfH) * (Math.PI / 2));
+                    nx = ox * neck;
+                    nz = oz * neck;
+                    ny = oy * (1 + m * 0.28);
+                    tempCol.lerp(cTens, m * 0.85);
+
+                } else if (currentLoad3D === 'shear') {
+                    // إزاحة أفقية متدرجة مع الارتفاع
+                    const shift = (oy / halfH) * (m * 0.55);
+                    nx = ox + shift;
+                    tempCol.lerp(cComp, m * 0.75);
+
+                } else if (currentLoad3D === 'torsion') {
+                    // فتل زاوي حول المحور Y
+                    const twistAngle = (oy / halfH) * (m * 1.15);
+                    const cosA = Math.cos(twistAngle);
+                    const sinA = Math.sin(twistAngle);
+                    nx = ox * cosA - oz * sinA;
+                    nz = ox * sinA + oz * cosA;
+
+                    // الإجهاد يتناسب مع البعد عن المحور المركزي r
+                    const radialRatio = Math.min(1, Math.hypot(ox, oz) / maxR);
+                    tempCol.lerp(cComp, radialRatio * m * 0.95);
+
+                } else if (currentLoad3D === 'bending') {
+                    // انحناء قطع مكافئ (Parabolic deflection)
+                    const normY = oy / halfH; // من -1 إلى +1
+                    const bendX = (1 - normY * normY) * (m * 0.65);
+                    nx = ox + bendX;
+
+                    // الجانب الأيسر مقعر (انضغاط أحمر) والأيمن محدب (شد أزرق)
+                    if (ox < 0) {
+                        const compRatio = Math.min(1, Math.abs(ox) / maxR) * m;
+                        tempCol.lerp(cComp, compRatio * 0.95);
+                    } else {
+                        const tensRatio = Math.min(1, Math.abs(ox) / maxR) * m;
+                        tempCol.lerp(cTens, tensRatio * 0.95);
+                    }
+                }
+
+                posAttr.setXYZ(i, nx, ny, nz);
+                colAttr.setXYZ(i, tempCol.r, tempCol.g, tempCol.b);
+            }
+
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+            geo.computeVertexNormals();
+
+            rebuildLoadArrows3D();
+        }
+
+        // =========================================================================
+        // 6. حلقة التحديث والرسم الرئيسية
+        // =========================================================================
+        function stepAutoSimulation() {
+            if (!isPlaying) return;
+            simTime += 0.025;
+
+            if (activeTab === 'vectors') {
+                if (vecMode === 'resultant') {
+                    // تذبذب سلس للقوة A والقوة B لإظهار عبور عتبة الاحتكاك 700N وحركة الثلاجة
+                    const fa = Math.round(350 + 130 * Math.sin(simTime * 0.9));
+                    const fb = Math.round(400 + 120 * Math.cos(simTime * 0.9));
+                    document.getElementById('slider-fa').value = fa;
+                    document.getElementById('slider-fb').value = fb;
+                    updateVectors();
+                } else {
+                    const theta = Math.round(45 + 35 * Math.sin(simTime * 1.1));
+                    document.getElementById('slider-res-theta').value = theta;
+                    updateResolution();
+                }
+            } else if (activeTab === 'pressure') {
+                if (pMode3D === 'disc') {
+                    // دورة تحميل القرص القطني من الوقوف (0N إضافي) إلى حمل حقيبة ثقيلة (360N)
+                    const loadVal = Math.round(180 + 180 * Math.sin(simTime * 1.1 - Math.PI / 2));
+                    document.getElementById('slider-s-load').value = loadVal;
+                    updateStress3D();
+                } else {
+                    const areaVal = Math.round(90 + 85 * Math.sin(simTime * 1.0));
+                    document.getElementById('slider-p-area').value = areaVal;
+                    updatePressure3D();
+                }
+            } else if (activeTab === 'torque') {
+                // تدوير زاوية الشد العضلي ذهاباً وإياباً لتوضيح تغير ذراع العزم d⊥
+                const angleVal = Math.round(90 + 60 * Math.sin(simTime * 1.2));
+                document.getElementById('slider-t-angle').value = angleVal;
+                updateTorque();
+            } else if (activeTab === 'loads') {
+                // تحميل فسيولوجي دوري من 0% إلى 100%
+                const magVal = Math.round(50 + 50 * Math.sin(simTime * 1.4 - Math.PI / 2));
+                document.getElementById('slider-load-mag').value = magVal;
+                updateLoadMag3D();
+            }
+        }
+
+        function mainLoop() {
+            stepAutoSimulation();
+
+            if (activeTab === 'vectors') {
+                renderVectors2D();
+            } else if (activeTab === 'pressure') {
+                if (controlsP && rendererP && sceneP && cameraP) {
+                    controlsP.update();
+                    rendererP.render(sceneP, cameraP);
+                }
+            } else if (activeTab === 'torque') {
+                renderTorque2D();
+                renderImpulse2D();
+            } else if (activeTab === 'loads') {
+                if (controlsL && rendererL && sceneL && cameraL) {
+                    controlsL.update();
+                    rendererL.render(sceneL, cameraL);
+                }
+            }
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            resizeAllCanvases();
+            updateVectors();
+            updateTorque();
+            updateImpulse();
+            init3DPressureScene();
+            init3DLoadsScene();
+            mainLoop();
+        };
+    </script>
+</body>
+</html>
