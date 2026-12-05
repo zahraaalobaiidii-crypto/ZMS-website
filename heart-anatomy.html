@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZMS | BME Learning — 3D Human Heart Anatomy Simulation</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, JetBrains Mono, Cairo & IBM Plex Sans Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Three.js r160 ES6 Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'IBM Plex Sans Arabic', 'Cairo', 'system-ui', 'sans-serif'],
+            arabic: ['IBM Plex Sans Arabic', 'Cairo', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#0f1926',
+              900: '#172536',
+              850: '#172536',
+              800: '#1e3046',
+              700: '#273d59',
+              600: '#334e70',
+            },
+            teal: {
+              400: '#2dd4bf',
+              450: '#00d4b6',
+              500: '#00d4b6',
+              600: '#0d9488',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #F1F5F9;
+      color: #f1f5f9;
+      font-family: 'Inter', 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+      user-select: none;
+    }
+    html[lang="ar"] body {
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Inter', sans-serif;
+    }
+    html[lang="ar"] .font-mono {
+      font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(23, 37, 54, 0.85);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334e70;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00d4b6;
+    }
+    .bme-panel {
+      background: rgba(23, 37, 54, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 212, 182, 0.28);
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.28);
+    }
+    .bme-btn {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .bme-btn:active {
+      transform: scale(0.97);
+    }
+    .bme-btn-active {
+      background: linear-gradient(135deg, rgba(0, 212, 182, 0.28), rgba(13, 148, 136, 0.16));
+      border-color: #00d4b6 !important;
+      color: #2dd4bf !important;
+      box-shadow: 0 0 12px rgba(0, 212, 182, 0.22);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #273d59;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00d4b6;
+      margin-top: -5px;
+      box-shadow: 0 0 8px rgba(0, 212, 182, 0.65);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .pulse-indicator {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+    details.bme-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details.bme-accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.bme-accordion[open] > summary .acc-chevron {
+      transform: rotate(180deg);
+    }
+    .acc-chevron {
+      transition: transform 0.2s ease;
+    }
+  </style>
+</head>
+<body class="bg-[#F1F5F9] text-slate-100 antialiased">
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Hover Structure Tooltip -->
+  <div id="hover-tooltip" class="pointer-events-none fixed z-50 hidden rounded-lg border border-teal-400/50 bg-[#172536]/95 px-3 py-1.5 text-xs font-medium text-teal-300 shadow-xl backdrop-blur-md">
+    <div id="tooltip-name" class="font-semibold text-white">Structure Name</div>
+    <div id="tooltip-sub" class="font-mono text-[10px] text-teal-400">Click to inspect</div>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toast-banner" class="pointer-events-none fixed top-14 left-1/2 z-50 -translate-x-1/2 transform opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-2 rounded-full border border-teal-400/50 bg-[#172536]/95 px-4 py-1 text-xs font-medium text-teal-300 shadow-lg backdrop-blur-md">
+      <span class="h-2 w-2 rounded-full bg-teal-400 pulse-indicator"></span>
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+
+  <!-- FOCUS MODE EXIT PILL -->
+  <button id="btn-exit-focus" class="bme-btn fixed top-3 right-3 z-50 hidden items-center gap-1.5 rounded-full border border-teal-400/60 bg-[#172536]/95 px-3.5 py-1.5 text-xs font-semibold text-teal-300 shadow-xl backdrop-blur-md hover:bg-[#1e3046]">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    <span id="lbl-exit-focus">Exit Focus Mode</span>
+  </button>
+
+  <!-- SLIM TOP HEADER BAR -->
+  <header id="main-header" class="fixed top-0 left-0 right-0 z-30 flex h-11 items-center justify-between border-b border-teal-500/25 bg-[#172536]/95 px-3 shadow-sm backdrop-blur-md transition-transform duration-300">
+    <div class="flex items-center gap-2">
+      <button id="btn-toggle-sidebar" class="bme-btn bme-btn-active hidden md:flex items-center gap-1.5 rounded-lg border border-navy-600 bg-navy-800 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:border-teal-400" title="Show / Hide Control Panel">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span id="lbl-controls-btn">Controls</span>
+      </button>
+
+      <div class="flex items-center gap-2" dir="ltr">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-teal-400/40 bg-gradient-to-br from-teal-500/20 to-[#1e3046]">
+          <svg class="h-4 w-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 12h2l1.5-3 2 6 1.5-3h3" />
+          </svg>
+        </div>
+        <span class="text-sm font-bold tracking-tight text-white">ZMS | <span class="text-teal-400">BME Learning</span></span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <span id="header-chamber-pill" class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-navy-600 bg-navy-950/80 px-2.5 py-0.5 font-mono text-[10px] text-teal-300">
+        <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>
+        <span id="current-chamber-label">External View</span>
+      </span>
+
+      <button id="btn-focus-mode" class="bme-btn flex items-center gap-1.5 rounded-lg border border-navy-600 bg-navy-800 px-2.5 py-1 text-xs font-medium text-slate-100 hover:border-teal-400 hover:text-teal-300" title="Maximize 3D Viewport">
+        <svg class="h-3.5 w-3.5 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <span id="lbl-focus-mode">Focus Mode</span>
+      </button>
+
+      <button id="btn-lang-toggle" class="bme-btn flex items-center gap-1 rounded-lg border border-teal-400/50 bg-teal-500/15 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:bg-teal-500/25" title="Switch Language / تبديل اللغة" dir="ltr">
+        <span id="lang-ar-opt" class="text-slate-200">العربية</span>
+        <span class="text-teal-500/70">|</span>
+        <span id="lang-en-opt" class="text-teal-300 font-bold">English</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- EDGE RE-OPEN HANDLE WHEN SIDEBAR IS COLLAPSED -->
+  <button id="btn-edge-expand" class="bme-btn fixed top-14 left-0 z-20 hidden items-center gap-1 rounded-r-xl border border-l-0 border-teal-400/40 bg-[#172536]/95 px-2 py-2.5 text-xs font-semibold text-teal-300 shadow-lg backdrop-blur-md hover:bg-[#1e3046]">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
+  <!-- COMPACT COLLAPSIBLE SIDE CONTROL PANEL (256px) -->
+  <aside id="control-sidebar" class="bme-panel fixed top-11 bottom-0 left-0 z-20 hidden md:flex w-64 flex-col border-t-0 border-l-0 rounded-none transition-transform duration-300">
+    <div class="flex items-center justify-between border-b border-navy-700/80 px-3 py-2">
+      <span id="lbl-panel-title" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-400">Lab Controls</span>
+      <div class="flex items-center gap-1">
+        <button id="btn-reset-view" class="bme-btn rounded border border-navy-600 bg-navy-800 px-2 py-0.5 text-[10px] font-medium text-slate-200 hover:border-teal-400 hover:text-teal-300">
+          <span id="lbl-reset-view">Reset</span>
+        </button>
+        <button id="btn-collapse-sidebar" class="bme-btn rounded p-1 text-slate-300 hover:bg-navy-700 hover:text-teal-300" title="Hide Panel">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="shared-controls-host" class="flex-1 space-y-1.5 overflow-y-auto p-2.5">
+      <div id="controls-accordion-root" class="space-y-1.5">
+
+        <!-- 1. VIEWING MODES & CAMERA VIEWS -->
+        <details class="bme-accordion rounded-xl border border-navy-700/80 bg-navy-950/60" open>
+          <summary class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>
+              <span id="lbl-acc-views">Views & Cutaway</span>
+            </span>
+            <svg class="acc-chevron h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="space-y-2 border-t border-navy-700/60 p-2">
+            <div class="grid grid-cols-3 gap-1">
+              <button id="btn-mode-external" data-mode="external" class="bme-btn bme-btn-active rounded-lg border border-navy-600 bg-navy-800 py-1.5 text-[11px] font-medium text-slate-200">
+                <span id="lbl-mode-external">External</span>
+              </button>
+              <button id="btn-mode-internal" data-mode="internal" class="bme-btn rounded-lg border border-navy-600 bg-navy-800 py-1.5 text-[11px] font-medium text-slate-200">
+                <span id="lbl-mode-internal">Internal</span>
+              </button>
+              <button id="btn-mode-cutaway" data-mode="cutaway" class="bme-btn rounded-lg border border-navy-600 bg-navy-800 py-1.5 text-[11px] font-medium text-slate-200">
+                <span id="lbl-mode-cutaway">Cutaway</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="btn-view-anterior" data-view="anterior" class="view-preset-btn bme-btn rounded-lg border border-navy-600 bg-navy-800/80 py-1 text-[11px] text-slate-200 hover:border-teal-400">Anterior</button>
+              <button id="btn-view-posterior" data-view="posterior" class="view-preset-btn bme-btn rounded-lg border border-navy-600 bg-navy-800/80 py-1 text-[11px] text-slate-200 hover:border-teal-400">Posterior</button>
+              <button id="btn-view-superior" data-view="superior" class="view-preset-btn bme-btn rounded-lg border border-navy-600 bg-navy-800/80 py-1 text-[11px] text-slate-200 hover:border-teal-400">Superior</button>
+              <button id="btn-view-inferior" data-view="inferior" class="view-preset-btn bme-btn rounded-lg border border-navy-600 bg-navy-800/80 py-1 text-[11px] text-slate-200 hover:border-teal-400">Inferior</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2. INTRACARDIAC CHAMBER & VALVE EXPLORATION -->
+        <details id="acc-chambers" class="bme-accordion rounded-xl border border-navy-700/80 bg-navy-950/60">
+          <summary class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span>
+              <span id="lbl-acc-chambers">Chamber Exploration</span>
+            </span>
+            <svg class="acc-chevron h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="space-y-2 border-t border-navy-700/60 p-2">
+            <div class="grid grid-cols-2 gap-1">
+              <button data-chamber="right_atrium" class="chamber-nav-btn bme-btn rounded-lg border border-blue-400/40 bg-blue-950/50 px-2 py-1.5 text-start hover:border-blue-400">
+                <div id="lbl-step-ra-tag" class="text-[9px] font-mono text-blue-300">1. ENTER</div>
+                <div id="lbl-step-ra-name" class="text-[11px] font-semibold text-white">Right Atrium</div>
+              </button>
+              <button data-chamber="right_ventricle" class="chamber-nav-btn bme-btn rounded-lg border border-blue-400/40 bg-blue-950/50 px-2 py-1.5 text-start hover:border-blue-400">
+                <div id="lbl-step-rv-tag" class="text-[9px] font-mono text-blue-300">2. TRICUSPID</div>
+                <div id="lbl-step-rv-name" class="text-[11px] font-semibold text-white">Right Ventricle</div>
+              </button>
+              <button data-chamber="left_atrium" class="chamber-nav-btn bme-btn rounded-lg border border-rose-400/40 bg-rose-950/50 px-2 py-1.5 text-start hover:border-rose-400">
+                <div id="lbl-step-la-tag" class="text-[9px] font-mono text-rose-300">3. ENTER</div>
+                <div id="lbl-step-la-name" class="text-[11px] font-semibold text-white">Left Atrium</div>
+              </button>
+              <button data-chamber="left_ventricle" class="chamber-nav-btn bme-btn rounded-lg border border-rose-400/40 bg-rose-950/50 px-2 py-1.5 text-start hover:border-rose-400">
+                <div id="lbl-step-lv-tag" class="text-[9px] font-mono text-rose-300">4. MITRAL</div>
+                <div id="lbl-step-lv-name" class="text-[11px] font-semibold text-white">Left Ventricle</div>
+              </button>
+            </div>
+
+            <div>
+              <div id="lbl-inspect-valves" class="mb-1 text-[10px] font-medium text-slate-300">Inspect Valves:</div>
+              <div class="grid grid-cols-2 gap-1">
+                <button id="btn-valve-tricuspid" data-chamber="tricuspid_view" class="chamber-nav-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-teal-300 hover:border-teal-400">Tricuspid</button>
+                <button id="btn-valve-pulmonary" data-chamber="pulmonary_view" class="chamber-nav-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-teal-300 hover:border-teal-400">Pulmonary</button>
+                <button id="btn-valve-mitral" data-chamber="mitral_view" class="chamber-nav-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-teal-300 hover:border-teal-400">Mitral</button>
+                <button id="btn-valve-aortic" data-chamber="aortic_view" class="chamber-nav-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-teal-300 hover:border-teal-400">Aortic</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1 pt-0.5">
+              <div class="flex items-center gap-1">
+                <button id="btn-move-forward" class="bme-btn rounded bg-navy-700 px-2 py-1 font-mono text-[10px] text-white hover:bg-teal-600">Fwd ▲</button>
+                <button id="btn-move-backward" class="bme-btn rounded bg-navy-700 px-2 py-1 font-mono text-[10px] text-white hover:bg-teal-600">Back ▼</button>
+              </div>
+              <button id="btn-exit-chamber" class="bme-btn rounded-lg border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/25">
+                Exit Chamber
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 3. CARDIAC CYCLE & BLOOD FLOW -->
+        <details id="acc-physiology" class="bme-accordion rounded-xl border border-navy-700/80 bg-navy-950/60">
+          <summary class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>
+              <span id="lbl-acc-cycle">Cardiac Cycle & Flow</span>
+            </span>
+            <svg class="acc-chevron h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="space-y-2 border-t border-navy-700/60 p-2">
+            <div class="flex items-center gap-1">
+              <button id="btn-cycle-play" class="bme-btn bme-btn-active flex-1 rounded-lg border border-navy-600 bg-navy-800 py-1 text-[11px] font-semibold text-teal-300">
+                <span id="lbl-cycle-play">Play</span>
+              </button>
+              <button id="btn-cycle-pause" class="bme-btn flex-1 rounded-lg border border-navy-600 bg-navy-800 py-1 text-[11px] font-semibold text-slate-200">
+                <span id="lbl-cycle-pause">Pause</span>
+              </button>
+              <button id="btn-cycle-reset" class="bme-btn rounded-lg border border-navy-600 bg-navy-800 px-2 py-1 text-[11px] text-slate-200 hover:border-teal-400" title="Reset Cycle">↺</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1">
+              <button id="btn-stage-atrial" data-stage="atrial_systole" class="cycle-stage-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-slate-200">Atrial</button>
+              <button id="btn-stage-ventricular" data-stage="ventricular_systole" class="cycle-stage-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-slate-200">Ventricular</button>
+              <button id="btn-stage-diastole" data-stage="diastole" class="cycle-stage-btn bme-btn rounded border border-navy-600 bg-navy-800 py-1 text-[10px] text-slate-200">Diastole</button>
+            </div>
+
+            <div class="rounded-lg border border-navy-700/80 bg-navy-900/90 p-1.5 text-[10px]">
+              <div id="cycle-phase-name" class="font-semibold text-teal-300 truncate">Ventricular Diastole</div>
+              <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-navy-950" dir="ltr">
+                <div id="cycle-progress-bar" class="h-full w-0 bg-teal-400"></div>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-slate-300" dir="ltr">
+                <span id="telemetry-av" class="text-emerald-400">AV: OPEN</span>
+                <span id="telemetry-sl" class="text-rose-400">SL: CLOSED</span>
+                <span id="telemetry-pressure">120/80</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <label id="lbl-cycle-speed" for="cycle-speed" class="font-mono text-[10px] text-slate-300">SPEED</label>
+              <input id="cycle-speed" type="range" min="0.2" max="2.0" step="0.1" value="1.0" class="flex-1" dir="ltr" />
+              <span id="cycle-speed-val" class="font-mono text-[10px] font-semibold text-teal-300" dir="ltr">1.0x</span>
+            </div>
+
+            <div class="flex items-center gap-1 pt-1 border-t border-navy-700/60">
+              <button id="btn-toggle-blood" class="bme-btn bme-btn-active flex-1 rounded-lg border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-teal-300">
+                <span id="lbl-toggle-blood">Blood Flow</span>
+              </button>
+              <button id="btn-blood-pause" class="bme-btn flex-1 rounded-lg border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-slate-200">
+                <span id="blood-pause-label">Pause Flow</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-around font-mono text-[10px]">
+              <span id="lbl-legend-deoxy" class="flex items-center gap-1 text-blue-400"><span class="h-2 w-2 rounded-full bg-blue-500"></span><span>Deoxy</span></span>
+              <span id="lbl-legend-oxy" class="flex items-center gap-1 text-rose-400"><span class="h-2 w-2 rounded-full bg-rose-500"></span><span>Oxy</span></span>
+            </div>
+          </div>
+        </details>
+
+        <!-- 4. ANATOMICAL STRUCTURES (19 COMPONENTS) -->
+        <details id="acc-anatomy" class="bme-accordion rounded-xl border border-navy-700/80 bg-navy-950/60" open>
+          <summary class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+              <span id="lbl-anatomy-header">Structures (19)</span>
+            </span>
+            <svg class="acc-chevron h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="space-y-1.5 border-t border-navy-700/60 p-2">
+            <div class="flex items-center gap-1">
+              <button id="btn-isolate-selected" class="bme-btn flex-1 rounded border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-teal-300 hover:border-teal-400">Isolate</button>
+              <button id="btn-restore-all" class="bme-btn flex-1 rounded border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-slate-200 hover:border-teal-400">Restore All</button>
+            </div>
+            <input id="anatomy-search" type="text" placeholder="Filter structures..." class="w-full rounded-lg border border-navy-600 bg-navy-900 px-2 py-1 text-[11px] text-slate-100 placeholder-slate-400 focus:border-teal-400 focus:outline-none" />
+            <div id="anatomy-list" class="max-h-60 space-y-1 overflow-y-auto pr-0.5"></div>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </aside>
+
+  <!-- ON-DEMAND FLOATING ANATOMICAL INFORMATION CARD (Shown ONLY when a structure is selected) -->
+  <aside id="floating-info-card" class="bme-panel fixed top-14 right-3 z-20 hidden w-[92vw] max-w-[310px] flex-col rounded-2xl shadow-2xl transition-all duration-200">
+    <div class="flex items-start justify-between gap-2 border-b border-navy-700/80 px-3.5 py-2.5">
+      <div>
+        <span id="info-badge" class="inline-block rounded bg-teal-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-teal-300 border border-teal-500/30">CHAMBER</span>
+        <h2 id="info-title" class="mt-0.5 text-sm font-bold text-white">Left Ventricle</h2>
+      </div>
+      <button id="btn-close-info" class="bme-btn rounded-lg p-1 text-slate-300 hover:bg-navy-700 hover:text-white" title="Close Information Card">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 border-b border-navy-700/60 bg-navy-950/50 px-3.5 py-1.5">
+      <button id="btn-card-isolate" class="bme-btn flex-1 rounded border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-teal-300 hover:border-teal-400">Isolate</button>
+      <button id="btn-card-hide" class="bme-btn flex-1 rounded border border-navy-600 bg-navy-800 py-1 text-[10px] font-medium text-slate-200 hover:border-teal-400">Hide</button>
+      <button id="btn-card-enter" class="bme-btn hidden flex-1 rounded border border-teal-500/40 bg-teal-500/20 py-1 text-[10px] font-semibold text-teal-200 hover:bg-teal-500/30">Enter</button>
+    </div>
+
+    <div class="max-h-[46vh] md:max-h-[62vh] space-y-2.5 overflow-y-auto p-3.5 text-xs leading-relaxed">
+      <div class="rounded-xl border border-navy-700/70 bg-navy-950/65 p-2">
+        <div id="lbl-sec-location" class="mb-0.5 font-mono text-[10px] font-semibold uppercase text-teal-400">Anatomical Location</div>
+        <p id="info-location" class="text-slate-200"></p>
+      </div>
+
+      <div class="rounded-xl border border-navy-700/70 bg-navy-950/65 p-2">
+        <div id="lbl-sec-function" class="mb-0.5 font-mono text-[10px] font-semibold uppercase text-teal-400">Main Physiological Function</div>
+        <p id="info-function" class="text-slate-200"></p>
+      </div>
+
+      <div>
+        <h3 id="lbl-sec-structure" class="mb-0.5 font-mono text-[10px] font-semibold uppercase text-slate-300">Structural & Histological Profile</h3>
+        <p id="info-structure" class="text-slate-200"></p>
+      </div>
+
+      <div>
+        <h3 id="lbl-sec-relations" class="mb-0.5 font-mono text-[10px] font-semibold uppercase text-slate-300">Spatial Relationships</h3>
+        <p id="info-relations" class="text-slate-200"></p>
+      </div>
+
+      <div class="rounded-xl border border-teal-500/35 bg-gradient-to-br from-teal-950/50 to-navy-900 p-2">
+        <div id="lbl-sec-bme" class="mb-0.5 font-mono text-[10px] font-semibold uppercase text-teal-300">Biomedical Engineering Focus</div>
+        <p id="info-bme" class="text-slate-100"></p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MOBILE COLLAPSIBLE BOTTOM TOOLBAR & EXPANDABLE DRAWER -->
+  <div id="mobile-bottom-shell" class="fixed bottom-0 left-0 right-0 z-30 flex flex-col md:hidden transition-transform duration-300">
+    <div id="mobile-sheet" class="bme-panel hidden max-h-[44vh] flex-col rounded-t-2xl border-b-0">
+      <div class="flex items-center justify-between border-b border-navy-700/80 px-3.5 py-2">
+        <span id="mobile-sheet-title" class="font-mono text-[11px] font-semibold uppercase text-teal-400">Controls</span>
+        <button id="btn-close-mobile-sheet" class="bme-btn rounded-lg bg-navy-800 px-2.5 py-0.5 text-xs text-slate-200">▼</button>
+      </div>
+      <div id="mobile-sheet-body" class="flex-1 overflow-y-auto p-2.5"></div>
+    </div>
+
+    <nav class="flex h-[52px] items-center justify-around border-t border-teal-500/25 bg-[#172536]/98 px-1.5 backdrop-blur-md">
+      <button data-mob-tab="views" class="mob-tab-btn bme-btn flex flex-col items-center justify-center rounded-lg px-2 py-1 text-[10px] font-medium text-slate-200">
+        <svg class="h-4 w-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>
+        <span id="lbl-mob-views">Views</span>
+      </button>
+      <button data-mob-tab="chambers" class="mob-tab-btn bme-btn flex flex-col items-center justify-center rounded-lg px-2 py-1 text-[10px] font-medium text-slate-200">
+        <svg class="h-4 w-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <span id="lbl-mob-chambers">Chambers</span>
+      </button>
+      <button data-mob-tab="cycle" class="mob-tab-btn bme-btn flex flex-col items-center justify-center rounded-lg px-2 py-1 text-[10px] font-medium text-slate-200">
+        <svg class="h-4 w-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span id="lbl-mob-cycle">Cycle</span>
+      </button>
+      <button data-mob-tab="anatomy" class="mob-tab-btn bme-btn flex flex-col items-center justify-center rounded-lg px-2 py-1 text-[10px] font-medium text-slate-200">
+        <svg class="h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span id="lbl-mob-anatomy">Anatomy</span>
+      </button>
+      <button id="btn-mob-reset" class="bme-btn flex flex-col items-center justify-center rounded-lg px-2 py-1 text-[10px] font-medium text-slate-200">
+        <svg class="h-4 w-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span id="lbl-mob-reset">Reset</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MAIN THREE.JS r160 SIMULATION MODULE -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 0. BILINGUAL DICTIONARY (ENGLISH / ARABIC MEDICAL & UI TRANSLATIONS)
+    // =========================================================================
+    let currentLang = 'en';
+
+    const UI_STRINGS = {
+      en: {
+        controlsBtn: 'Controls',
+        panelTitle: 'Lab Controls',
+        focusMode: 'Focus Mode',
+        exitFocus: 'Exit Focus Mode',
+        accViews: 'Views & Cutaway',
+        modeExternal: 'External',
+        modeInternal: 'Internal',
+        modeCutaway: 'Cutaway',
+        resetView: 'Reset',
+        viewAnterior: 'Anterior',
+        viewPosterior: 'Posterior',
+        viewSuperior: 'Superior',
+        viewInferior: 'Inferior',
+        accChambers: 'Chamber Exploration',
+        locationExternal: 'External View',
+        exitChamber: 'Exit Chamber',
+        stepRaTag: '1. ENTER',
+        stepRaName: 'Right Atrium',
+        stepRvTag: '2. TRICUSPID',
+        stepRvName: 'Right Ventricle',
+        stepLaTag: '3. ENTER',
+        stepLaName: 'Left Atrium',
+        stepLvTag: '4. MITRAL',
+        stepLvName: 'Left Ventricle',
+        inspectValves: 'Inspect Valves:',
+        valveTricuspid: 'Tricuspid',
+        valvePulmonary: 'Pulmonary',
+        valveMitral: 'Mitral',
+        valveAortic: 'Aortic',
+        moveFwd: 'Fwd ▲',
+        moveBack: 'Back ▼',
+        accCycle: 'Cardiac Cycle & Flow',
+        cyclePlay: 'Play',
+        cyclePause: 'Pause',
+        stageAtrial: 'Atrial',
+        stageVentricular: 'Ventricular',
+        stageDiastole: 'Diastole',
+        speedLabel: 'SPEED',
+        toggleBlood: 'Blood Flow',
+        pauseFlow: 'Pause Flow',
+        resumeFlow: 'Resume Flow',
+        legendDeoxy: 'Deoxy',
+        legendOxy: 'Oxy',
+        anatomyHeader: 'Structures (19)',
+        isolate: 'Isolate',
+        restoreAll: 'Restore All',
+        hideBtn: 'Hide',
+        showBtn: 'Show',
+        enterBtn: 'Enter Chamber',
+        searchPlaceholder: 'Filter structures...',
+        secLocation: 'Anatomical Location',
+        secFunction: 'Main Physiological Function',
+        secStructure: 'Structural & Histological Profile',
+        secRelations: 'Spatial Relationships',
+        secBme: 'Biomedical Engineering Focus',
+        mobViews: 'Views',
+        mobChambers: 'Chambers',
+        mobCycle: 'Cycle',
+        mobAnatomy: 'Anatomy',
+        mobReset: 'Reset',
+        clickToInspect: 'Click to inspect',
+        hideStructure: 'Hide Structure',
+        showStructure: 'Show Structure',
+        shownPrefix: 'Shown',
+        hiddenPrefix: 'Hidden',
+        toastSelectIsolate: 'Select an anatomical structure first to isolate it.',
+        toastIsolated: 'Isolated',
+        toastRestoredAll: 'Restored complete 19-structure cardiac model',
+        toastEntered: 'Entered',
+        toastExited: 'Exited to External View',
+        toastCutaway: 'Cutaway Mode: Compare thick LV wall (12–15mm) vs thinner RV wall (4–5mm)',
+        toastReset: 'Reset View & Restored Full Heart Model',
+        toastCycleReset: 'Cardiac Cycle reset to t = 0.00 s',
+        toastJumped: 'Jumped to',
+        toastBloodEnabled: 'Blood Flow Enabled',
+        toastBloodHidden: 'Blood Flow Hidden',
+        phaseAtrial: 'Atrial Systole (Active Filling)',
+        phaseVentIso: 'Ventricular Systole (Isovolumetric)',
+        phaseVentEjec: 'Ventricular Systole (Ejection)',
+        phaseDiasIso: 'Diastole (Isovolumetric Relax.)',
+        phaseDiasFill: 'Diastole (Passive Filling)',
+        avOpen: 'AV: OPEN',
+        avClosed: 'AV: CLOSED',
+        slOpen: 'SL: OPEN',
+        slClosed: 'SL: CLOSED',
+        categories: {
+          'Chamber': 'Chamber',
+          'Septum': 'Septum',
+          'Valve': 'Valve',
+          'Great Vessel': 'Great Vessel',
+          'Vasculature': 'Vasculature',
+          'Tissue Layer': 'Tissue Layer'
+        }
+      },
+      ar: {
+        controlsBtn: 'التحكم',
+        panelTitle: 'أدوات المختبر',
+        focusMode: 'وضع التركيز',
+        exitFocus: 'إنهاء التركيز',
+        accViews: 'المناظير والمقطع التشريحي',
+        modeExternal: 'خارجي',
+        modeInternal: 'داخلي',
+        modeCutaway: 'مقطعي',
+        resetView: 'إعادة ضبط',
+        viewAnterior: 'أمامي',
+        viewPosterior: 'خلفي',
+        viewSuperior: 'علوي',
+        viewInferior: 'سفلي',
+        accChambers: 'استكشاف الحجرات',
+        locationExternal: 'العرض الخارجي',
+        exitChamber: 'خروج',
+        stepRaTag: '١. دخول',
+        stepRaName: 'الأذين الأيمن',
+        stepRvTag: '٢. ثلاثي الشرفات',
+        stepRvName: 'البطين الأيمن',
+        stepLaTag: '٣. دخول',
+        stepLaName: 'الأذين الأيسر',
+        stepLvTag: '٤. التاجي',
+        stepLvName: 'البطين الأيسر',
+        inspectValves: 'فحص الصمامات:',
+        valveTricuspid: 'ثلاثي الشرفات',
+        valvePulmonary: 'الرئوي',
+        valveMitral: 'التاجي',
+        valveAortic: 'الأبهري',
+        moveFwd: 'أمام ▲',
+        moveBack: 'خلف ▼',
+        accCycle: 'الدورة القلبية وتدفق الدم',
+        cyclePlay: 'تشغيل',
+        cyclePause: 'إيقاف',
+        stageAtrial: 'أذيني',
+        stageVentricular: 'بطيني',
+        stageDiastole: 'انبساط',
+        speedLabel: 'السرعة',
+        toggleBlood: 'تدفق الدم',
+        pauseFlow: 'إيقاف التدفق',
+        resumeFlow: 'استئناف التدفق',
+        legendDeoxy: 'غير مؤكسج',
+        legendOxy: 'مؤكسج',
+        anatomyHeader: 'التراكيب (١٩)',
+        isolate: 'عزل',
+        restoreAll: 'استعادة الكل',
+        hideBtn: 'إخفاء',
+        showBtn: 'إظهار',
+        enterBtn: 'دخول الحجرة',
+        searchPlaceholder: 'ابحث عن تركيب...',
+        secLocation: 'الموقع التشريحي',
+        secFunction: 'الوظيفة الفسيولوجية الرئيسية',
+        secStructure: 'الوصف البنيوي والنسيجي',
+        secRelations: 'العلاقات المكانية المجاورة',
+        secBme: 'تطبيقات الهندسة الطبية الحيوية',
+        mobViews: 'المناظير',
+        mobChambers: 'الحجرات',
+        mobCycle: 'الدورة',
+        mobAnatomy: 'التشريح',
+        mobReset: 'إعادة ضبط',
+        clickToInspect: 'انقر للفحص التشريحي',
+        hideStructure: 'إخفاء التركيب',
+        showStructure: 'إظهار التركيب',
+        shownPrefix: 'تم إظهار',
+        hiddenPrefix: 'تم إخفاء',
+        toastSelectIsolate: 'يرجى تحديد تركيب تشريحي أولاً لعزله.',
+        toastIsolated: 'تم عزل',
+        toastRestoredAll: 'تمت استعادة النموذج التشريحي الكامل (١٩ تركيباً)',
+        toastEntered: 'تم الدخول إلى',
+        toastExited: 'تم الخروج إلى العرض الخارجي',
+        toastCutaway: 'وضع المقطع التشريحي: قارن سماكة جدار البطين الأيسر (١٢–١٥ مم) بالأيمن (٤–٥ مم)',
+        toastReset: 'تمت إعادة ضبط الكاميرا واستعادة نموذج القلب الكامل',
+        toastCycleReset: 'تمت إعادة ضبط الدورة القلبية إلى الزمن 0.00 ثانية',
+        toastJumped: 'الانتقال إلى طور',
+        toastBloodEnabled: 'تم تفعيل تصور تدفق الدم',
+        toastBloodHidden: 'تم إخفاء تصور تدفق الدم',
+        phaseAtrial: 'الانقباض الأذيني (الامتلاء النشط)',
+        phaseVentIso: 'الانقباض البطيني (متساوي الحجم)',
+        phaseVentEjec: 'الانقباض البطيني (طور القذف)',
+        phaseDiasIso: 'الانبساط القلبي (ارتخاء متساوي الحجم)',
+        phaseDiasFill: 'الانبساط القلبي (الامتلاء السلبي)',
+        avOpen: 'الأذيني البطيني: مفتوح',
+        avClosed: 'الأذيني البطيني: مغلق',
+        slOpen: 'الهلالي: مفتوح',
+        slClosed: 'الهلالي: مغلق',
+        categories: {
+          'Chamber': 'حجرة قلبية',
+          'Septum': 'حاجز قلبي',
+          'Valve': 'صمام قلبي',
+          'Great Vessel': 'وعاء دموي كبير',
+          'Vasculature': 'تروية تاجية',
+          'Tissue Layer': 'طبقة نسيجية'
+        }
+      }
+    };
+
+    const ANATOMY_DATA_AR = {
+      right_atrium: {
+        name: 'الأذين الأيمن',
+        location: 'الحد العلوي الخلفي الأيمن للقلب، ويستقبل العائد الوريدي الجهازي من الوريد الأجوف العلوي (من الأعلى)، والوريد الأجوف السفلي (من الأسفل)، والجيب التاجي.',
+        function: 'يستقبل الدم الوريدي غير المؤكسج (بمتوسط ضغط ~2–6 مم زئبق) وينقبض خلال الانقباض الأذيني لدفع آخر ~20% من حجم نهاية الانبساط عبر الصمام ثلاثي الشرفات إلى البطين الأيمن.',
+        structure: 'جيب وريدي أملس الجدار في الخلف، مفصول داخلياً بواسطة العرف الانتهائي (Crista Terminalis) عن العضلات المشطية البارزة في الأمام والأذينة اليمنى.',
+        relations: 'ينفصل إنسياً عن الأذين الأيسر بواسطة الحاجز بين الأذينين، ويتصل من الأسفل والأمام بالبطين الأيمن عبر الفتحة ثلاثية الشرفات.',
+        bme: 'الموقع التشريحي الأساسي لتثبيت أقطاب ناظمة القلب الاصطناعية (Pacemaker) عبر الأوردة، وتحديد موضع طرف القسطرة الوريدية المركزية عند الوصل الأجوفي الأذيني.'
+      },
+      left_atrium: {
+        name: 'الأذين الأيسر',
+        location: 'أكثر حجرات القلب خلفيةً، ويشكّل قاعدة القلب مباشرةً أمام المريء والأبهر الصدري النازل.',
+        function: 'يستقبل الدم المؤكسج من الأوردة الرئوية الأربعة (بمتوسط ضغط ~6–12 مم زئبق) ويعمل كخزان ومضخة مساعدة لملء البطين الأيسر عبر الصمام التاجي.',
+        structure: 'تجويف مكعب الشكل ذو جدران بطانية ملساء في الغالب، يحتوي على أربع فتحات للأوردة الرئوية في الخلف وأذينة يسرى متشعبة تمتد للأمام فوق جذر الجذع الرئوي.',
+        relations: 'يقع أسفل تفرع الجذع الرئوي، وأمام المريء، وأعلى وخلف البطين الأيسر.',
+        bme: 'الهدف الرئيسي لقسطرة الاستئصال بالترددات الراديوية أو التبريد لعزل الأوردة الرئوية في علاج الرجفان الأذيني، وأجهزة إغلاق الأذينة اليسرى للوقاية من الجلطات.'
+      },
+      right_ventricle: {
+        name: 'البطين الأيمن',
+        location: 'يشكّل معظم السطح الأمامي (القصي الضلعي) للقلب، ويلتف بشكل هلالي حول الوجه الأمامي للحاجز بين البطينين.',
+        function: 'يضخ الدم غير المؤكسج عبر الصمام الرئوي الهلالي إلى الجذع الرئوي ضد مقاومة وعائية رئوية منخفضة (ضغط انقباضي ~25 مم زئبق وانبساطي ~4 مم زئبق).',
+        structure: 'مقطع عرضي هلالي ذو جدار عضلي رقيق نسبياً (4–5 مم). يتميز بالترابيق اللحمية الخشنة، وثلاث عضلات حليمية، والحزمة المعدّلة (Moderator Band)، ومخرج أملس (القمع الشرياني).',
+        relations: 'ينفصل عن البطين الأيسر بواسطة الحاجز بين البطينين، وعن الأذين الأيمن بواسطة الصمام ثلاثي الشرفات.',
+        bme: 'يتأثر بشدة بارتفاع الحمل البعدي في الانصمام الرئوي وارتفاع ضغط الدم الرئوي؛ ويُراقب عبر قسطرة سوان-غانز وأجهزة دعم البطين الأيمن (RVAD).'
+      },
+      left_ventricle: {
+        name: 'البطين الأيسر',
+        location: 'يشكّل قمة القلب (المتجهة للأمام والأسفل واليسار عند الحيز الوربي الخامس) والسطح الرئوي الأيسر للقلب.',
+        function: 'يولّد ضغطاً هيدروليكياً مرتفعاً (~120 مم زئبق انقباضياً و~8 مم زئبق انبساطياً) لقذف الدم المؤكسج عبر الصمام الأبهري إلى الدورة الدموية الجهازية.',
+        structure: 'تجويف مخروطي ذو مقطع دائري وجدار عضلي سميك ثلاثي الطبقات (12–15 مم، أي أسمك بثلاثة أضعاف من البطين الأيمن)، ويضم عضلتين حليميتين كبيرتين أمامية وخلفية.',
+        relations: 'يحده إنسياً الحاجز بين البطينين، ومن الأعلى الفتحتان التاجية والأبهرية، ومن الخارج فروع الشريان التاجي الأيسر.',
+        bme: 'الهدف الأساسي لزراعة مضخات دعم البطين الأيسر (LVAD عند قمة البطين)، وعلاج إعادة التزامن القلبي (CRT)، ونمذجة الإجهاد الميكانيكي الحيوي بالعناصر المحدودة.'
+      },
+      interatrial_septum: {
+        name: 'الحاجز بين الأذينين',
+        location: 'حاجز ليفي عضلي مائل بزاوية ~45° عن المستوى السهمي يفصل بين الأذين الأيمن والأذين الأيسر.',
+        function: 'يحافظ على الفصل الهيموديناميكي التام بين الدم الوريدي غير المؤكسج في الأذين الأيمن والدم المؤكسج في الأذين الأيسر بعد الولادة.',
+        structure: 'يتكون من التحام الحاجز الأولي والحاجز الثانوي الجنينيين، ويتميز بانخفاض بيضاوي مركزي هو الحفرة البيضية (Fossa Ovalis) المحاطة بحافة بارزة.',
+        relations: 'يتصل من الأسفل بالحاجز الأذيني البطيني الغشائي والوريقة الحاجزية للصمام ثلاثي الشرفات.',
+        bme: 'مسار الوصول السريري للثقب عبر الحاجز (عبر الحفرة البيضية الرقيقة) أثناء التدخلات القلبية البنيوية، وموقع تثبيت سدادات عيوب الحاجز الأذيني (ASD/PFO).'
+      },
+      interventricular_septum: {
+        name: 'الحاجز بين البطينين',
+        location: 'حاجز منحني مائل بين البطين الأيمن والأيسر، يقابل خارجياً التلمين بين البطينين الأمامي والخلفي.',
+        function: 'يمنع التحويل الدموي بين البطينين ويساهم بفعالية في ميكانيكا القذف الانقباضي للبطين الأيسر.',
+        structure: 'ينقسم إلى جزء عضلي سفلي سميك (10–14 مم) وجزء غشائي علوي رقيق يقع أسفل الصمام الأبهري مباشرةً.',
+        relations: 'يحتضن حزمة هيس والفرعين الأيمن والأيسر لنظام التوصيل الكهربائي القلبي؛ ويُروّى عبر الفروع الثاقبة للشريان التاجي الأمامي النازل والخلفي النازل.',
+        bme: 'يستهدف في استئصال الحاجز لعلاج اعتلال عضلة القلب الضخامي الانسدادي، وإغلاق عيوب الحاجز البطيني (VSD) بالسدادات الحيوية أو النيتينول.'
+      },
+      tricuspid_valve: {
+        name: 'الصمام ثلاثي الشرفات',
+        location: 'الفتحة الأذينية البطينية اليمنى (مستوى الحيز الوربي الرابع–الخامس)، ويحرس الممر بين الأذين الأيمن والبطين الأيمن.',
+        function: 'يسمح بتدفق الدم الانبساطي بسلاسة إلى البطين الأيمن ويغلق بإحكام أثناء الانقباض البطيني لمنع ارتجاع الدم إلى الأذين الأيمن.',
+        structure: 'يتكون من حلقة ليفية وثلاث شرفات متميزة (أمامية وخلفية وحاجزية) وحبال وترية (Chordae Tendineae) ترتبط بثلاث عضلات حليمية في البطين الأيمن.',
+        relations: 'يقع إنسياً وأسفل الجذر الأبهري؛ وترتبط وريقته الحاجزية مباشرةً بالحاجز الغشائي بالقرب من العقدة الأذينية البطينية.',
+        bme: 'تتطلب عمليات إصلاح الصمام ثلاثي الشرفات بالقسطرة تجنب إصابة العقدة الأذينية البطينية المجاورة والشريان التاجي الأيمن.'
+      },
+      mitral_valve: {
+        name: 'الصمام التاجي (ثنائي الشرفات)',
+        location: 'الفتحة الأذينية البطينية اليسرى، ويثبّت مدخل البطين الأيسر.',
+        function: 'يفتح أثناء الانبساط البطيني لملء البطين الأيسر بسرعة ويتحمل ضغوطاً انقباضية عالية (~120–140 مم زئبق) دون تدلٍ نحو الأذين الأيسر.',
+        structure: 'جهاز ثنائي الشرفات يضم حلقة ليفية سرجية ديناميكية، ووريقة أمامية كبيرة، ووريقة خلفية هلالية، وحبالاً وترية كثيفة، وعضلتين حليميتين.',
+        relations: 'يشترك في استمرارية ليفية (الستار الأبهري التاجي) مع الشرفتين اليسرى واللاتاجية للصمام الأبهري.',
+        bme: 'يتعرض لإجهاد ميكانيكي دوري مرتفع (~3 مليارات دورة في العمر)، ويُنمذج بكثافة في محاكاة التفاعل بين الموائع والهياكل (FSI) لتطوير الصمامات الاصطناعية.'
+      },
+      pulmonary_valve: {
+        name: 'الصمام الرئوي',
+        location: 'قمة مخرج البطين الأيمن (القمع الشرياني)، عند الوصل مع الشريان الرئوي الرئيسي.',
+        function: 'يفتح أثناء الانقباض البطيني عندما يتجاوز ضغط البطين الأيمن الضغط الانبساطي للشريان الرئوي (~8–10 مم زئبق)، ويغلق مع بداية الانبساط لمنع الارتجاع الرئوي.',
+        structure: 'ثلاث شرفات هلالية رقيقة تشبه الجيوب (أمامية ويسرى ويمنى) مزودة بعقيدات ليفية مركزية، وتفتقر إلى الحبال الوترية.',
+        relations: 'يقع أمام وأعلى وإلى اليسار قليلاً من الصمام الأبهري.',
+        bme: 'يُستبدل بشكل شائع في أمراض القلب الخلقية (مثل رباعية فالو) باستخدام صمامات رئوية عبر القسطرة أو كطعم ذاتي في إجراء روس (Ross Procedure).'
+      },
+      aortic_valve: {
+        name: 'الصمام الأبهري',
+        location: 'الهيكل الليفي المركزي للقلب عند مخرج البطين الأيسر المؤدي إلى الأبهر الصاعد.',
+        function: 'يفتح بسرعة أثناء القذف البطيني عندما يتجاوز ضغط البطين الأيسر الضغط الانبساطي للأبهر (~80 مم زئبق) ويغلق بإحكام للحفاظ على تروية الشرايين التاجية.',
+        structure: 'ثلاث شرفات هلالية متينة (تاجية يمنى وتاجية يسرى ولاتاجية) تقابل ثلاثة جيوب في جذر الأبهر تُعرف بجيوب فالسالفا (Sinuses of Valsalva).',
+        relations: 'يتوسط بين الصمام التاجي وثلاثي الشرفات والرئوي؛ وتنشأ فوهات الشرايين التاجية أعلى شرفاته مباشرةً.',
+        bme: 'المحور الرئيسي لتقنية زراعة الصمام الأبهري عبر القسطرة (TAVI/TAVR) باستخدام دعامات النيتينول أو الكوبالت-كروم ذات الوريقات الحيوية.'
+      },
+      aorta: {
+        name: 'الشريان الأبهر (الأورطي)',
+        location: 'ينشأ من قاعدة البطين الأيسر (الأبهر الصاعد)، ويتقوس للخلف واليسار فوق التفرع الرئوي (قوس الأبهر)، ثم ينزل بمحاذاة العمود الفقري الصدري (الأبهر النازل).',
+        function: 'ينقل الدم المؤكسج إلى الدورة الدموية الجهازية ويعمل كخزان مرن (تأثير Windkessel) يخزن الطاقة الحركية الانقباضية لاستدامة التدفق الانبساطي.',
+        structure: 'شريان مرن كبير ذو طبقة وسطى سميكة غنية بصفائح الإيلاستين والعضلات الملساء، ويعطي ثلاثة فروع رئيسية من القوس.',
+        relations: 'يمر فوق الشريان الرئوي الأيمن والقصبة الهوائية الرئيسية اليسرى.',
+        bme: 'يُدرس لقياس سرعة موجة النبض (PWV)، وميكانيكا تصلب الشرايين، وتصميم الدعامات المغطاة لإصلاح أمهات الدم الأبهرية (TEVAR).'
+      },
+      pulmonary_artery: {
+        name: 'الشريان الرئوي',
+        location: 'يصعد الجذع الرئوي أمامياً من القمع الشرياني للبطين الأيمن ويتفرع أسفل قوس الأبهر إلى الشريانين الرئويين الأيمن والأيسر.',
+        function: 'يحمل الدم الوريدي غير المؤكسج من البطين الأيمن مباشرةً إلى الشبكات الشعرية السنخية في الرئتين لإجراء التبادل الغازي.',
+        structure: 'وعاء مرن واسع رقيق الجدار عالي المطاوعة (القطر ~25–30 مم) يعمل تحت ضغوط فسيولوجية منخفضة (~25/8 مم زئبق).',
+        relations: 'يكون أمام الأبهر الصاعد في البداية ثم يلتف نحو اليسار قبل انقسامه أسفل قوس الأبهر.',
+        bme: 'موقع زرع مستشعرات ضغط الشريان الرئوي اللاسلكية (مثل CardioMEMS) للمراقبة الهيموديناميكية عن بُعد لمرضى قصور القلب.'
+      },
+      pulmonary_veins: {
+        name: 'الأوردة الرئوية',
+        location: 'أربعة أوردة (علوي وسفلي أيسر، وعلوي وسفلي أيمن) تخرج من سرة الرئة وتصب في الجدار الخلفي للأذين الأيسر.',
+        function: 'تعيد الدم المؤكسج حديثاً من الشعيرات الدموية الرئوية إلى الأذين الأيسر.',
+        structure: 'أوعية رقيقة الجدار خالية من الصمامات، تحتوي على أكمام من الخلايا العضلية القلبية تمتد لمسافة 1–2 سم من جدار الأذين الأيسر.',
+        relations: 'تمر الأوردة الرئوية اليمنى خلف الأذين الأيمن والوريد الأجوف العلوي، بينما تمر اليسرى أمام الأبهر الصدري النازل.',
+        bme: 'تحتوي الأكمام العضلية عند فوهات الأوردة الرئوية على بؤر كهربائية منتبذة مسؤولة عن إطلاق >90% من نوبات الرجفان الأذيني.'
+      },
+      superior_vena_cava: {
+        name: 'الوريد الأجوف العلوي',
+        location: 'ينزل عمودياً على طول المنصف العلوي الأيمن ليصب في الجزء العلوي من الأذين الأيمن عند مستوى الغضروف الضلعي الثالث الأيمن.',
+        function: 'يصرف الدم الوريدي غير المؤكسج من الرأس والرقبة والطرفين العلويين والصدر إلى الأذين الأيمن.',
+        structure: 'وريد جهازي واسع القطر منخفض الضغط (~20 مم) يتكون من اتحاد الوريدين العضديين الرأسيين الأيمن والأيسر، ويخلو من الصمامات.',
+        relations: 'يقع مباشرةً إلى يمين الأبهر الصاعد وأمام الشريان الرئوي الأيمن.',
+        bme: 'القناة الوعائية الرئيسية للقساطر الوريدية المركزية، وأسلاك ناظمة القلب، وقنيات التصريف الوريدي العلوي أثناء المجازة القلبية الرئوية (CPB).'
+      },
+      inferior_vena_cava: {
+        name: 'الوريد الأجوف السفلي',
+        location: 'يخترق الوتر المركزي للحجاب الحاجز عند مستوى الفقرة الصدرية الثامنة (T8) ويصب فوراً في القاع السفلي الخلفي للأذين الأيمن.',
+        function: 'يعيد الدم غير المؤكسج من البطن والحوض والطرفين السفليين إلى الأذين الأيمن.',
+        structure: 'أكبر وريد في جسم الإنسان (قطره ~25–30 مم)، ويحرس فتحته في الأذين الأيمن طية هلالية أثرية تُعرف بصمام أوستاش.',
+        relations: 'يصعد إلى يمين الأبهر البطني والعمود الفقري قبل اختراق التامور الليفي.',
+        bme: 'المسار الرئيسي للقسطرة القلبية الفخذية، وإدخال صمامات القلب عبر القسطرة، وقساطر رسم الخرائط الكهربائية، ومرشحات الوريد الأجوف السفلي.'
+      },
+      coronary_arteries: {
+        name: 'الشرايين التاجية',
+        location: 'تنشأ من الجيبين الأبهريين الأيمن والأيسر (جيوب فالسالفا) وتسير داخل الأتلام التاجية على سطح النخاب القلبي.',
+        function: 'تغذي عضلة القلب بالدم المؤكسج (~250 مل/دقيقة في الراحة)، وتتم معظم التروية التاجية خلال الانبساط البطيني عندما يزول انضغاط العضلة.',
+        structure: 'يتفرع الشريان التاجي الرئيسي الأيسر إلى الأمامي النازل (LAD) والمنعطف (LCx)، بينما يسير التاجي الأيمن (RCA) في التلم الأذيني البطيني الأيمن.',
+        relations: 'ترافقها الأوردة القلبية التي تصب في الجيب التاجي في الخلف.',
+        bme: 'تتعرض لإجهاد قص جداري متذبذب عند التفرعات مما يهيئ لتصلب الشرايين؛ وهي الموقع الأساسي لزراعة الدعامات الدوائية وجراحة مجازة الشرايين التاجية (CABG).'
+      },
+      myocardium: {
+        name: 'عضلة القلب (Myocardium)',
+        location: 'الطبقة العضلية الوسطى السميكة المحصورة بين النخاب الخارجي والشغاف الداخلي في جميع حجرات القلب الأربع.',
+        function: 'تولّد القوة الانقباضية النشطة عبر اقتران الاستثارة-الانقباض (تداخل خيوط الأكتين والميوسين المحفز بالكالسيوم) لقذف الدم.',
+        structure: 'خلايا عضلية قلبية مخططة ومتفرعة متصلة بأقراص مقحمة (مواصل فجوية)، تبلغ سماكتها ~12–15 مم في البطين الأيسر مقابل ~4–5 مم في البطين الأيمن.',
+        relations: 'مدعومة بنيوياً بشبكة الكولاجين خارج الخلوية والهيكل الليفي للقلب.',
+        bme: 'تتميز بخصائص ميكانيكية فائقة المرونة متباينة الخواص؛ وتُنمذج حاسوبياً وتُستهدف برقع هندسة الأنسجة القلبية والخلايا الجذعية.'
+      },
+      endocardium: {
+        name: 'شغاف القلب (Endocardium)',
+        location: 'الغشاء الداخلي اللامع المبطن للتجاويف الداخلية لجميع حجرات القلب الأربع والعضلات الحليمية ووريقات الصمامات.',
+        function: 'يوفر سطحاً بطانياً فائق النعومة مضاداً للتخثر يقلل اضطراب تدفق الدم وتنشيط الصفائح الدموية، وينظم انقباض العضلة القلبية.',
+        structure: 'طبقة مفردة من الخلايا البطانية الحرشفية تستند إلى غشاء قاعدي ونسيج ضام تحت الشغاف يحتوي على ألياف بيركنجي الموصلة.',
+        relations: 'يتصل باستمرارية مع البطانة الداخلية (Tunica Intima) لجميع الأوعية الدموية الكبرى الداخلة والخارجة من القلب.',
+        bme: 'معيار تصميمي حاسم في المواد الحيوية: تهدف الطلاءات المتوافقة دموياً في القلوب الاصطناعية والدعامات إلى محاكاة الشحنة والنعومة المضادة للتخثر للشغاف.'
+      },
+      epicardium: {
+        name: 'نخاب القلب (Epicardium)',
+        location: 'الطبقة المصلية الخارجية (التامور الحشوي) الملتصقة بإحكام بالسطح الخارجي لعضلة القلب والأوعية التاجية.',
+        function: 'يفرز سائلاً مصلياً مزلقاً في التجويف التاموري لإزالة الاحتكاك أثناء انقباض القلب، ويحتضن الأوعية التاجية الرئيسية والأعصاب الذاتية.',
+        structure: 'طبقة مفردة من خلايا المتوسطة (Mesothelium) مدعومة بنسيج ضام ليفي مرن وكمية متفاوتة من النسيج الدهني تحت النخاب.',
+        relations: 'ينعكس عند جذور الأوعية الكبرى ليتصل بالتامور الجداري.',
+        bme: 'يُوصل إليه عبر البزل تحت الرهابة لاستئصال بؤر تسرع القلب البطيني أو تثبيت أقطاب تنظيم ضربات القلب النخابية.'
+      }
+    };
+
+    const CHAMBER_LABELS_AR = {
+      right_atrium: 'داخل الأذين الأيمن',
+      tricuspid_view: 'الصمام ثلاثي الشرفات',
+      right_ventricle: 'داخل البطين الأيمن',
+      pulmonary_view: 'الصمام الرئوي',
+      left_atrium: 'داخل الأذين الأيسر',
+      mitral_view: 'الصمام التاجي',
+      left_ventricle: 'داخل البطين الأيسر',
+      aortic_view: 'الصمام الأبهري'
+    };
+
+    const EXTERNAL_VIEW_LABELS_AR = {
+      anterior: 'المنظور الأمامي',
+      posterior: 'المنظور الخلفي',
+      superior: 'المنظور العلوي',
+      inferior: 'المنظور السفلي'
+    };
+
+    function t(key) {
+      return UI_STRINGS[currentLang][key] || UI_STRINGS.en[key] || key;
+    }
+
+    function getLocalizedAnatomy(item) {
+      if (currentLang === 'ar' && ANATOMY_DATA_AR[item.id]) {
+        const ar = ANATOMY_DATA_AR[item.id];
+        return {
+          ...item,
+          name: ar.name,
+          categoryLabel: UI_STRINGS.ar.categories[item.category] || item.category,
+          location: ar.location,
+          function: ar.function,
+          structure: ar.structure,
+          relations: ar.relations,
+          bme: ar.bme
+        };
+      }
+      return {
+        ...item,
+        categoryLabel: UI_STRINGS.en.categories[item.category] || item.category
+      };
+    }
+
+    // =========================================================================
+    // 1. SCIENTIFIC ANATOMICAL KNOWLEDGE BASE (19 STRUCTURES)
+    // =========================================================================
+    const ANATOMY_DATA = [
+      {
+        id: 'right_atrium',
+        name: 'Right Atrium',
+        category: 'Chamber',
+        colorHex: '#3b82f6',
+        chamberWaypoint: 'right_atrium',
+        location: 'Right superior-posterior border of the heart, receiving systemic venous return from the Superior Vena Cava (superiorly), Inferior Vena Cava (inferiorly), and Coronary Sinus.',
+        function: 'Receives deoxygenated systemic blood (mean pressure ~2–6 mmHg) and contracts during atrial systole to deliver the final ~20% end-diastolic volume kick across the tricuspid valve into the right ventricle.',
+        structure: 'Smooth posterior sinus venarum derived from the embryonic sinus venosus, separated internally by the crista terminalis from the ridged anterior pectinate muscles and right auricle (atrial appendage).',
+        relations: 'Separated medially from the left atrium by the interatrial septum; communicates inferiorly-anteriorly with the right ventricle via the tricuspid orifice.',
+        bme: 'Primary anatomical site for transvenous pacemaker/ICD right atrial pacing leads (typically anchored in the right atrial appendage) and central venous catheter tip positioning at the cavoatrial junction.'
+      },
+      {
+        id: 'left_atrium',
+        name: 'Left Atrium',
+        category: 'Chamber',
+        colorHex: '#ef4444',
+        chamberWaypoint: 'left_atrium',
+        location: 'Most posterior chamber of the heart, forming the cardiac base directly anterior to the esophagus and descending thoracic aorta.',
+        function: 'Collects oxygenated blood from the four pulmonary veins (mean pressure ~6–12 mmHg) and acts as both a reservoir and contractile booster pump filling the left ventricle through the mitral valve.',
+        structure: 'Cuboidal cavity with predominantly smooth endocardial walls, four posterior pulmonary vein ostia, and a trabeculated left atrial appendage (LAA) projecting anteriorly over the pulmonary trunk root.',
+        relations: 'Lies inferior to the bifurcation of the pulmonary trunk, anterior to the esophagus, and superior-posterior to the left ventricle.',
+        bme: 'Frequent target for catheter-based radiofrequency/cryoablation pulmonary vein isolation (PVI) in atrial fibrillation, and percutaneous LAA occlusion devices to prevent thromboembolic stroke.'
+      },
+      {
+        id: 'right_ventricle',
+        name: 'Right Ventricle',
+        category: 'Chamber',
+        colorHex: '#2563eb',
+        chamberWaypoint: 'right_ventricle',
+        location: 'Forms the majority of the anterior (sternocostal) surface of the heart, curving crescentically around the anterior aspect of the interventricular septum.',
+        function: 'Pumps deoxygenated blood through the pulmonary semilunar valve into the pulmonary trunk against low pulmonary vascular resistance (peak systolic pressure ~25 mmHg, end-diastolic ~4 mmHg).',
+        structure: 'Crescentic cross-section with a relatively thin myocardial wall (4–5 mm). Features coarse trabeculae carneae ridges, three papillary muscles, the moderator band (septomarginal trabecula), and a smooth outflow tract (conus arteriosus).',
+        relations: 'Separated from the left ventricle by the interventricular septum and from the right atrium by the tricuspid valve.',
+        bme: 'Vulnerable to afterload elevation in pulmonary embolism or pulmonary hypertension; monitored via Swan-Ganz pulmonary artery catheterization and right ventricular assist devices (RVADs).'
+      },
+      {
+        id: 'left_ventricle',
+        name: 'Left Ventricle',
+        category: 'Chamber',
+        colorHex: '#dc2626',
+        chamberWaypoint: 'left_ventricle',
+        location: 'Forms the cardiac apex (pointing anteriorly, inferiorly, and to the left at the 5th intercostal space) and the left pulmonary surface of the heart.',
+        function: 'Generates high hydraulic pressure (~120 mmHg systolic, ~8 mmHg end-diastolic) to eject oxygenated blood across the aortic valve into the systemic arterial circulation.',
+        structure: 'Conical cavity with circular cross-section and a thick, triple-layered helical myocardium (12–15 mm, ~3x thicker than the RV). Contains fine trabeculae carneae and two massive anterior and posterior papillary muscles.',
+        relations: 'Bounded medially by the interventricular septum, superiorly by the mitral and aortic orifices, and externally by the left coronary arterial branches.',
+        bme: 'Primary target for Left Ventricular Assist Devices (LVADs — inflow cannula inserted at the LV apex), cardiac resynchronization therapy (CRT), and biomechanical finite-element strain modeling.'
+      },
+      {
+        id: 'interatrial_septum',
+        name: 'Interatrial Septum',
+        category: 'Septum',
+        colorHex: '#8b5cf6',
+        location: 'Oblique fibromuscular partition oriented at ~45° to the sagittal plane separating the right and left atrial chambers.',
+        function: 'Maintains complete hemodynamic separation between low-pressure deoxygenated right atrial blood and oxygenated left atrial blood postnatally.',
+        structure: 'Composed of fused embryonic septum primum and septum secundum, featuring a central oval depression—the Fossa Ovalis—with a prominent raised margin (limbus fossae ovalis).',
+        relations: 'Continuous inferiorly with the membranous atrioventricular septum and the septal leaflet of the tricuspid valve.',
+        bme: 'Clinical access route for transseptal puncture (via the thin fossa ovalis) during structural heart interventions (MitraClip, left atrial ablation) and closure site for ASD/PFO septal occluders.'
+      },
+      {
+        id: 'interventricular_septum',
+        name: 'Interventricular Septum',
+        category: 'Septum',
+        colorHex: '#a855f7',
+        location: 'Curved partition angled obliquely between the right and left ventricles, corresponding externally to the anterior and posterior interventricular sulci.',
+        function: 'Prevents interventricular shunting and contributes significantly to left ventricular systolic ejection mechanics by bulging toward the LV during contraction.',
+        structure: 'Divided into a thick, inferior muscular part (10–14 mm) and a thin, superior fibrous membranous part situated just beneath the aortic valve.',
+        relations: 'Houses the Bundle of His and the left and right bundle branches of the cardiac conduction system; perfused by septal perforators of the LAD and PDA.',
+        bme: 'Involved in hypertrophic obstructive cardiomyopathy (septal myectomy/alcohol ablation) and congenital ventricular septal defects (VSD) requiring bioresorbable or nitinol occluder implants.'
+      },
+      {
+        id: 'tricuspid_valve',
+        name: 'Tricuspid Valve',
+        category: 'Valve',
+        colorHex: '#38bdf8',
+        chamberWaypoint: 'tricuspid_view',
+        location: 'Right atrioventricular orifice (4th–5th intercostal level), guarding the passage between the right atrium and right ventricle.',
+        function: 'Permits unimpeded diastolic inflow into the right ventricle and closes tightly during ventricular systole to prevent regurgitation into the right atrium.',
+        structure: 'Consists of a fibrous annulus, three distinct cusps (anterior, posterior, and septal leaflets), chordae tendineae collagen cords, and three RV papillary muscles.',
+        relations: 'Located medial and inferior to the aortic root; its septal leaflet attaches directly to the membranous interventricular septum near the AV node.',
+        bme: 'Transcatheter tricuspid edge-to-edge repair (T-TEER) and annuloplasty rings must avoid damaging the nearby AV node and right coronary artery running in the adjacent AV groove.'
+      },
+      {
+        id: 'mitral_valve',
+        name: 'Mitral Valve',
+        category: 'Valve',
+        colorHex: '#fb7185',
+        chamberWaypoint: 'mitral_view',
+        location: 'Left atrioventricular orifice, anchoring the inlet of the left ventricle.',
+        function: 'Opens during ventricular diastole for rapid LV filling and withstands peak systolic pressures (~120–140 mmHg) without prolapsing into the left atrium.',
+        structure: 'Bicuspid apparatus comprising a dynamic saddle-shaped fibrous annulus, a large sail-like anterior (aortic) leaflet, a crescentic posterior (mural) leaflet, dense chordae tendineae, and anterolateral/posteromedial papillary muscles.',
+        relations: 'Shares fibrous continuity (aortomitral curtain) with the left and non-coronary cusps of the aortic valve.',
+        bme: 'Subject to high cyclic mechanical stress (~3 billion cycles/lifetime). Modeled extensively in fluid-structure interaction (FSI) simulations for mechanical bileaflet valves, bioprosthetic valves, and transcatheter mitral valve replacement (TMVR).'
+      },
+      {
+        id: 'pulmonary_valve',
+        name: 'Pulmonary Valve',
+        category: 'Valve',
+        colorHex: '#0ea5e9',
+        chamberWaypoint: 'pulmonary_view',
+        location: 'Summit of the right ventricular outflow tract (conus arteriosus), at the junction with the main pulmonary artery.',
+        function: 'Opens during ventricular systole when RV pressure exceeds pulmonary arterial diastolic pressure (~8–10 mmHg), and snaps shut at the onset of diastole to prevent pulmonary regurgitation.',
+        structure: 'Three thin, pocket-like semilunar cusps (anterior, left, and right) with central fibrous nodules (of Arantius) and lunules; lacks chordae tendineae.',
+        relations: 'Positioned anterior, superior, and slightly to the left of the aortic valve.',
+        bme: 'Commonly replaced in congenital heart disease (Tetralogy of Fallot) using transcatheter pulmonary valves (e.g., Melody/Harmony) or harvested as a living autograft in the Ross procedure.'
+      },
+      {
+        id: 'aortic_valve',
+        name: 'Aortic Valve',
+        category: 'Valve',
+        colorHex: '#f43f5e',
+        chamberWaypoint: 'aortic_view',
+        location: 'Central fibrous skeleton of the heart at the left ventricular outflow tract (LVOT) leading into the ascending aorta.',
+        function: 'Opens rapidly during ventricular ejection when LV pressure exceeds aortic diastolic pressure (~80 mmHg) and closes briskly at dicrotic notch pressure to maintain coronary perfusion.',
+        structure: 'Three robust semilunar cusps (right coronary, left coronary, and non-coronary) opposing three dilated aortic root pockets—the Sinuses of Valsalva—which generate vortex eddies aiding smooth valve closure.',
+        relations: 'Centrally wedged between the mitral, tricuspid, and pulmonary valves; right and left coronary ostia arise just above its cusps.',
+        bme: 'Gold-standard focus of Transcatheter Aortic Valve Implantation (TAVI/TAVR) using self-expanding nitinol or balloon-expandable cobalt-chromium stents with bovine/porcine pericardial leaflets.'
+      },
+      {
+        id: 'aorta',
+        name: 'Aorta',
+        category: 'Great Vessel',
+        colorHex: '#e11d48',
+        location: 'Arises from the LV base (Ascending Aorta), arches posteriorly and leftward over the pulmonary bifurcation (Aortic Arch), and descends along the thoracic spine (Descending Aorta).',
+        function: 'Conducts oxygenated blood to the systemic circulation and acts as a vital elastic compliance chamber (Windkessel effect), storing systolic kinetic energy to sustain continuous diastolic blood flow.',
+        structure: 'Large elastic artery with a thick tunica media rich in concentric elastin lamellae and smooth muscle. Gives off coronary arteries at the root and three arch branches: Brachiocephalic, Left Common Carotid, and Left Subclavian.',
+        relations: 'Overlies the right pulmonary artery and left main bronchus; curves around the ligamentum arteriosum.',
+        bme: 'Studied for pulse wave velocity (PWV), arterial stiffness biomechanics, thoracic endovascular aortic repair (TEVAR) stent-grafts, and hemodynamic shear stress in aneurysm formation.'
+      },
+      {
+        id: 'pulmonary_artery',
+        name: 'Pulmonary Artery',
+        category: 'Great Vessel',
+        colorHex: '#0284c7',
+        location: 'Pulmonary trunk ascends anteriorly from the RV conus arteriosus and bifurcates beneath the aortic arch into the Right and Left Pulmonary Arteries.',
+        function: 'Carries deoxygenated venous blood from the right ventricle directly to the bilateral pulmonary alveolar capillary beds for gas exchange.',
+        structure: 'Wide, thin-walled, highly compliant elastic vessel (diameter ~25–30 mm) operating at low physiological pressures (~25/8 mmHg).',
+        relations: 'Initially anterior to the ascending aorta, then spirals to the left before dividing inferior to the aortic arch.',
+        bme: 'Site of wireless implantable pulmonary artery pressure sensors (e.g., CardioMEMS) used for remote hemodynamic management of heart failure patients.'
+      },
+      {
+        id: 'pulmonary_veins',
+        name: 'Pulmonary Veins',
+        category: 'Great Vessel',
+        colorHex: '#fb7185',
+        location: 'Four vessels (Left Superior, Left Inferior, Right Superior, Right Inferior) emerging from the lung hila and entering the posterior wall of the left atrium.',
+        function: 'Return freshly oxygenated blood from the pulmonary capillary beds to the left atrium.',
+        structure: 'Thin-walled vessels lacking venous valves, featuring sleeves of cardiac myocytes extending 1–2 cm from the left atrial wall onto the venous adventitia.',
+        relations: 'Right pulmonary veins pass posterior to the right atrium and SVC; left pulmonary veins pass anterior to the descending thoracic aorta.',
+        bme: 'Myocardial sleeves inside the pulmonary vein ostia contain ectopic pacemaker foci responsible for triggering >90% of paroxysmal atrial fibrillation episodes.'
+      },
+      {
+        id: 'superior_vena_cava',
+        name: 'Superior Vena Cava',
+        category: 'Great Vessel',
+        colorHex: '#1d4ed8',
+        location: 'Descends vertically along the right upper mediastinum to enter the superior aspect of the right atrium at the level of the 3rd right costal cartilage.',
+        function: 'Drains deoxygenated venous blood from the head, neck, upper limbs, and thorax into the right atrium.',
+        structure: 'Large-caliber, low-pressure systemic vein (~20 mm diameter) formed by the union of the right and left brachiocephalic veins; devoid of valves.',
+        relations: 'Lies immediately to the right of the ascending aorta and anterior to the right pulmonary artery and right superior pulmonary vein.',
+        bme: 'Primary vascular conduit for central venous lines, transvenous pacemaker leads, and superior venous drainage cannulae during cardiopulmonary bypass (CPB) and VA-ECMO.'
+      },
+      {
+        id: 'inferior_vena_cava',
+        name: 'Inferior Vena Cava',
+        category: 'Great Vessel',
+        colorHex: '#1e40af',
+        location: 'Pierces the central tendon of the diaphragm at the T8 vertebral level and immediately enters the inferior-posterior floor of the right atrium.',
+        function: 'Returns deoxygenated blood from the abdomen, pelvis, and lower extremities to the right atrium.',
+        structure: 'Largest vein in the human body (~25–30 mm diameter), guarded at its right atrial ostium by a rudimentary crescentic fold—the Eustachian valve.',
+        relations: 'Ascends to the right of the abdominal aorta and vertebral column before piercing the fibrous pericardium.',
+        bme: 'Essential access highway for femoral venous catheterization, transcatheter valve delivery sheaths, electrophysiology mapping catheters, and IVC filter placement.'
+      },
+      {
+        id: 'coronary_arteries',
+        name: 'Coronary Arteries',
+        category: 'Vasculature',
+        colorHex: '#f97316',
+        location: 'Arise from the left and right aortic sinuses (Sinuses of Valsalva) and course within the epicardial atrioventricular and interventricular sulci.',
+        function: 'Deliver oxygenated blood (~250 mL/min at rest, ~5% of cardiac output) to the myocardium, perfusing predominantly during ventricular diastole when intramural compression relaxes.',
+        structure: 'Left Main Coronary Artery (LMCA) bifurcates into the Left Anterior Descending (LAD) and Left Circumflex (LCx); Right Coronary Artery (RCA) courses in the right AV groove giving off marginal and posterior descending (PDA) branches.',
+        relations: 'Accompanied by the cardiac veins (great, middle, and small cardiac veins) draining into the coronary sinus.',
+        bme: 'Subject to oscillatory wall shear stress at bifurcations predisposing to atherosclerosis; primary site for drug-eluting coronary stents, FFR pressure-wire diagnostics, and CABG bypass grafting.'
+      },
+      {
+        id: 'myocardium',
+        name: 'Myocardium',
+        category: 'Tissue Layer',
+        colorHex: '#b91c1c',
+        location: 'Middle, bulk contractile muscular layer sandwiched between the outer epicardium and inner endocardium across all four chambers.',
+        function: 'Generates active contractile force via excitation-contraction coupling (Ca²⁺-induced actin-myosin cross-bridging) to eject blood.',
+        structure: 'Striated, branching cardiomyocytes joined by intercalated discs (gap junctions + desmosomes) arranged in counter-wound helical fiber sheets. Thickness: ~12–15 mm in LV vs. ~4–5 mm in RV.',
+        relations: 'Supported structurally by the extracellular collagen matrix and the cardiac fibrous skeleton.',
+        bme: 'Exhibits anisotropic hyperelastic material properties; modeled in computational cardiac electro-mechanics and targeted by myocardial tissue engineering patches and stem cell scaffolds.'
+      },
+      {
+        id: 'endocardium',
+        name: 'Endocardium',
+        category: 'Tissue Layer',
+        colorHex: '#f472b6',
+        location: 'Innermost glistening membrane lining the internal cavities of all four cardiac chambers, papillary muscles, chordae tendineae, and valve leaflets.',
+        function: 'Provides an ultra-smooth, non-thrombogenic endothelial interface minimizing blood flow turbulence and platelet activation, while regulating myocardial contractility via paracrine nitric oxide/endothelin signaling.',
+        structure: 'Single layer of squamous endothelial cells resting on a thin subendothelial basement membrane and subendocardial connective tissue housing the Purkinje conduction fibers.',
+        relations: 'Continuous with the tunica intima of all great vessels entering and leaving the heart.',
+        bme: 'Critical biomaterial design benchmark: hemocompatible coatings on artificial hearts, stents, and mechanical valves aim to mimic endothelial anti-thrombogenic surface charge and roughness.'
+      },
+      {
+        id: 'epicardium',
+        name: 'Epicardium',
+        category: 'Tissue Layer',
+        colorHex: '#fbbf24',
+        location: 'Outermost serous layer (visceral pericardium) intimately adherent to the external myocardial surface and coronary vessels.',
+        function: 'Secretes lubricating serous fluid into the pericardial cavity to eliminate friction during cardiac contraction and houses the main coronary vessels and autonomic nerves.',
+        structure: 'Outer mesothelial cell monolayer supported by fibroelastic connective tissue and variable subepicardial adipose tissue concentrated along the coronary sulci.',
+        relations: 'Reflects at the roots of the great vessels to become continuous with the parietal pericardium.',
+        bme: 'Accessed via subxiphoid epicardial puncture for ventricular tachycardia ablation and placement of epicardial pacing leads or implantable cardiac restraint devices.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL BIOMEDICAL TEXTURES
+    // =========================================================================
+    function createBiologicalTexture(type) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      if (type === 'myocardium') {
+        ctx.fillStyle = '#8b1e24';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 3) {
+          const wave = Math.sin(y * 0.08) * 14;
+          ctx.strokeStyle = y % 6 === 0 ? 'rgba(220, 65, 75, 0.35)' : 'rgba(65, 10, 15, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          for (let x = 0; x <= 512; x += 32) {
+            ctx.lineTo(x, y + Math.sin((x + wave) * 0.04) * 3);
+          }
+          ctx.stroke();
+        }
+        for (let i = 0; i < 400; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,140,140,0.08)' : 'rgba(40,5,8,0.12)';
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 8);
+        }
+      } else if (type === 'endocardium') {
+        const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 340);
+        grad.addColorStop(0, '#c94a5a');
+        grad.addColorStop(1, '#8f2432');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 90; i++) {
+          ctx.strokeStyle = 'rgba(255, 185, 195, 0.14)';
+          ctx.lineWidth = 2 + Math.random() * 4;
+          ctx.beginPath();
+          const sx = Math.random() * 512;
+          const sy = Math.random() * 512;
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(sx + 60, sy - 40, sx + 120, sy + 50, sx + 180, sy);
+          ctx.stroke();
+        }
+      } else if (type === 'epicardium') {
+        ctx.fillStyle = '#a8323e';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 35; i++) {
+          ctx.strokeStyle = 'rgba(245, 200, 110, 0.22)';
+          ctx.lineWidth = 6 + Math.random() * 10;
+          ctx.beginPath();
+          const x = Math.random() * 512;
+          ctx.moveTo(x, 0);
+          ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 140, 256, x + (Math.random() - 0.5) * 90, 512);
+          ctx.stroke();
+        }
+      } else if (type === 'valve') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 4) {
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.quadraticCurveTo(256, y + 18, 512, y);
+          ctx.stroke();
+        }
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2, 2);
+      return texture;
+    }
+
+    // =========================================================================
+    // 3. SCENE, RENDERER, CAMERA & MEDICAL LIGHT GRAY (#F1F5F9) STUDIO
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#F1F5F9');
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 120);
+    camera.position.set(0, 0.45, 8.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = 0.25;
+    controls.maxDistance = 18;
+    controls.target.set(0, 0.2, 0);
+
+    const ambientLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.88);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffcf8, 1.35);
+    keyLight.position.set(5, 8, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 25;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.65);
+    fillLight.position.set(-7, 3, 4);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xf8fafc, 0.55);
+    rimLight.position.set(0, -4, -7);
+    scene.add(rimLight);
+
+    function createSoftShadowPlane() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(128, 128, 16, 128, 128, 124);
+      grad.addColorStop(0, 'rgba(15, 23, 42, 0.16)');
+      grad.addColorStop(0.55, 'rgba(15, 23, 42, 0.06)');
+      grad.addColorStop(1, 'rgba(241, 245, 249, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.5, 7.5),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.set(0, -3.15, 0);
+      scene.add(plane);
+    }
+    createSoftShadowPlane();
+
+    const raLight = new THREE.PointLight(0xdbeafe, 1.15, 4.5);
+    raLight.position.set(-1.12, 0.78, -0.10);
+    scene.add(raLight);
+
+    const rvLight = new THREE.PointLight(0xdbeafe, 1.2, 4.8);
+    rvLight.position.set(-0.56, -0.78, 0.32);
+    scene.add(rvLight);
+
+    const laLight = new THREE.PointLight(0xffe4e6, 1.15, 4.5);
+    laLight.position.set(0.86, 0.88, -0.46);
+    scene.add(laLight);
+
+    const lvLight = new THREE.PointLight(0xffe4e6, 1.25, 5.0);
+    lvLight.position.set(0.64, -0.92, -0.08);
+    scene.add(lvLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL 3D ANATOMICAL HEART BUILDER (19 STRUCTURES)
+    // =========================================================================
+    const texMyo = createBiologicalTexture('myocardium');
+    const texEndo = createBiologicalTexture('endocardium');
+    const texEpi = createBiologicalTexture('epicardium');
+    const texValve = createBiologicalTexture('valve');
+
+    const cutawayPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.16);
+    let activeCutawayPlanes = [];
+
+    const heartRoot = new THREE.Group();
+    scene.add(heartRoot);
+
+    const structureRegistry = {};
+    const raycastTargets = [];
+
+    const GREAT_VESSEL_IDS = new Set([
+      'aorta',
+      'pulmonary_artery',
+      'pulmonary_veins',
+      'superior_vena_cava',
+      'inferior_vena_cava',
+      'coronary_arteries'
+    ]);
+
+    function registerStructure(id, group, meshes) {
+      structureRegistry[id] = { id, group, meshes, visible: true };
+      meshes.forEach(mesh => {
+        mesh.userData.structureId = id;
+        raycastTargets.push(mesh);
+      });
+    }
+
+    function createBioMaterial(options) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: options.color,
+        map: options.map || null,
+        bumpMap: options.map || null,
+        bumpScale: options.bumpScale ?? 0.022,
+        roughness: options.roughness ?? 0.54,
+        metalness: options.metalness ?? 0.02,
+        clearcoat: options.clearcoat ?? 0.22,
+        clearcoatRoughness: 0.42,
+        side: options.side || THREE.DoubleSide,
+        transparent: options.transparent || false,
+        opacity: options.opacity ?? 1.0,
+        depthWrite: options.depthWrite !== undefined ? options.depthWrite : true,
+        clippingPlanes: options.noClip ? [] : activeCutawayPlanes,
+        clipShadows: !options.noClip
+      });
+      mat.userData.baseColor = new THREE.Color(options.color);
+      return mat;
+    }
+
+    function createVesselTube(points, radiusStart, radiusEnd, color, segments = 60, radialSegs = 28, options = {}) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geo = new THREE.TubeGeometry(curve, segments, 1, radialSegs, false);
+      const pos = geo.attributes.position;
+      const ringCount = segments + 1;
+      const vertsPerRing = radialSegs + 1;
+
+      for (let i = 0; i < ringCount; i++) {
+        const tVal = i / segments;
+        const centerPt = curve.getPointAt(tVal);
+        const r = THREE.MathUtils.lerp(radiusStart, radiusEnd, tVal);
+        for (let j = 0; j < vertsPerRing; j++) {
+          const idx = i * vertsPerRing + j;
+          const vx = pos.getX(idx) - centerPt.x;
+          const vy = pos.getY(idx) - centerPt.y;
+          const vz = pos.getZ(idx) - centerPt.z;
+          pos.setXYZ(idx, centerPt.x + vx * r, centerPt.y + vy * r, centerPt.z + vz * r);
+        }
+      }
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        map: texEpi,
+        bumpMap: texEpi,
+        bumpScale: 0.014,
+        roughness: 0.44,
+        metalness: 0.03,
+        side: options.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+        transparent: false,
+        depthWrite: true,
+        clippingPlanes: [],
+        clipShadows: false
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const startPt = curve.getPointAt(0);
+      const endPt = curve.getPointAt(1);
+
+      if (options.ostiumAtStart) {
+        const tangentStart = curve.getTangentAt(0).normalize();
+        const ostiumStart = new THREE.Mesh(
+          new THREE.TorusGeometry(radiusStart * 0.96, radiusStart * 0.14, 12, radialSegs),
+          mat
+        );
+        ostiumStart.position.copy(startPt);
+        ostiumStart.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangentStart);
+        mesh.add(ostiumStart);
+      }
+      if (options.ostiumAtEnd) {
+        const tangentEnd = curve.getTangentAt(1).normalize();
+        const ostiumEnd = new THREE.Mesh(
+          new THREE.TorusGeometry(radiusEnd * 0.96, radiusEnd * 0.14, 12, radialSegs),
+          mat
+        );
+        ostiumEnd.position.copy(endPt);
+        ostiumEnd.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangentEnd);
+        mesh.add(ostiumEnd);
+      }
+
+      if (options.collarAtStart) {
+        const tangent = curve.getTangentAt(0).normalize();
+        const collar = new THREE.Mesh(
+          new THREE.TorusGeometry(radiusStart * 1.0, radiusStart * 0.22, 14, radialSegs),
+          mat
+        );
+        collar.position.copy(startPt);
+        collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+        mesh.add(collar);
+      }
+      if (options.collarAtEnd) {
+        const tangentEnd = curve.getTangentAt(1).normalize();
+        const collarEnd = new THREE.Mesh(
+          new THREE.TorusGeometry(radiusEnd * 1.0, radiusEnd * 0.22, 14, radialSegs),
+          mat
+        );
+        collarEnd.position.copy(endPt);
+        collarEnd.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangentEnd);
+        mesh.add(collarEnd);
+      }
+
+      return { mesh, curve };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4A. HOLLOW CARDIAC CHAMBERS, FLESHY TRABECULAR PAPILLARY PILLARS & SEPTA
+    // -------------------------------------------------------------------------
+    function createHollowChamber({ id, center, radii, wallThickness, outerColor, innerColor, detail = 36, sculptFn = null }) {
+      const group = new THREE.Group();
+      group.position.copy(center);
+      heartRoot.add(group);
+
+      const outerGeo = new THREE.SphereGeometry(1, detail, detail);
+      const posO = outerGeo.attributes.position;
+      for (let i = 0; i < posO.count; i++) {
+        let x = posO.getX(i) * radii.x;
+        let y = posO.getY(i) * radii.y;
+        let z = posO.getZ(i) * radii.z;
+        if (sculptFn) {
+          const v = sculptFn(x, y, z, false);
+          x = v.x; y = v.y; z = v.z;
+        }
+        posO.setXYZ(i, x, y, z);
+      }
+      outerGeo.computeVertexNormals();
+
+      const outerMat = createBioMaterial({ color: outerColor, map: texMyo, roughness: 0.52, clearcoat: 0.24, side: THREE.FrontSide });
+      const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+      outerMesh.castShadow = true;
+      outerMesh.receiveShadow = true;
+      group.add(outerMesh);
+
+      const innerGeo = new THREE.SphereGeometry(1, detail, detail);
+      const posI = innerGeo.attributes.position;
+      const inRadii = {
+        x: Math.max(0.2, radii.x - wallThickness),
+        y: Math.max(0.2, radii.y - wallThickness),
+        z: Math.max(0.2, radii.z - wallThickness)
+      };
+      for (let i = 0; i < posI.count; i++) {
+        let x = posI.getX(i) * inRadii.x;
+        let y = posI.getY(i) * inRadii.y;
+        let z = posI.getZ(i) * inRadii.z;
+        if (sculptFn) {
+          const v = sculptFn(x, y, z, true);
+          x = v.x; y = v.y; z = v.z;
+        }
+        posI.setXYZ(i, x, y, z);
+      }
+      innerGeo.computeVertexNormals();
+
+      const innerMat = createBioMaterial({ color: innerColor, map: texEndo, roughness: 0.40, clearcoat: 0.34, side: THREE.BackSide });
+      const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+      group.add(innerMesh);
+
+      registerStructure(id, group, [outerMesh, innerMesh]);
+      return { group, outerMesh, innerMesh };
+    }
+
+    // 1. Right Atrium
+    const rightAtrium = createHollowChamber({
+      id: 'right_atrium',
+      center: new THREE.Vector3(-1.12, 0.78, -0.10),
+      radii: { x: 0.80, y: 0.88, z: 0.78 },
+      wallThickness: 0.08,
+      outerColor: '#7a2538',
+      innerColor: '#a6364d',
+      sculptFn: (x, y, z) => {
+        if (z > 0.35 && y > 0.25) {
+          x -= 0.14;
+          y += 0.10;
+        }
+        return { x, y, z };
+      }
+    });
+
+    // 2. Left Atrium
+    const leftAtrium = createHollowChamber({
+      id: 'left_atrium',
+      center: new THREE.Vector3(0.86, 0.88, -0.46),
+      radii: { x: 0.78, y: 0.80, z: 0.74 },
+      wallThickness: 0.085,
+      outerColor: '#9e2a3b',
+      innerColor: '#c94052',
+      sculptFn: (x, y, z) => {
+        if (z > 0.32 && x > 0.25) {
+          x += 0.14;
+          y += 0.06;
+        }
+        return { x, y, z };
+      }
+    });
+
+    // 3. Right Ventricle (thin 4-5mm wall)
+    const rvSculptFn = (x, y, z) => {
+      const normY = (y + 1.38) / 2.76;
+      const taper = 0.24 + 0.78 * Math.pow(normY, 0.65);
+      x *= taper;
+      z *= taper;
+      x += (1 - normY) * 0.24;
+      if (x > 0.08) x *= 0.56;
+      return { x, y, z };
+    };
+    const rightVentricle = createHollowChamber({
+      id: 'right_ventricle',
+      center: new THREE.Vector3(-0.56, -0.78, 0.32),
+      radii: { x: 0.88, y: 1.38, z: 0.80 },
+      wallThickness: 0.09,
+      outerColor: '#7d2032',
+      innerColor: '#a83246',
+      detail: 42,
+      sculptFn: rvSculptFn
+    });
+
+    // 4. Left Ventricle (thick 12-15mm wall, ~3x thicker than RV)
+    const lvSculptFn = (x, y, z) => {
+      const normY = (y + 1.56) / 3.12;
+      const taper = 0.16 + 0.86 * Math.pow(normY, 0.62);
+      x *= taper;
+      z *= taper;
+      x += (1 - normY) * 0.18;
+      z += (1 - normY) * 0.12;
+      return { x, y, z };
+    };
+    const leftVentricle = createHollowChamber({
+      id: 'left_ventricle',
+      center: new THREE.Vector3(0.64, -0.92, -0.08),
+      radii: { x: 0.94, y: 1.56, z: 0.92 },
+      wallThickness: 0.26,
+      outerColor: '#9b1c2c',
+      innerColor: '#c83749',
+      detail: 44,
+      sculptFn: lvSculptFn
+    });
+
+    /**
+     * Builds an anatomically realistic fleshy trabecular papillary pillar with a compact
+     * muscular root apron (max radius <= baseRadius * 1.22), undulating fleshy column,
+     * bounded trabeculae carneae ridges, and a blunt dome-shaped apex.
+     */
+    function createFleshyPapillaryPillar(baseRadius, tipRadius, height, mat, seed = 1.0) {
+      const radialSegs = 32;
+      const heightSegs = 28;
+      const geo = new THREE.CylinderGeometry(1, 1, height, radialSegs, heightSegs, false);
+      geo.translate(0, height * 0.5, 0);
+
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let vx = pos.getX(i);
+        let vy = pos.getY(i);
+        let vz = pos.getZ(i);
+
+        const t = THREE.MathUtils.clamp(vy / height, 0, 1);
+        const angle = Math.atan2(vz, vx);
+        const radialDist = Math.hypot(vx, vz);
+
+        let profileR;
+        if (t < 0.28) {
+          const u = t / 0.28;
+          const rootFlare = Math.pow(1 - u, 2.0) * 0.18;
+          profileR = baseRadius * (1.0 + rootFlare);
+        } else if (t < 0.82) {
+          const u = (t - 0.28) / 0.54;
+          profileR = THREE.MathUtils.lerp(baseRadius, tipRadius * 1.18, u);
+        } else {
+          const u = (t - 0.82) / 0.18;
+          const dome = Math.sqrt(Math.max(0.0, 1.0 - Math.pow(u, 2.1)));
+          profileR = tipRadius * (0.34 + 0.84 * dome);
+        }
+
+        const ridgeOffset =
+          (Math.sin(angle * 3 + seed * 2.1 + t * 2.4) * 0.0055 +
+            Math.cos(angle * 5 - seed * 1.7 + t * 3.8) * 0.0025) *
+          (1.0 - t * 0.45);
+
+        const rawR = Math.min(baseRadius * 1.22, Math.max(0.004, profileR + ridgeOffset));
+        const finalR = rawR * radialDist;
+
+        const bendX = Math.sin(t * Math.PI * 0.85) * baseRadius * 0.18 * Math.cos(seed);
+        const bendZ = Math.sin(t * Math.PI * 0.85) * baseRadius * 0.16 * Math.sin(seed);
+
+        if (t > 0.96 && radialDist < 0.99) {
+          vy += (1 - radialDist * radialDist) * tipRadius * 0.22;
+        }
+
+        vx = Math.cos(angle) * finalR * 1.12 + bendX;
+        vz = Math.sin(angle) * finalR * 0.94 + bendZ;
+
+        pos.setXYZ(i, vx, vy, vz);
+      }
+
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    /**
+     * Evaluates the exact inner endocardial surface bound at any chamber-local vertex and
+     * clamps any vertex exceeding (innerBound - safetyMargin) inward toward the cavity centerline
+     * so zero vertices can ever penetrate the myocardium or protrude externally.
+     */
+    function clampMeshInsideChamber(mesh, innerRadii, sculptFn, safetyMargin = 0.015) {
+      mesh.updateMatrix();
+      const invMat = mesh.matrix.clone().invert();
+      const pos = mesh.geometry.attributes.position;
+      const vLocal = new THREE.Vector3();
+
+      for (let i = 0; i < pos.count; i++) {
+        vLocal.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix);
+
+        const yClamped = THREE.MathUtils.clamp(vLocal.y, -innerRadii.y * 0.94, innerRadii.y * 0.94);
+        vLocal.y = yClamped;
+
+        const centerPt = sculptFn(0, yClamped, 0);
+        const dx = vLocal.x - centerPt.x;
+        const dz = vLocal.z - centerPt.z;
+        const angle = Math.atan2(dz, dx);
+
+        const sx = Math.cos(angle) * innerRadii.x;
+        const sz = Math.sin(angle) * innerRadii.z;
+        const surfacePt = sculptFn(sx, yClamped, sz);
+
+        const maxDx = surfacePt.x - centerPt.x;
+        const maxDz = surfacePt.z - centerPt.z;
+        const innerBound = Math.hypot(maxDx, maxDz);
+        const currDist = Math.hypot(dx, dz);
+        const allowedBound = Math.max(0.02, innerBound - safetyMargin);
+
+        if (currDist > allowedBound && currDist > 1e-6) {
+          const scale = allowedBound / currDist;
+          vLocal.x = centerPt.x + dx * scale;
+          vLocal.z = centerPt.z + dz * scale;
+        }
+
+        vLocal.applyMatrix4(invMat);
+        pos.setXYZ(i, vLocal.x, vLocal.y, vLocal.z);
+      }
+
+      mesh.geometry.computeVertexNormals();
+    }
+
+    const papillaryApices = { rv: [], lv: [] };
+
+    function addInternalTrabeculae() {
+      const papMat = createBioMaterial({ color: '#b02e40', map: texEndo, roughness: 0.48, clearcoat: 0.26 });
+
+      const rvInnerRadii = { x: 0.88 - 0.09, y: 1.38 - 0.09, z: 0.80 - 0.09 };
+      const lvInnerRadii = { x: 0.94 - 0.26, y: 1.56 - 0.26, z: 0.92 - 0.26 };
+
+      // 1. RV Anterior Papillary Muscle (seated strictly inside anterior-lateral inner RV cavity)
+      const rvPapAnt = createFleshyPapillaryPillar(0.068, 0.036, 0.28, papMat, 1.1);
+      rvPapAnt.position.set(-0.17, -0.46, 0.15);
+      rvPapAnt.rotation.set(-0.12, 0.15, -0.22);
+      clampMeshInsideChamber(rvPapAnt, rvInnerRadii, rvSculptFn, 0.015);
+      rightVentricle.group.add(rvPapAnt);
+
+      // 2. RV Posterior Papillary Muscle (seated strictly inside posterior-inferior inner RV cavity)
+      const rvPapPost = createFleshyPapillaryPillar(0.064, 0.034, 0.27, papMat, 2.4);
+      rvPapPost.position.set(-0.15, -0.48, -0.13);
+      rvPapPost.rotation.set(0.14, -0.15, -0.22);
+      clampMeshInsideChamber(rvPapPost, rvInnerRadii, rvSculptFn, 0.015);
+      rightVentricle.group.add(rvPapPost);
+
+      // 3. RV Septal Papillary Muscle (seated strictly inside inner septal RV cavity)
+      const rvPapSept = createFleshyPapillaryPillar(0.054, 0.030, 0.22, papMat, 3.7);
+      rvPapSept.position.set(-0.02, -0.38, 0.03);
+      rvPapSept.rotation.set(-0.05, 0.1, 0.22);
+      clampMeshInsideChamber(rvPapSept, rvInnerRadii, rvSculptFn, 0.015);
+      rightVentricle.group.add(rvPapSept);
+
+      rvPapAnt.updateMatrix();
+      rvPapPost.updateMatrix();
+      rvPapSept.updateMatrix();
+
+      // Compute intracavitary dome apices for RV papillary muscles
+      papillaryApices.rv = [
+        {
+          left: new THREE.Vector3(-0.014, 0.26, 0.014).applyMatrix4(rvPapAnt.matrix),
+          right: new THREE.Vector3(0.014, 0.26, -0.014).applyMatrix4(rvPapAnt.matrix)
+        },
+        {
+          left: new THREE.Vector3(-0.014, 0.25, 0.014).applyMatrix4(rvPapPost.matrix),
+          right: new THREE.Vector3(0.014, 0.25, -0.014).applyMatrix4(rvPapPost.matrix)
+        },
+        {
+          left: new THREE.Vector3(-0.012, 0.20, 0.012).applyMatrix4(rvPapSept.matrix),
+          right: new THREE.Vector3(0.012, 0.20, -0.012).applyMatrix4(rvPapSept.matrix)
+        }
+      ];
+
+      // Moderator Band (Septomarginal Trabecula): strictly inside RV lumen connecting
+      // interventricular septum (-0.01, -0.36, 0.05) to RV anterior papillary muscle base (-0.16, -0.45, 0.14)
+      const modCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.01, -0.36, 0.05),
+        new THREE.Vector3(-0.06, -0.40, 0.08),
+        new THREE.Vector3(-0.11, -0.43, 0.11),
+        new THREE.Vector3(-0.16, -0.45, 0.14)
+      ]);
+      const modGeo = new THREE.TubeGeometry(modCurve, 24, 0.022, 14, false);
+      const modPos = modGeo.attributes.position;
+      for (let i = 0; i < modPos.count; i++) {
+        const vx = modPos.getX(i);
+        const vy = modPos.getY(i);
+        const vz = modPos.getZ(i);
+        const tApprox = THREE.MathUtils.clamp((-vx - 0.01) / 0.15, 0, 1);
+        const flare = 1.0 + Math.pow(Math.abs(tApprox - 0.5) * 2.0, 2.0) * 0.35;
+        const centerPt = modCurve.getPointAt(tApprox);
+        modPos.setXYZ(
+          i,
+          centerPt.x + (vx - centerPt.x) * flare,
+          centerPt.y + (vy - centerPt.y) * flare,
+          centerPt.z + (vz - centerPt.z) * flare
+        );
+      }
+      modGeo.computeVertexNormals();
+      const modBand = new THREE.Mesh(modGeo, papMat);
+      rightVentricle.group.add(modBand);
+
+      // 4. LV Anterolateral Papillary Muscle (seated strictly inside anterolateral inner LV cavity)
+      const lvPapAnt = createFleshyPapillaryPillar(0.082, 0.044, 0.34, papMat, 4.3);
+      lvPapAnt.position.set(0.23, -0.48, 0.20);
+      lvPapAnt.rotation.set(-0.14, 0.18, 0.24);
+      clampMeshInsideChamber(lvPapAnt, lvInnerRadii, lvSculptFn, 0.015);
+      leftVentricle.group.add(lvPapAnt);
+
+      // 5. LV Posteromedial Papillary Muscle (seated strictly inside posteromedial inner LV cavity)
+      const lvPapPost = createFleshyPapillaryPillar(0.082, 0.044, 0.34, papMat, 5.9);
+      lvPapPost.position.set(0.21, -0.50, -0.12);
+      lvPapPost.rotation.set(0.16, -0.18, 0.24);
+      clampMeshInsideChamber(lvPapPost, lvInnerRadii, lvSculptFn, 0.015);
+      leftVentricle.group.add(lvPapPost);
+
+      lvPapAnt.updateMatrix();
+      lvPapPost.updateMatrix();
+
+      // Compute intracavitary dome apices for LV papillary muscles
+      papillaryApices.lv = [
+        {
+          left: new THREE.Vector3(-0.018, 0.31, 0.016).applyMatrix4(lvPapAnt.matrix),
+          right: new THREE.Vector3(0.018, 0.31, -0.016).applyMatrix4(lvPapAnt.matrix)
+        },
+        {
+          left: new THREE.Vector3(-0.018, 0.31, 0.016).applyMatrix4(lvPapPost.matrix),
+          right: new THREE.Vector3(0.018, 0.31, -0.016).applyMatrix4(lvPapPost.matrix)
+        }
+      ];
+    }
+    addInternalTrabeculae();
+
+    // 5. Interatrial Septum & Fossa Ovalis
+    const iasGroup = new THREE.Group();
+    heartRoot.add(iasGroup);
+    const iasGeo = new THREE.CylinderGeometry(0.72, 0.78, 0.13, 32);
+    iasGeo.rotateZ(Math.PI / 2);
+    iasGeo.rotateY(0.28);
+    const iasMesh = new THREE.Mesh(iasGeo, createBioMaterial({ color: '#8b4668', map: texEndo, roughness: 0.42 }));
+    iasMesh.position.set(-0.14, 0.84, -0.24);
+    iasGroup.add(iasMesh);
+
+    const fossaMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.20, 0.04, 14, 28),
+      createBioMaterial({ color: '#a8557a', map: texEndo, roughness: 0.36 })
+    );
+    fossaMesh.position.set(-0.21, 0.84, -0.22);
+    fossaMesh.rotation.y = Math.PI / 2 + 0.28;
+    iasGroup.add(fossaMesh);
+    registerStructure('interatrial_septum', iasGroup, [iasMesh, fossaMesh]);
+
+    // 6. Interventricular Septum
+    const ivsGroup = new THREE.Group();
+    heartRoot.add(ivsGroup);
+    const ivsGeo = new THREE.BoxGeometry(0.24, 2.28, 1.32, 8, 24, 16);
+    const ivsPos = ivsGeo.attributes.position;
+    for (let i = 0; i < ivsPos.count; i++) {
+      let x = ivsPos.getX(i);
+      let y = ivsPos.getY(i);
+      let z = ivsPos.getZ(i);
+      const normY = (y + 1.14) / 2.28;
+      z *= (0.42 + 0.62 * normY);
+      x += Math.cos(z * 1.4) * -0.11 + (1 - normY) * 0.24;
+      if (normY > 0.82) x *= 0.45;
+      ivsPos.setXYZ(i, x, y, z);
+    }
+    ivsGeo.computeVertexNormals();
+    const ivsMesh = new THREE.Mesh(ivsGeo, createBioMaterial({ color: '#9c2c4c', map: texMyo, roughness: 0.48 }));
+    ivsMesh.position.set(-0.01, -0.88, 0.12);
+    ivsMesh.rotation.z = 0.14;
+    ivsGroup.add(ivsMesh);
+    registerStructure('interventricular_septum', ivsGroup, [ivsMesh]);
+
+    // -------------------------------------------------------------------------
+    // 4B. HEART VALVES & BRANCHING CHORDAE TENDINEAE
+    // -------------------------------------------------------------------------
+    const animatedValves = {};
+    const dynamicChordae = [];
+
+    function createCurvedLeafletGeometry(radius, arcAngle, isAV) {
+      const radialSteps = 14;
+      const angularSteps = 18;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let rIdx = 0; rIdx <= radialSteps; rIdx++) {
+        const u = rIdx / radialSteps;
+        const spanScale = isAV ? (1.0 - 0.36 * Math.pow(u, 1.6)) : (1.0 - 0.24 * Math.pow(u, 1.4));
+        const currArc = arcAngle * spanScale;
+        const currR = radius * (1.0 - u * 0.96);
+
+        for (let aIdx = 0; aIdx <= angularSteps; aIdx++) {
+          const v = aIdx / angularSteps;
+          const theta = (v - 0.5) * currArc;
+          const edgeBell = Math.sin(v * Math.PI);
+
+          const lx = -(radius - currR * Math.cos(theta));
+          const lz = currR * Math.sin(theta);
+          const belly = -Math.sin(u * Math.PI) * edgeBell * (radius * (isAV ? 0.22 : 0.26));
+
+          positions.push(lx, belly, lz);
+          uvs.push(v, u);
+        }
+      }
+
+      const rowLen = angularSteps + 1;
+      for (let rIdx = 0; rIdx < radialSteps; rIdx++) {
+        for (let aIdx = 0; aIdx < angularSteps; aIdx++) {
+          const a = rIdx * rowLen + aIdx;
+          const b = a + 1;
+          const c = (rIdx + 1) * rowLen + aIdx;
+          const d = c + 1;
+          indices.push(a, c, b);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createHeartValve({ id, position, rotation, radius, cuspCount, isAV, color }) {
+      const group = new THREE.Group();
+      group.position.copy(position);
+      group.rotation.set(rotation.x, rotation.y, rotation.z);
+      heartRoot.add(group);
+
+      const meshes = [];
+      const annulus = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.026, 14, 32),
+        createBioMaterial({ color: '#f1f5f9', map: texValve, roughness: 0.40 })
+      );
+      annulus.rotation.x = Math.PI / 2;
+      group.add(annulus);
+      meshes.push(annulus);
+
+      const leafletPivots = [];
+      const arcAngle = ((Math.PI * 2) / cuspCount) * 0.94;
+      const cuspGeo = createCurvedLeafletGeometry(radius * 0.96, arcAngle, isAV);
+
+      for (let i = 0; i < cuspCount; i++) {
+        const angle = (i / cuspCount) * Math.PI * 2;
+        const pivot = new THREE.Group();
+        pivot.position.set(Math.cos(angle) * (radius * 0.95), 0, Math.sin(angle) * (radius * 0.95));
+        pivot.rotation.y = -angle;
+        group.add(pivot);
+
+        const cuspMat = createBioMaterial({
+          color,
+          map: texValve,
+          roughness: 0.36,
+          clearcoat: 0.34,
+          side: THREE.DoubleSide
+        });
+        const cuspMesh = new THREE.Mesh(cuspGeo, cuspMat);
+        pivot.add(cuspMesh);
+        meshes.push(cuspMesh);
+        leafletPivots.push(pivot);
+      }
+
+      registerStructure(id, group, meshes);
+      animatedValves[id] = { group, leafletPivots, isAV, radius, currentAngle: 0 };
+      return animatedValves[id];
+    }
+
+    // 7. Tricuspid Valve
+    createHeartValve({
+      id: 'tricuspid_valve',
+      position: new THREE.Vector3(-0.86, 0.04, 0.12),
+      rotation: { x: 0.16, y: 0.18, z: -0.24 },
+      radius: 0.34,
+      cuspCount: 3,
+      isAV: true,
+      color: '#e0f2fe'
+    });
+
+    // 8. Mitral Valve
+    createHeartValve({
+      id: 'mitral_valve',
+      position: new THREE.Vector3(0.74, 0.10, -0.26),
+      rotation: { x: 0.20, y: -0.18, z: 0.20 },
+      radius: 0.33,
+      cuspCount: 2,
+      isAV: true,
+      color: '#ffe4e6'
+    });
+
+    // 9. Pulmonary Valve
+    createHeartValve({
+      id: 'pulmonary_valve',
+      position: new THREE.Vector3(-0.34, 0.56, 0.42),
+      rotation: { x: -0.14, y: 0.12, z: -0.22 },
+      radius: 0.26,
+      cuspCount: 3,
+      isAV: false,
+      color: '#bae6fd'
+    });
+
+    // 10. Aortic Valve
+    createHeartValve({
+      id: 'aortic_valve',
+      position: new THREE.Vector3(0.20, 0.50, -0.06),
+      rotation: { x: 0.08, y: -0.14, z: 0.18 },
+      radius: 0.27,
+      cuspCount: 3,
+      isAV: false,
+      color: '#fecdd3'
+    });
+
+    function setupDynamicChordaeTendineae() {
+      const chordMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82 });
+
+      const buildCord = (valveKey, pivotIdx, localLeafletPt, chamberGroup, localApexPt, bowDir) => {
+        const segs = 14;
+        const geo = new THREE.BufferGeometry();
+        const positions = new Float32Array((segs + 1) * 3);
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const line = new THREE.Line(geo, chordMat);
+        line.frustumCulled = false;
+        heartRoot.add(line);
+        dynamicChordae.push({
+          line,
+          geo,
+          segs,
+          valveKey,
+          pivotIdx,
+          localLeafletPt,
+          chamberGroup,
+          localApexPt,
+          bowDir
+        });
+      };
+
+      // Tricuspid chordae: fanning from the blunt dome apices of RV papillary pillars to adjacent cusps
+      const triValve = animatedValves['tricuspid_valve'];
+      if (triValve && papillaryApices.rv.length === 3) {
+        const r = triValve.radius;
+        // Anterior papillary pillar -> Anterior & Posterior cusps
+        [-0.07, 0.0, 0.07].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.rv[0].left : papillaryApices.rv[0].right;
+          buildCord('tricuspid_valve', 0, new THREE.Vector3(-r * 0.62, -0.02, zOff), rightVentricle.group, apexShoulder, new THREE.Vector3(-0.08, 0, 0.06 + (i - 1) * 0.025));
+        });
+        buildCord('tricuspid_valve', 1, new THREE.Vector3(-r * 0.58, -0.02, 0.06), rightVentricle.group, papillaryApices.rv[0].right, new THREE.Vector3(-0.07, 0, 0.05));
+
+        // Posterior papillary pillar -> Posterior & Septal cusps
+        [-0.07, 0.0, 0.07].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.rv[1].left : papillaryApices.rv[1].right;
+          buildCord('tricuspid_valve', 1, new THREE.Vector3(-r * 0.62, -0.02, zOff), rightVentricle.group, apexShoulder, new THREE.Vector3(-0.06, 0, -0.06 + (i - 1) * 0.025));
+        });
+        buildCord('tricuspid_valve', 2, new THREE.Vector3(-r * 0.58, -0.02, -0.06), rightVentricle.group, papillaryApices.rv[1].right, new THREE.Vector3(-0.04, 0, -0.05));
+
+        // Septal papillary pillar -> Septal & Anterior cusps
+        [-0.06, 0.06].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.rv[2].left : papillaryApices.rv[2].right;
+          buildCord('tricuspid_valve', 2, new THREE.Vector3(-r * 0.60, -0.02, zOff), rightVentricle.group, apexShoulder, new THREE.Vector3(0.06, 0, (i === 0 ? -1 : 1) * 0.035));
+        });
+        buildCord('tricuspid_valve', 0, new THREE.Vector3(-r * 0.56, -0.02, -0.06), rightVentricle.group, papillaryApices.rv[2].left, new THREE.Vector3(0.05, 0, -0.03));
+      }
+
+      // Mitral chordae: fanning from the broad dome apices of LV anterolateral & posteromedial pillars to both leaflets
+      const mitValve = animatedValves['mitral_valve'];
+      if (mitValve && papillaryApices.lv.length === 2) {
+        const r = mitValve.radius;
+        // Anterolateral papillary pillar -> Anterior & Posterior mitral leaflets
+        [-0.09, -0.02, 0.05].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.lv[0].left : papillaryApices.lv[0].right;
+          buildCord('mitral_valve', 0, new THREE.Vector3(-r * 0.64, -0.02, zOff), leftVentricle.group, apexShoulder, new THREE.Vector3(0.08, 0, 0.06 + (i - 1) * 0.025));
+        });
+        [-0.08, 0.03].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.lv[0].left : papillaryApices.lv[0].right;
+          buildCord('mitral_valve', 1, new THREE.Vector3(-r * 0.62, -0.02, zOff), leftVentricle.group, apexShoulder, new THREE.Vector3(0.07, 0, 0.05 + (i === 0 ? -1 : 1) * 0.02));
+        });
+
+        // Posteromedial papillary pillar -> Anterior & Posterior mitral leaflets
+        [-0.05, 0.02, 0.09].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.lv[1].left : papillaryApices.lv[1].right;
+          buildCord('mitral_valve', 0, new THREE.Vector3(-r * 0.64, -0.02, zOff), leftVentricle.group, apexShoulder, new THREE.Vector3(0.08, 0, -0.06 + (i - 1) * 0.025));
+        });
+        [-0.03, 0.08].forEach((zOff, i) => {
+          const apexShoulder = i === 0 ? papillaryApices.lv[1].left : papillaryApices.lv[1].right;
+          buildCord('mitral_valve', 1, new THREE.Vector3(-r * 0.62, -0.02, zOff), leftVentricle.group, apexShoulder, new THREE.Vector3(0.07, 0, -0.05 + (i === 0 ? -1 : 1) * 0.02));
+        });
+      }
+    }
+    setupDynamicChordaeTendineae();
+
+    function updateDynamicChordaeTendineae() {
+      heartRoot.updateMatrixWorld(true);
+      const pStart = new THREE.Vector3();
+      const pEnd = new THREE.Vector3();
+      const pMid = new THREE.Vector3();
+      const pt = new THREE.Vector3();
+
+      for (let i = 0; i < dynamicChordae.length; i++) {
+        const c = dynamicChordae[i];
+        const valve = animatedValves[c.valveKey];
+        if (!valve) continue;
+
+        const reg = structureRegistry[c.valveKey];
+        const chamberId = c.valveKey === 'tricuspid_valve' ? 'right_ventricle' : 'left_ventricle';
+        const chamberReg = structureRegistry[chamberId];
+        c.line.visible = (!reg || reg.visible) && (!chamberReg || chamberReg.visible);
+        if (!c.line.visible) continue;
+
+        const pivot = valve.leafletPivots[c.pivotIdx];
+        pStart.copy(c.localLeafletPt).applyMatrix4(pivot.matrixWorld);
+        pEnd.copy(c.localApexPt).applyMatrix4(c.chamberGroup.matrixWorld);
+
+        const curveAmount = 0.55 + Math.max(0, valve.currentAngle) * 0.45;
+        pMid.lerpVectors(pStart, pEnd, 0.52).addScaledVector(c.bowDir, curveAmount);
+
+        const posAttr = c.geo.attributes.position;
+        for (let s = 0; s <= c.segs; s++) {
+          const u = s / c.segs;
+          const invU = 1 - u;
+          pt.set(
+            invU * invU * pStart.x + 2 * invU * u * pMid.x + u * u * pEnd.x,
+            invU * invU * pStart.y + 2 * invU * u * pMid.y + u * u * pEnd.y,
+            invU * invU * pStart.z + 2 * invU * u * pMid.z + u * u * pEnd.z
+          );
+          posAttr.setXYZ(s, pt.x, pt.y, pt.z);
+        }
+        posAttr.needsUpdate = true;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4C. GREAT VESSELS, CORONARY ARTERIES & TISSUE LAYERS
+    // -------------------------------------------------------------------------
+    // 11. Aorta & 3 Arch Branches
+    const aortaGroup = new THREE.Group();
+    heartRoot.add(aortaGroup);
+    const aortaMain = createVesselTube([
+      new THREE.Vector3(0.20, 0.48, -0.06),
+      new THREE.Vector3(0.14, 1.18, -0.06),
+      new THREE.Vector3(0.05, 1.98, -0.14),
+      new THREE.Vector3(0.22, 2.45, -0.34),
+      new THREE.Vector3(0.54, 2.26, -0.68),
+      new THREE.Vector3(0.58, 1.25, -0.96),
+      new THREE.Vector3(0.46, -0.45, -1.06),
+      new THREE.Vector3(0.38, -2.35, -1.08)
+    ], 0.30, 0.27, '#dc2626', 68, 28, { ostiumAtStart: true, collarAtEnd: true });
+    aortaGroup.add(aortaMain.mesh);
+
+    const bct = createVesselTube([
+      new THREE.Vector3(-0.04, 2.42, -0.22),
+      new THREE.Vector3(-0.24, 2.98, -0.20),
+      new THREE.Vector3(-0.38, 3.45, -0.18)
+    ], 0.135, 0.115, '#dc2626', 24, 20, { collarAtStart: true, collarAtEnd: true });
+    const lcc = createVesselTube([
+      new THREE.Vector3(0.18, 2.54, -0.32),
+      new THREE.Vector3(0.14, 3.05, -0.34),
+      new THREE.Vector3(0.10, 3.52, -0.36)
+    ], 0.10, 0.088, '#dc2626', 24, 20, { collarAtStart: true, collarAtEnd: true });
+    const lsa = createVesselTube([
+      new THREE.Vector3(0.38, 2.48, -0.46),
+      new THREE.Vector3(0.46, 2.98, -0.52),
+      new THREE.Vector3(0.54, 3.46, -0.58)
+    ], 0.105, 0.092, '#dc2626', 24, 20, { collarAtStart: true, collarAtEnd: true });
+    aortaGroup.add(bct.mesh, lcc.mesh, lsa.mesh);
+    registerStructure('aorta', aortaGroup, [aortaMain.mesh, bct.mesh, lcc.mesh, lsa.mesh]);
+
+    // 12. Pulmonary Artery & Bifurcation
+    const paGroup = new THREE.Group();
+    heartRoot.add(paGroup);
+    const paTrunk = createVesselTube([
+      new THREE.Vector3(-0.34, 0.54, 0.42),
+      new THREE.Vector3(-0.26, 1.05, 0.34),
+      new THREE.Vector3(-0.12, 1.48, 0.10),
+      new THREE.Vector3(-0.02, 1.56, -0.16)
+    ], 0.27, 0.25, '#0284c7', 38, 26, { ostiumAtStart: true, collarAtEnd: true });
+    const rpa = createVesselTube([
+      new THREE.Vector3(-0.02, 1.56, -0.16),
+      new THREE.Vector3(-0.62, 1.54, -0.22),
+      new THREE.Vector3(-1.35, 1.48, -0.28),
+      new THREE.Vector3(-1.95, 1.40, -0.32)
+    ], 0.19, 0.16, '#0284c7', 28, 22, { collarAtStart: true, collarAtEnd: true });
+    const lpa = createVesselTube([
+      new THREE.Vector3(-0.02, 1.56, -0.16),
+      new THREE.Vector3(0.62, 1.60, -0.22),
+      new THREE.Vector3(1.35, 1.64, -0.28),
+      new THREE.Vector3(1.98, 1.66, -0.32)
+    ], 0.19, 0.16, '#0284c7', 28, 22, { collarAtStart: true, collarAtEnd: true });
+    paGroup.add(paTrunk.mesh, rpa.mesh, lpa.mesh);
+    registerStructure('pulmonary_artery', paGroup, [paTrunk.mesh, rpa.mesh, lpa.mesh]);
+
+    // 13. Pulmonary Veins (4)
+    const pvGroup = new THREE.Group();
+    heartRoot.add(pvGroup);
+    const lsupPv = createVesselTube([
+      new THREE.Vector3(2.15, 1.24, -0.58),
+      new THREE.Vector3(1.62, 1.14, -0.56),
+      new THREE.Vector3(1.26, 1.06, -0.54)
+    ], 0.135, 0.145, '#f43f5e', 22, 20, { collarAtStart: true, ostiumAtEnd: true });
+    const linfPv = createVesselTube([
+      new THREE.Vector3(2.12, 0.72, -0.62),
+      new THREE.Vector3(1.60, 0.72, -0.60),
+      new THREE.Vector3(1.24, 0.72, -0.58)
+    ], 0.135, 0.145, '#f43f5e', 22, 20, { collarAtStart: true, ostiumAtEnd: true });
+    const rsupPv = createVesselTube([
+      new THREE.Vector3(-1.85, 1.16, -0.66),
+      new THREE.Vector3(-0.55, 1.12, -0.72),
+      new THREE.Vector3(0.46, 1.04, -0.68)
+    ], 0.13, 0.14, '#f43f5e', 26, 20, { collarAtStart: true, ostiumAtEnd: true });
+    const rinfPv = createVesselTube([
+      new THREE.Vector3(-1.82, 0.68, -0.70),
+      new THREE.Vector3(-0.52, 0.70, -0.76),
+      new THREE.Vector3(0.46, 0.72, -0.70)
+    ], 0.13, 0.14, '#f43f5e', 26, 20, { collarAtStart: true, ostiumAtEnd: true });
+    pvGroup.add(lsupPv.mesh, linfPv.mesh, rsupPv.mesh, rinfPv.mesh);
+    registerStructure('pulmonary_veins', pvGroup, [lsupPv.mesh, linfPv.mesh, rsupPv.mesh, rinfPv.mesh]);
+
+    // 14. Superior Vena Cava
+    const svcGroup = new THREE.Group();
+    heartRoot.add(svcGroup);
+    const svcMain = createVesselTube([
+      new THREE.Vector3(-1.14, 3.35, -0.14),
+      new THREE.Vector3(-1.14, 2.38, -0.12),
+      new THREE.Vector3(-1.13, 1.56, -0.10)
+    ], 0.25, 0.27, '#1d4ed8', 28, 24, { collarAtStart: true, ostiumAtEnd: true });
+    svcGroup.add(svcMain.mesh);
+    registerStructure('superior_vena_cava', svcGroup, [svcMain.mesh]);
+
+    // 15. Inferior Vena Cava
+    const ivcGroup = new THREE.Group();
+    heartRoot.add(ivcGroup);
+    const ivcMain = createVesselTube([
+      new THREE.Vector3(-1.16, -0.72, -0.26),
+      new THREE.Vector3(-1.15, -0.32, -0.22),
+      new THREE.Vector3(-1.14, 0.04, -0.18)
+    ], 0.28, 0.29, '#1e40af', 24, 24, { collarAtStart: true, ostiumAtEnd: true });
+    ivcGroup.add(ivcMain.mesh);
+    registerStructure('inferior_vena_cava', ivcGroup, [ivcMain.mesh]);
+
+    // 16. Epicardium-Hugging Coronary Arteries (LAD, LCx, RCA)
+    const corGroup = new THREE.Group();
+    heartRoot.add(corGroup);
+    const lad = createVesselTube([
+      new THREE.Vector3(0.28, 0.44, 0.16),
+      new THREE.Vector3(0.14, 0.24, 0.62),
+      new THREE.Vector3(0.04, -0.52, 0.85),
+      new THREE.Vector3(0.16, -1.46, 0.67),
+      new THREE.Vector3(0.42, -2.18, 0.26)
+    ], 0.052, 0.022, '#f97316', 36, 14, { collarAtStart: true });
+    const lcx = createVesselTube([
+      new THREE.Vector3(0.28, 0.44, 0.16),
+      new THREE.Vector3(0.86, 0.34, 0.44),
+      new THREE.Vector3(1.36, 0.14, -0.06),
+      new THREE.Vector3(1.16, -0.04, -0.78)
+    ], 0.048, 0.022, '#f97316', 32, 14);
+    const rca = createVesselTube([
+      new THREE.Vector3(-0.04, 0.38, 0.16),
+      new THREE.Vector3(-0.78, 0.20, 0.56),
+      new THREE.Vector3(-1.38, -0.02, 0.24),
+      new THREE.Vector3(-1.26, -0.18, -0.54),
+      new THREE.Vector3(-0.36, -0.32, -0.82)
+    ], 0.052, 0.024, '#fb923c', 36, 14, { collarAtStart: true });
+    corGroup.add(lad.mesh, lcx.mesh, rca.mesh);
+    registerStructure('coronary_arteries', corGroup, [lad.mesh, lcx.mesh, rca.mesh]);
+
+    // 17. Myocardium Envelope Layer
+    function createTissueEnvelope(id, color, scaleFactor, opacity, mapTex, renderOrder) {
+      const group = new THREE.Group();
+      heartRoot.add(group);
+      const geo = new THREE.SphereGeometry(1.78, 48, 48);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+        const normY = (y + 1.78) / 3.56;
+        const apexTaper = 0.22 + 0.82 * Math.pow(normY, 0.58);
+        x *= apexTaper * 0.94 * scaleFactor;
+        z *= apexTaper * 0.74 * scaleFactor;
+        y *= 1.18 * scaleFactor;
+        x += (1 - normY) * 0.34;
+        if (normY > 0.74) {
+          x *= 0.88;
+          z *= 0.84;
+        }
+        pos.setXYZ(i, x, y - 0.32, z + 0.02);
+      }
+      geo.computeVertexNormals();
+
+      const mat = createBioMaterial({
+        color,
+        map: mapTex,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        roughness: 0.46,
+        clearcoat: 0.30,
+        side: THREE.FrontSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = renderOrder;
+      group.add(mesh);
+      registerStructure(id, group, [mesh]);
+      return { group, mesh };
+    }
+
+    const myocardiumLayer = createTissueEnvelope('myocardium', '#9f1239', 1.0, 0.26, texMyo, 2);
+
+    // 18. Endocardium Inner Lining Layer
+    const endocardiumGroup = new THREE.Group();
+    heartRoot.add(endocardiumGroup);
+    const endoLinings = [];
+    [
+      { pos: [-1.12, 0.78, -0.10], rad: [0.71, 0.79, 0.69] },
+      { pos: [0.86, 0.88, -0.46], rad: [0.68, 0.70, 0.64] },
+      { pos: [-0.56, -0.78, 0.32], rad: [0.68, 1.18, 0.62] },
+      { pos: [0.64, -0.92, -0.08], rad: [0.64, 1.24, 0.62] }
+    ].forEach(c => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 24, 24),
+        createBioMaterial({
+          color: '#f472b6',
+          map: texEndo,
+          transparent: true,
+          opacity: 0.24,
+          depthWrite: false,
+          side: THREE.BackSide
+        })
+      );
+      m.position.set(...c.pos);
+      m.scale.set(...c.rad);
+      endocardiumGroup.add(m);
+      endoLinings.push(m);
+    });
+    registerStructure('endocardium', endocardiumGroup, endoLinings);
+
+    // 19. Epicardium Outer Serous Layer
+    const epicardiumLayer = createTissueEnvelope('epicardium', '#be185d', 1.028, 0.36, texEpi, 3);
+
+    // =========================================================================
+    // 5. VELOCITY-ALIGNED CARDIOPULMONARY BLOOD FLOW SYSTEM
+    // =========================================================================
+    const bloodFlowGroup = new THREE.Group();
+    heartRoot.add(bloodFlowGroup);
+
+    const rightCircuitSVC = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.14, 3.15, -0.14),
+      new THREE.Vector3(-1.14, 1.85, -0.12),
+      new THREE.Vector3(-1.05, 0.82, -0.05),
+      new THREE.Vector3(-0.86, 0.04, 0.12),
+      new THREE.Vector3(-0.62, -0.82, 0.30),
+      new THREE.Vector3(-0.46, -0.35, 0.38),
+      new THREE.Vector3(-0.34, 0.56, 0.42),
+      new THREE.Vector3(-0.18, 1.32, 0.20),
+      new THREE.Vector3(-0.02, 1.56, -0.16),
+      new THREE.Vector3(-1.75, 1.44, -0.30)
+    ]);
+
+    const rightCircuitIVC = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.16, -0.68, -0.25),
+      new THREE.Vector3(-1.14, 0.04, -0.18),
+      new THREE.Vector3(-1.02, 0.65, -0.04),
+      new THREE.Vector3(-0.86, 0.04, 0.12),
+      new THREE.Vector3(-0.56, -0.92, 0.28),
+      new THREE.Vector3(-0.42, -0.20, 0.38),
+      new THREE.Vector3(-0.34, 0.56, 0.42),
+      new THREE.Vector3(-0.12, 1.44, 0.12),
+      new THREE.Vector3(-0.02, 1.56, -0.16),
+      new THREE.Vector3(1.75, 1.64, -0.30)
+    ]);
+
+    const leftCircuitLeft = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.98, 1.22, -0.58),
+      new THREE.Vector3(1.26, 1.06, -0.54),
+      new THREE.Vector3(0.86, 0.88, -0.44),
+      new THREE.Vector3(0.74, 0.10, -0.26),
+      new THREE.Vector3(0.64, -0.96, -0.08),
+      new THREE.Vector3(0.42, -0.32, -0.06),
+      new THREE.Vector3(0.20, 0.50, -0.06),
+      new THREE.Vector3(0.12, 1.55, -0.08),
+      new THREE.Vector3(0.22, 2.45, -0.34),
+      new THREE.Vector3(0.56, 1.85, -0.82),
+      new THREE.Vector3(0.40, -1.95, -1.08)
+    ]);
+
+    const leftCircuitRight = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.65, 1.14, -0.66),
+      new THREE.Vector3(0.46, 1.04, -0.68),
+      new THREE.Vector3(0.84, 0.84, -0.44),
+      new THREE.Vector3(0.74, 0.10, -0.26),
+      new THREE.Vector3(0.60, -1.04, -0.06),
+      new THREE.Vector3(0.38, -0.22, -0.06),
+      new THREE.Vector3(0.20, 0.50, -0.06),
+      new THREE.Vector3(0.10, 1.75, -0.10),
+      new THREE.Vector3(-0.24, 2.98, -0.20),
+      new THREE.Vector3(-0.38, 3.45, -0.18)
+    ]);
+
+    // Translucent streamline guide ribbons
+    [
+      { curve: rightCircuitSVC, color: '#0284c7' },
+      { curve: rightCircuitIVC, color: '#0ea5e9' },
+      { curve: leftCircuitLeft, color: '#ef4444' },
+      { curve: leftCircuitRight, color: '#f43f5e' }
+    ].forEach(r => {
+      const ribbonGeo = new THREE.TubeGeometry(r.curve, 64, 0.018, 8, false);
+      const ribbonMat = new THREE.MeshBasicMaterial({
+        color: r.color,
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false
+      });
+      bloodFlowGroup.add(new THREE.Mesh(ribbonGeo, ribbonMat));
+    });
+
+    // Elongated teardrop stream droplet geometry aligned along +Y for tangent orientation
+    const dropletGeo = new THREE.SphereGeometry(0.026, 10, 10);
+    dropletGeo.scale(0.85, 2.1, 0.85);
+
+    const bloodParticles = [];
+
+    function spawnFlowParticles(curve, count, colorStart, colorEnd, phaseGroup) {
+      const cStart = new THREE.Color(colorStart);
+      const cEnd = new THREE.Color(colorEnd);
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: cStart.clone(),
+          transparent: true,
+          opacity: 0.88
+        });
+        const mesh = new THREE.Mesh(dropletGeo, mat);
+        bloodFlowGroup.add(mesh);
+        bloodParticles.push({
+          mesh,
+          curve,
+          t: i / count,
+          cStart,
+          cEnd,
+          phaseGroup
+        });
+      }
+    }
+
+    spawnFlowParticles(rightCircuitSVC, 44, '#0284c7', '#1d4ed8', 'right');
+    spawnFlowParticles(rightCircuitIVC, 40, '#1d4ed8', '#0284c7', 'right');
+    spawnFlowParticles(leftCircuitLeft, 48, '#ef4444', '#dc2626', 'left');
+    spawnFlowParticles(leftCircuitRight, 36, '#f43f5e', '#b91c1c', 'left');
+
+    // =========================================================================
+    // 6. LAYOUT ENGINE: VIEWPORT FRAMING, FOCUS MODE & MOBILE DRAWER
+    // =========================================================================
+    const state = {
+      viewMode: 'external',
+      selectedId: null,
+      isolatedId: null,
+      activeChamberKey: null,
+      cyclePlaying: true,
+      cycleTime: 0.55,
+      cycleSpeed: 1.0,
+      bloodVisible: true,
+      bloodPlaying: true,
+      cameraTween: null,
+      sidebarCollapsed: false,
+      focusMode: false,
+      mobileSheetOpen: false
+    };
+
+    function updateCameraViewportOffset() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+
+      if (state.focusMode) {
+        camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+        return;
+      }
+
+      const isDesktop = w >= 768;
+      let offsetX = 0;
+      let offsetY = -18;
+
+      if (isDesktop && !state.sidebarCollapsed) {
+        const halfPanel = 128;
+        offsetX = currentLang === 'ar' ? halfPanel : -halfPanel;
+      } else if (!isDesktop) {
+        offsetY = state.mobileSheetOpen ? Math.round(h * 0.16) : 16;
+      }
+
+      camera.setViewOffset(w, h, offsetX, offsetY, w, h);
+      camera.updateProjectionMatrix();
+    }
+
+    function syncResponsiveControlsHost() {
+      const isDesktop = window.innerWidth >= 768;
+      const desktopHost = document.getElementById('shared-controls-host');
+      const mobileHost = document.getElementById('mobile-sheet-body');
+      const accordionRoot = document.getElementById('controls-accordion-root');
+
+      if (isDesktop && accordionRoot.parentElement !== desktopHost) {
+        desktopHost.appendChild(accordionRoot);
+      } else if (!isDesktop && accordionRoot.parentElement !== mobileHost) {
+        mobileHost.appendChild(accordionRoot);
+      }
+      updateCameraViewportOffset();
+    }
+
+    function setSidebarCollapsed(collapsed) {
+      state.sidebarCollapsed = collapsed;
+      const sidebar = document.getElementById('control-sidebar');
+      const toggleBtn = document.getElementById('btn-toggle-sidebar');
+      const edgeBtn = document.getElementById('btn-edge-expand');
+      const isAr = currentLang === 'ar';
+
+      if (collapsed) {
+        sidebar.classList.add(isAr ? 'translate-x-full' : '-translate-x-full');
+        toggleBtn.classList.remove('bme-btn-active');
+        edgeBtn.classList.remove('hidden');
+        edgeBtn.classList.add('flex');
+      } else {
+        sidebar.classList.remove('translate-x-full', '-translate-x-full');
+        toggleBtn.classList.add('bme-btn-active');
+        edgeBtn.classList.add('hidden');
+        edgeBtn.classList.remove('flex');
+      }
+      updateCameraViewportOffset();
+    }
+
+    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+      setSidebarCollapsed(!state.sidebarCollapsed);
+    });
+    document.getElementById('btn-collapse-sidebar').addEventListener('click', () => {
+      setSidebarCollapsed(true);
+    });
+    document.getElementById('btn-edge-expand').addEventListener('click', () => {
+      setSidebarCollapsed(false);
+    });
+
+    function setFocusMode(enabled) {
+      state.focusMode = enabled;
+      const header = document.getElementById('main-header');
+      const sidebar = document.getElementById('control-sidebar');
+      const edgeBtn = document.getElementById('btn-edge-expand');
+      const infoCard = document.getElementById('floating-info-card');
+      const mobileShell = document.getElementById('mobile-bottom-shell');
+      const exitPill = document.getElementById('btn-exit-focus');
+
+      if (enabled) {
+        header.classList.add('-translate-y-full');
+        sidebar.classList.add('opacity-0', 'pointer-events-none');
+        edgeBtn.classList.add('hidden');
+        infoCard.classList.add('hidden');
+        mobileShell.classList.add('translate-y-full');
+        exitPill.classList.remove('hidden');
+        exitPill.classList.add('flex');
+      } else {
+        header.classList.remove('-translate-y-full');
+        sidebar.classList.remove('opacity-0', 'pointer-events-none');
+        mobileShell.classList.remove('translate-y-full');
+        exitPill.classList.add('hidden');
+        exitPill.classList.remove('flex');
+        setSidebarCollapsed(state.sidebarCollapsed);
+        if (state.selectedId) {
+          infoCard.classList.remove('hidden');
+        }
+      }
+      updateCameraViewportOffset();
+    }
+
+    document.getElementById('btn-focus-mode').addEventListener('click', () => setFocusMode(true));
+    document.getElementById('btn-exit-focus').addEventListener('click', () => setFocusMode(false));
+
+    document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.mobTab;
+        const sheet = document.getElementById('mobile-sheet');
+        const wasSame = state.mobileSheetOpen && btn.classList.contains('bme-btn-active');
+
+        document.querySelectorAll('.mob-tab-btn').forEach(b => b.classList.remove('bme-btn-active'));
+
+        if (wasSame) {
+          sheet.classList.add('hidden');
+          sheet.classList.remove('flex');
+          state.mobileSheetOpen = false;
+          updateCameraViewportOffset();
+          return;
+        }
+
+        btn.classList.add('bme-btn-active');
+        sheet.classList.remove('hidden');
+        sheet.classList.add('flex');
+        state.mobileSheetOpen = true;
+
+        const accordions = document.querySelectorAll('#controls-accordion-root details');
+        accordions.forEach((det, idx) => {
+          det.open =
+            (tab === 'views' && idx === 0) ||
+            (tab === 'chambers' && idx === 1) ||
+            (tab === 'cycle' && idx === 2) ||
+            (tab === 'anatomy' && idx === 3);
+        });
+        document.getElementById('mobile-sheet-title').textContent = btn.querySelector('span').textContent;
+        updateCameraViewportOffset();
+      });
+    });
+
+    document.getElementById('btn-close-mobile-sheet').addEventListener('click', () => {
+      const sheet = document.getElementById('mobile-sheet');
+      sheet.classList.add('hidden');
+      sheet.classList.remove('flex');
+      document.querySelectorAll('.mob-tab-btn').forEach(b => b.classList.remove('bme-btn-active'));
+      state.mobileSheetOpen = false;
+      updateCameraViewportOffset();
+    });
+
+    document.getElementById('btn-mob-reset').addEventListener('click', () => {
+      document.getElementById('btn-reset-view').click();
+    });
+
+    // =========================================================================
+    // 7. BILINGUAL APPLICATION & UI POPULATION
+    // =========================================================================
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const isAr = lang === 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+
+      const arOpt = document.getElementById('lang-ar-opt');
+      const enOpt = document.getElementById('lang-en-opt');
+      if (isAr) {
+        arOpt.className = 'text-teal-300 font-bold';
+        enOpt.className = 'text-slate-200 font-normal';
+      } else {
+        enOpt.className = 'text-teal-300 font-bold';
+        arOpt.className = 'text-slate-200 font-normal';
+      }
+
+      const sidebar = document.getElementById('control-sidebar');
+      const edgeBtn = document.getElementById('btn-edge-expand');
+      const infoCard = document.getElementById('floating-info-card');
+      const exitPill = document.getElementById('btn-exit-focus');
+
+      if (isAr) {
+        sidebar.classList.remove('left-0', '-translate-x-full');
+        sidebar.classList.add('right-0');
+        edgeBtn.classList.remove('left-0', 'rounded-r-xl', 'border-l-0');
+        edgeBtn.classList.add('right-0', 'rounded-l-xl', 'border-r-0');
+        edgeBtn.innerHTML = `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>`;
+        infoCard.classList.remove('right-3');
+        infoCard.classList.add('left-3');
+        exitPill.classList.remove('right-3');
+        exitPill.classList.add('left-3');
+      } else {
+        sidebar.classList.remove('right-0', 'translate-x-full');
+        sidebar.classList.add('left-0');
+        edgeBtn.classList.remove('right-0', 'rounded-l-xl', 'border-r-0');
+        edgeBtn.classList.add('left-0', 'rounded-r-xl', 'border-l-0');
+        edgeBtn.innerHTML = `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`;
+        infoCard.classList.remove('left-3');
+        infoCard.classList.add('right-3');
+        exitPill.classList.remove('left-3');
+        exitPill.classList.add('right-3');
+      }
+
+      if (!state.focusMode) {
+        setSidebarCollapsed(state.sidebarCollapsed);
+      }
+
+      document.getElementById('lbl-controls-btn').textContent = t('controlsBtn');
+      document.getElementById('lbl-panel-title').textContent = t('panelTitle');
+      document.getElementById('lbl-focus-mode').textContent = t('focusMode');
+      document.getElementById('lbl-exit-focus').textContent = t('exitFocus');
+      document.getElementById('lbl-acc-views').textContent = t('accViews');
+      document.getElementById('lbl-mode-external').textContent = t('modeExternal');
+      document.getElementById('lbl-mode-internal').textContent = t('modeInternal');
+      document.getElementById('lbl-mode-cutaway').textContent = t('modeCutaway');
+      document.getElementById('lbl-reset-view').textContent = t('resetView');
+      document.getElementById('btn-view-anterior').textContent = t('viewAnterior');
+      document.getElementById('btn-view-posterior').textContent = t('viewPosterior');
+      document.getElementById('btn-view-superior').textContent = t('viewSuperior');
+      document.getElementById('btn-view-inferior').textContent = t('viewInferior');
+
+      document.getElementById('lbl-acc-chambers').textContent = t('accChambers');
+      document.getElementById('btn-exit-chamber').textContent = t('exitChamber');
+      document.getElementById('lbl-step-ra-tag').textContent = t('stepRaTag');
+      document.getElementById('lbl-step-ra-name').textContent = t('stepRaName');
+      document.getElementById('lbl-step-rv-tag').textContent = t('stepRvTag');
+      document.getElementById('lbl-step-rv-name').textContent = t('stepRvName');
+      document.getElementById('lbl-step-la-tag').textContent = t('stepLaTag');
+      document.getElementById('lbl-step-la-name').textContent = t('stepLaName');
+      document.getElementById('lbl-step-lv-tag').textContent = t('stepLvTag');
+      document.getElementById('lbl-step-lv-name').textContent = t('stepLvName');
+      document.getElementById('lbl-inspect-valves').textContent = t('inspectValves');
+      document.getElementById('btn-valve-tricuspid').textContent = t('valveTricuspid');
+      document.getElementById('btn-valve-pulmonary').textContent = t('valvePulmonary');
+      document.getElementById('btn-valve-mitral').textContent = t('valveMitral');
+      document.getElementById('btn-valve-aortic').textContent = t('valveAortic');
+      document.getElementById('btn-move-forward').textContent = t('moveFwd');
+      document.getElementById('btn-move-backward').textContent = t('moveBack');
+
+      document.getElementById('lbl-acc-cycle').textContent = t('accCycle');
+      document.getElementById('lbl-cycle-play').textContent = t('cyclePlay');
+      document.getElementById('lbl-cycle-pause').textContent = t('cyclePause');
+      document.getElementById('btn-stage-atrial').textContent = t('stageAtrial');
+      document.getElementById('btn-stage-ventricular').textContent = t('stageVentricular');
+      document.getElementById('btn-stage-diastole').textContent = t('stageDiastole');
+      document.getElementById('lbl-cycle-speed').textContent = t('speedLabel');
+      document.getElementById('lbl-toggle-blood').textContent = t('toggleBlood');
+      document.getElementById('blood-pause-label').textContent = state.bloodPlaying ? t('pauseFlow') : t('resumeFlow');
+      document.getElementById('lbl-legend-deoxy').lastElementChild.textContent = t('legendDeoxy');
+      document.getElementById('lbl-legend-oxy').lastElementChild.textContent = t('legendOxy');
+
+      document.getElementById('lbl-anatomy-header').textContent = t('anatomyHeader');
+      document.getElementById('btn-isolate-selected').textContent = t('isolate');
+      document.getElementById('btn-restore-all').textContent = t('restoreAll');
+      document.getElementById('btn-card-isolate').textContent = t('isolate');
+      document.getElementById('btn-card-enter').textContent = t('enterBtn');
+      document.getElementById('anatomy-search').placeholder = t('searchPlaceholder');
+
+      document.getElementById('lbl-sec-location').textContent = t('secLocation');
+      document.getElementById('lbl-sec-function').textContent = t('secFunction');
+      document.getElementById('lbl-sec-structure').textContent = t('secStructure');
+      document.getElementById('lbl-sec-relations').textContent = t('secRelations');
+      document.getElementById('lbl-sec-bme').textContent = t('secBme');
+
+      document.getElementById('lbl-mob-views').textContent = t('mobViews');
+      document.getElementById('lbl-mob-chambers').textContent = t('mobChambers');
+      document.getElementById('lbl-mob-cycle').textContent = t('mobCycle');
+      document.getElementById('lbl-mob-anatomy').textContent = t('mobAnatomy');
+      document.getElementById('lbl-mob-reset').textContent = t('mobReset');
+
+      if (state.activeChamberKey && INTERNAL_WAYPOINTS[state.activeChamberKey]) {
+        const chLabel = isAr ? CHAMBER_LABELS_AR[state.activeChamberKey] : INTERNAL_WAYPOINTS[state.activeChamberKey].shortLabel;
+        document.getElementById('current-chamber-label').textContent = chLabel;
+      } else {
+        document.getElementById('current-chamber-label').textContent = t('locationExternal');
+      }
+
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+      if (state.selectedId) {
+        updateFloatingCardContent(state.selectedId);
+      }
+      updateCameraViewportOffset();
+    }
+
+    document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+      applyLanguage(currentLang === 'en' ? 'ar' : 'en');
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('opacity-0');
+      banner.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100');
+        banner.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    const anatomyListEl = document.getElementById('anatomy-list');
+    function renderAnatomyList(filter = '') {
+      anatomyListEl.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+
+      ANATOMY_DATA.forEach(rawItem => {
+        const item = getLocalizedAnatomy(rawItem);
+        const matchEn = rawItem.name.toLowerCase().includes(q) || rawItem.category.toLowerCase().includes(q);
+        const matchAr = item.name.toLowerCase().includes(q) || item.categoryLabel.toLowerCase().includes(q);
+        if (q && !matchEn && !matchAr) return;
+
+        const reg = structureRegistry[item.id];
+        const isSelected = state.selectedId === item.id;
+        const isVisible = reg ? reg.visible : true;
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between rounded-lg border px-2 py-1 text-xs transition-colors cursor-pointer ${
+          isSelected
+            ? 'border-teal-400 bg-teal-500/20 text-white'
+            : 'border-navy-700/70 bg-navy-900/75 text-slate-200 hover:border-navy-500 hover:bg-navy-800'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5 overflow-hidden flex-1" data-select="${item.id}">
+            <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: ${item.colorHex}"></span>
+            <span class="truncate text-[11px] font-medium ${isSelected ? 'text-teal-300' : 'text-slate-100'}">${item.name}</span>
+          </div>
+          <button data-toggle-vis="${item.id}" class="ms-1 rounded p-0.5 text-slate-300 hover:bg-navy-700 hover:text-teal-300" title="${isVisible ? t('hideStructure') : t('showStructure')}">
+            ${
+              isVisible
+                ? `<svg class="h-3.5 w-3.5 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
+                : `<svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+            }
+          </button>
+        `;
+
+        row.querySelector('[data-select]').addEventListener('click', () => selectStructure(item.id, true));
+        row.querySelector('[data-toggle-vis]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleStructureVisibility(item.id);
+        });
+
+        anatomyListEl.appendChild(row);
+      });
+    }
+    renderAnatomyList();
+
+    document.getElementById('anatomy-search').addEventListener('input', (e) => {
+      renderAnatomyList(e.target.value);
+    });
+
+    function updateFloatingCardContent(id) {
+      const rawData = ANATOMY_DATA.find(d => d.id === id);
+      if (!rawData) return;
+      const data = getLocalizedAnatomy(rawData);
+      const reg = structureRegistry[id];
+
+      document.getElementById('info-title').textContent = data.name;
+      document.getElementById('info-badge').textContent = data.categoryLabel.toUpperCase();
+      document.getElementById('info-location').textContent = data.location;
+      document.getElementById('info-function').textContent = data.function;
+      document.getElementById('info-structure').textContent = data.structure;
+      document.getElementById('info-relations').textContent = data.relations;
+      document.getElementById('info-bme').textContent = data.bme;
+
+      document.getElementById('btn-card-hide').textContent = reg && reg.visible ? t('hideBtn') : t('showBtn');
+
+      const enterBtn = document.getElementById('btn-card-enter');
+      if (rawData.chamberWaypoint) {
+        enterBtn.classList.remove('hidden');
+      } else {
+        enterBtn.classList.add('hidden');
+      }
+    }
+
+    function selectStructure(id, showInfoCard = true) {
+      state.selectedId = id;
+
+      Object.values(structureRegistry).forEach(reg => {
+        const active = reg.id === id;
+        reg.meshes.forEach(mesh => {
+          if (mesh.material && mesh.material.emissive) {
+            mesh.material.emissive.setHex(active ? 0x00d4b6 : 0x000000);
+            mesh.material.emissiveIntensity = active ? 0.34 : 0.0;
+          }
+        });
+      });
+
+      updateFloatingCardContent(id);
+
+      const infoCard = document.getElementById('floating-info-card');
+      if (showInfoCard && !state.focusMode) {
+        infoCard.classList.remove('hidden');
+        infoCard.classList.add('flex');
+      }
+
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+    }
+
+    document.getElementById('btn-close-info').addEventListener('click', () => {
+      const infoCard = document.getElementById('floating-info-card');
+      infoCard.classList.add('hidden');
+      infoCard.classList.remove('flex');
+      state.selectedId = null;
+      Object.values(structureRegistry).forEach(reg => {
+        reg.meshes.forEach(mesh => {
+          if (mesh.material && mesh.material.emissive) {
+            mesh.material.emissive.setHex(0x000000);
+            mesh.material.emissiveIntensity = 0.0;
+          }
+        });
+      });
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+    });
+
+    document.getElementById('btn-card-isolate').addEventListener('click', () => {
+      document.getElementById('btn-isolate-selected').click();
+    });
+    document.getElementById('btn-card-hide').addEventListener('click', () => {
+      if (state.selectedId) {
+        toggleStructureVisibility(state.selectedId);
+        updateFloatingCardContent(state.selectedId);
+      }
+    });
+    document.getElementById('btn-card-enter').addEventListener('click', () => {
+      const rawData = ANATOMY_DATA.find(d => d.id === state.selectedId);
+      if (rawData && rawData.chamberWaypoint) {
+        enterChamberWaypoint(rawData.chamberWaypoint);
+      }
+    });
+
+    function toggleStructureVisibility(id) {
+      const reg = structureRegistry[id];
+      if (!reg) return;
+      reg.visible = !reg.visible;
+      reg.group.visible = reg.visible;
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+      const raw = ANATOMY_DATA.find(d => d.id === id);
+      const name = raw ? getLocalizedAnatomy(raw).name : '';
+      showToast(`${reg.visible ? t('shownPrefix') : t('hiddenPrefix')}: ${name}`);
+    }
+
+    document.getElementById('btn-isolate-selected').addEventListener('click', () => {
+      if (!state.selectedId) {
+        showToast(t('toastSelectIsolate'));
+        return;
+      }
+      state.isolatedId = state.selectedId;
+      Object.values(structureRegistry).forEach(reg => {
+        const show = reg.id === state.selectedId;
+        reg.visible = show;
+        reg.group.visible = show;
+      });
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+      const raw = ANATOMY_DATA.find(d => d.id === state.selectedId);
+      const name = raw ? getLocalizedAnatomy(raw).name : '';
+      showToast(`${t('toastIsolated')}: ${name}`);
+    });
+
+    document.getElementById('btn-restore-all').addEventListener('click', () => {
+      state.isolatedId = null;
+      Object.values(structureRegistry).forEach(reg => {
+        reg.visible = true;
+        reg.group.visible = true;
+      });
+      renderAnatomyList(document.getElementById('anatomy-search').value);
+      showToast(t('toastRestoredAll'));
+    });
+
+    // =========================================================================
+    // 8. SMOOTH CAMERA FLIGHT & VIEWING MODES
+    // =========================================================================
+    function flyCameraTo(camPos, targetPos, duration = 1.0, onComplete = null) {
+      state.cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: camPos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: targetPos.clone(),
+        elapsed: 0,
+        duration,
+        onComplete
+      };
+    }
+
+    const EXTERNAL_VIEWS = {
+      anterior: { pos: new THREE.Vector3(0, 0.45, 8.4), target: new THREE.Vector3(0, 0.2, 0), label: 'Anterior View' },
+      posterior: { pos: new THREE.Vector3(0, 0.55, -8.4), target: new THREE.Vector3(0, 0.2, 0), label: 'Posterior View' },
+      superior: { pos: new THREE.Vector3(0, 8.6, 0.8), target: new THREE.Vector3(0, 0.3, 0), label: 'Superior View' },
+      inferior: { pos: new THREE.Vector3(0, -8.4, 1.2), target: new THREE.Vector3(0, 0.0, 0), label: 'Inferior View' }
+    };
+
+    document.querySelectorAll('.view-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.view;
+        const v = EXTERNAL_VIEWS[key];
+        if (!v) return;
+        state.activeChamberKey = null;
+        setViewingMode('external');
+        flyCameraTo(v.pos, v.target, 0.9);
+        showToast(currentLang === 'ar' ? EXTERNAL_VIEW_LABELS_AR[key] : v.label);
+      });
+    });
+
+    const INTERNAL_WAYPOINTS = {
+      right_atrium: { pos: new THREE.Vector3(-1.20, 0.88, -0.02), target: new THREE.Vector3(-0.86, 0.04, 0.12), select: 'right_atrium', shortLabel: 'Right Atrium', label: 'Inside Right Atrium' },
+      tricuspid_view: { pos: new THREE.Vector3(-0.98, 0.38, 0.10), target: new THREE.Vector3(-0.84, -0.18, 0.16), select: 'tricuspid_valve', shortLabel: 'Tricuspid Valve', label: 'Tricuspid Valve Orifice' },
+      right_ventricle: { pos: new THREE.Vector3(-0.62, -0.88, 0.38), target: new THREE.Vector3(-0.34, 0.48, 0.42), select: 'right_ventricle', shortLabel: 'Right Ventricle', label: 'Inside Right Ventricle' },
+      pulmonary_view: { pos: new THREE.Vector3(-0.44, 0.18, 0.38), target: new THREE.Vector3(-0.32, 0.72, 0.42), select: 'pulmonary_valve', shortLabel: 'Pulmonary Valve', label: 'Pulmonary Semilunar Valve' },
+      left_atrium: { pos: new THREE.Vector3(0.90, 0.96, -0.50), target: new THREE.Vector3(0.74, 0.10, -0.26), select: 'left_atrium', shortLabel: 'Left Atrium', label: 'Inside Left Atrium' },
+      mitral_view: { pos: new THREE.Vector3(0.80, 0.44, -0.34), target: new THREE.Vector3(0.72, -0.24, -0.20), select: 'mitral_valve', shortLabel: 'Mitral Valve', label: 'Mitral (Bicuspid) Valve' },
+      left_ventricle: { pos: new THREE.Vector3(0.74, -1.04, 0.02), target: new THREE.Vector3(0.24, 0.44, -0.04), select: 'left_ventricle', shortLabel: 'Left Ventricle', label: 'Inside Left Ventricle' },
+      aortic_view: { pos: new THREE.Vector3(0.36, 0.12, -0.06), target: new THREE.Vector3(0.18, 0.72, -0.05), select: 'aortic_valve', shortLabel: 'Aortic Valve', label: 'Aortic Semilunar Valve' }
+    };
+
+    function enterChamberWaypoint(key) {
+      const wp = INTERNAL_WAYPOINTS[key];
+      if (!wp) return;
+      state.activeChamberKey = key;
+
+      if (state.viewMode !== 'internal') {
+        setViewingMode('internal', false);
+      }
+
+      const locText = currentLang === 'ar' ? CHAMBER_LABELS_AR[key] : wp.shortLabel;
+      document.getElementById('current-chamber-label').textContent = locText;
+      selectStructure(wp.select, true);
+      flyCameraTo(wp.pos, wp.target, 1.15);
+      showToast(`${t('toastEntered')}: ${locText}`);
+    }
+
+    document.querySelectorAll('.chamber-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => enterChamberWaypoint(btn.dataset.chamber));
+    });
+
+    document.getElementById('btn-exit-chamber').addEventListener('click', () => {
+      state.activeChamberKey = null;
+      setViewingMode('external');
+      flyCameraTo(EXTERNAL_VIEWS.anterior.pos, EXTERNAL_VIEWS.anterior.target, 1.0);
+      document.getElementById('current-chamber-label').textContent = t('locationExternal');
+      showToast(t('toastExited'));
+    });
+
+    function moveCameraForward(step) {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      camera.position.addScaledVector(dir, step);
+      controls.target.addScaledVector(dir, step);
+    }
+
+    document.getElementById('btn-move-forward').addEventListener('click', () => moveCameraForward(0.22));
+    document.getElementById('btn-move-backward').addEventListener('click', () => moveCameraForward(-0.22));
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'Escape' && state.focusMode) setFocusMode(false);
+      if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') moveCameraForward(0.18);
+      if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') moveCameraForward(-0.18);
+      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+        const right = new THREE.Vector3().crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up);
+        camera.position.addScaledVector(right, -0.15);
+        controls.target.addScaledVector(right, -0.15);
+      }
+      if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+        const right = new THREE.Vector3().crossVectors(camera.getWorldDirection(new THREE.Vector3()), camera.up);
+        camera.position.addScaledVector(right, 0.15);
+        controls.target.addScaledVector(right, 0.15);
+      }
+    });
+
+    function applyClippingPlanes(planes) {
+      Object.values(structureRegistry).forEach(reg => {
+        const targetPlanes = GREAT_VESSEL_IDS.has(reg.id) ? [] : planes;
+        reg.meshes.forEach(mesh => {
+          if (mesh.material) {
+            mesh.material.clippingPlanes = targetPlanes;
+            mesh.material.needsUpdate = true;
+          }
+        });
+      });
+    }
+
+    function setViewingMode(mode, autoFly = true) {
+      state.viewMode = mode;
+
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.classList.toggle('bme-btn-active', btn.dataset.mode === mode);
+      });
+
+      if (mode === 'external') {
+        applyClippingPlanes([]);
+        epicardiumLayer.mesh.material.opacity = 0.36;
+        myocardiumLayer.mesh.material.opacity = 0.26;
+        document.getElementById('current-chamber-label').textContent = t('locationExternal');
+        if (autoFly) {
+          flyCameraTo(EXTERNAL_VIEWS.anterior.pos, EXTERNAL_VIEWS.anterior.target, 0.95);
+        }
+      } else if (mode === 'internal') {
+        applyClippingPlanes([]);
+        epicardiumLayer.mesh.material.opacity = 0.14;
+        myocardiumLayer.mesh.material.opacity = 0.12;
+        document.getElementById('acc-chambers').open = true;
+        if (autoFly) {
+          enterChamberWaypoint('right_atrium');
+        }
+      } else if (mode === 'cutaway') {
+        applyClippingPlanes([cutawayPlane]);
+        epicardiumLayer.mesh.material.opacity = 0.64;
+        myocardiumLayer.mesh.material.opacity = 0.72;
+        if (autoFly) {
+          flyCameraTo(new THREE.Vector3(0.15, 0.15, 6.5), new THREE.Vector3(0.05, -0.15, 0), 1.0);
+        }
+        showToast(t('toastCutaway'));
+      }
+    }
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setViewingMode(btn.dataset.mode, true));
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      state.isolatedId = null;
+      state.activeChamberKey = null;
+      Object.values(structureRegistry).forEach(reg => {
+        reg.visible = true;
+        reg.group.visible = true;
+      });
+      renderAnatomyList();
+      setViewingMode('external', true);
+      showToast(t('toastReset'));
+    });
+
+    // =========================================================================
+    // 9. CARDIAC CYCLE & BLOOD FLOW CONTROLS
+    // =========================================================================
+    document.getElementById('btn-cycle-play').addEventListener('click', () => {
+      state.cyclePlaying = true;
+      document.getElementById('btn-cycle-play').classList.add('bme-btn-active');
+      document.getElementById('btn-cycle-pause').classList.remove('bme-btn-active');
+    });
+
+    document.getElementById('btn-cycle-pause').addEventListener('click', () => {
+      state.cyclePlaying = false;
+      document.getElementById('btn-cycle-pause').classList.add('bme-btn-active');
+      document.getElementById('btn-cycle-play').classList.remove('bme-btn-active');
+    });
+
+    document.getElementById('btn-cycle-reset').addEventListener('click', () => {
+      state.cycleTime = 0;
+      showToast(t('toastCycleReset'));
+    });
+
+    document.querySelectorAll('.cycle-stage-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const stage = btn.dataset.stage;
+        if (stage === 'atrial_systole') state.cycleTime = 0.06;
+        if (stage === 'ventricular_systole') state.cycleTime = 0.28;
+        if (stage === 'diastole') state.cycleTime = 0.68;
+        showToast(`${t('toastJumped')}: ${btn.textContent}`);
+      });
+    });
+
+    document.getElementById('cycle-speed').addEventListener('input', (e) => {
+      state.cycleSpeed = parseFloat(e.target.value);
+      document.getElementById('cycle-speed-val').textContent = `${state.cycleSpeed.toFixed(1)}x`;
+    });
+
+    document.getElementById('btn-toggle-blood').addEventListener('click', (e) => {
+      state.bloodVisible = !state.bloodVisible;
+      bloodFlowGroup.visible = state.bloodVisible;
+      e.currentTarget.classList.toggle('bme-btn-active', state.bloodVisible);
+      showToast(state.bloodVisible ? t('toastBloodEnabled') : t('toastBloodHidden'));
+    });
+
+    document.getElementById('btn-blood-pause').addEventListener('click', () => {
+      state.bloodPlaying = !state.bloodPlaying;
+      document.getElementById('blood-pause-label').textContent = state.bloodPlaying ? t('pauseFlow') : t('resumeFlow');
+    });
+
+    // =========================================================================
+    // 10. THREE.JS RAYCASTING
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltipEl = document.getElementById('hover-tooltip');
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function getAdjustedPointer(e) {
+      if (camera.view && camera.view.enabled) {
+        const v = camera.view;
+        const adjX = e.clientX + v.offsetX;
+        const adjY = e.clientY + v.offsetY;
+        pointer.x = (adjX / v.fullWidth) * 2 - 1;
+        pointer.y = -(adjY / v.fullHeight) * 2 + 1;
+      } else {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      getAdjustedPointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const visibleTargets = raycastTargets.filter(m => m.parent && m.parent.visible);
+      const hits = raycaster.intersectObjects(visibleTargets, false);
+
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.structureId;
+        const rawData = ANATOMY_DATA.find(d => d.id === hitId);
+        if (rawData) {
+          const data = getLocalizedAnatomy(rawData);
+          renderer.domElement.style.cursor = 'pointer';
+          document.getElementById('tooltip-name').textContent = data.name;
+          document.getElementById('tooltip-sub').textContent = `${data.categoryLabel} • ${t('clickToInspect')}`;
+          tooltipEl.style.left = `${Math.min(window.innerWidth - 200, Math.max(10, e.clientX + 14))}px`;
+          tooltipEl.style.top = `${Math.max(48, e.clientY - 12)}px`;
+          tooltipEl.classList.remove('hidden');
+          return;
+        }
+      }
+      renderer.domElement.style.cursor = 'grab';
+      tooltipEl.classList.add('hidden');
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return;
+
+      getAdjustedPointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const visibleTargets = raycastTargets.filter(m => m.parent && m.parent.visible);
+      const hits = raycaster.intersectObjects(visibleTargets, false);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.structureId;
+        if (hitId) selectStructure(hitId, true);
+      }
+    });
+
+    // =========================================================================
+    // 11. REAL-TIME BIOMECHANICAL ANIMATION LOOP (60 FPS)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const tangentVec = new THREE.Vector3();
+
+    function updateCardiacBiomechanics(cycT) {
+      let atrialContract = 0;
+      let ventContract = 0;
+      let avOpenTarget = 1;
+      let slOpenTarget = 0;
+      let phaseLabel = '';
+      let telemetryPressure = '';
+
+      if (cycT < 0.15) {
+        const p = cycT / 0.15;
+        atrialContract = Math.sin(p * Math.PI);
+        ventContract = 0;
+        avOpenTarget = 1.0;
+        slOpenTarget = 0.0;
+        phaseLabel = t('phaseAtrial');
+        telemetryPressure = '12/80';
+      } else if (cycT < 0.50) {
+        const p = (cycT - 0.15) / 0.35;
+        atrialContract = 0;
+        ventContract = Math.sin(p * Math.PI);
+        avOpenTarget = 0.0;
+        slOpenTarget = p > 0.14 ? Math.sin(((p - 0.14) / 0.86) * Math.PI) : 0.0;
+        phaseLabel = p < 0.14 ? t('phaseVentIso') : t('phaseVentEjec');
+        const lvP = Math.round(12 + ventContract * 110);
+        const aoP = Math.round(80 + slOpenTarget * 40);
+        telemetryPressure = `${lvP}/${aoP}`;
+      } else {
+        const p = (cycT - 0.50) / 0.50;
+        atrialContract = 0;
+        ventContract = 0;
+        slOpenTarget = 0.0;
+        avOpenTarget = p > 0.12 ? 0.85 : 0.0;
+        phaseLabel = p < 0.12 ? t('phaseDiasIso') : t('phaseDiasFill');
+        const aoP = Math.round(98 - p * 18);
+        telemetryPressure = `6/${aoP}`;
+      }
+
+      const aScaleXZ = 1.0 - atrialContract * 0.065;
+      const aScaleY = 1.0 - atrialContract * 0.055;
+      rightAtrium.group.scale.set(aScaleXZ, aScaleY, aScaleXZ);
+      leftAtrium.group.scale.set(aScaleXZ, aScaleY, aScaleXZ);
+
+      const vScaleXZ = 1.0 - ventContract * 0.075;
+      const vScaleY = 1.0 - ventContract * 0.06;
+      rightVentricle.group.scale.set(vScaleXZ, vScaleY, vScaleXZ);
+      leftVentricle.group.scale.set(vScaleXZ, vScaleY, vScaleXZ);
+      ivsGroup.scale.set(1.0 + ventContract * 0.08, vScaleY, vScaleXZ);
+
+      Object.values(animatedValves).forEach(valve => {
+        const target = valve.isAV ? avOpenTarget : slOpenTarget;
+        valve.currentAngle = THREE.MathUtils.lerp(valve.currentAngle, target, 0.22);
+        valve.leafletPivots.forEach(pivot => {
+          pivot.rotation.z = valve.isAV ? valve.currentAngle * 1.15 : -valve.currentAngle * 1.12;
+        });
+      });
+
+      updateDynamicChordaeTendineae();
+
+      document.getElementById('cycle-phase-name').textContent = phaseLabel;
+      document.getElementById('cycle-progress-bar').style.width = `${(cycT * 100).toFixed(1)}%`;
+      document.getElementById('telemetry-av').textContent = avOpenTarget > 0.3 ? t('avOpen') : t('avClosed');
+      document.getElementById('telemetry-av').className = avOpenTarget > 0.3 ? 'text-emerald-400' : 'text-rose-400';
+      document.getElementById('telemetry-sl').textContent = slOpenTarget > 0.2 ? t('slOpen') : t('slClosed');
+      document.getElementById('telemetry-sl').className = slOpenTarget > 0.2 ? 'text-emerald-400' : 'text-rose-400';
+      document.getElementById('telemetry-pressure').textContent = telemetryPressure;
+
+      document.querySelectorAll('.cycle-stage-btn').forEach(btn => {
+        const st = btn.dataset.stage;
+        const active =
+          (st === 'atrial_systole' && cycT < 0.15) ||
+          (st === 'ventricular_systole' && cycT >= 0.15 && cycT < 0.50) ||
+          (st === 'diastole' && cycT >= 0.50);
+        btn.classList.toggle('bme-btn-active', active);
+      });
+
+      return { atrialContract, ventContract, avOpenTarget, slOpenTarget };
+    }
+
+    function updateBloodParticles(dt, bio) {
+      if (!state.bloodVisible || !state.bloodPlaying) return;
+
+      const pulsatileBoost = 0.65 + bio.ventContract * 0.95 + bio.atrialContract * 0.45;
+      const baseSpeed = 0.14 * state.cycleSpeed * pulsatileBoost;
+      const stretchY = 0.85 + pulsatileBoost * 0.48;
+
+      bloodParticles.forEach(p => {
+        p.t = (p.t + dt * baseSpeed) % 1.0;
+        const pos = p.curve.getPointAt(p.t);
+        p.mesh.position.copy(pos);
+
+        // Align elongated droplet along tangent flow vector and stretch dynamically with velocity
+        p.curve.getTangentAt(p.t, tangentVec).normalize();
+        p.mesh.quaternion.setFromUnitVectors(upVec, tangentVec);
+        p.mesh.scale.set(1.0, stretchY, 1.0);
+
+        if (p.phaseGroup === 'right' && p.t > 0.85) {
+          const oxyMix = (p.t - 0.85) / 0.15;
+          p.mesh.material.color.lerpColors(p.cStart, new THREE.Color('#ef4444'), oxyMix);
+        } else {
+          p.mesh.material.color.lerpColors(p.cStart, p.cEnd, p.t);
+        }
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (state.cameraTween) {
+        const tw = state.cameraTween;
+        tw.elapsed += dt;
+        const alpha = Math.min(1, tw.elapsed / tw.duration);
+        const ease = alpha < 0.5 ? 4 * alpha * alpha * alpha : 1 - Math.pow(-2 * alpha + 2, 3) / 2;
+        camera.position.lerpVectors(tw.startPos, tw.endPos, ease);
+        controls.target.lerpVectors(tw.startTarget, tw.endTarget, ease);
+        if (alpha >= 1) {
+          const cb = tw.onComplete;
+          state.cameraTween = null;
+          if (cb) cb();
+        }
+      }
+
+      if (state.cyclePlaying) {
+        state.cycleTime = (state.cycleTime + dt * 0.85 * state.cycleSpeed) % 1.0;
+      }
+
+      const bio = updateCardiacBiomechanics(state.cycleTime);
+      updateBloodParticles(dt, bio);
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      syncResponsiveControlsHost();
+    });
+
+    // Initialize immediately on module load so the 3D heart renders right away
+    syncResponsiveControlsHost();
+    animate();
+  </script>
+</body>
+</html>
