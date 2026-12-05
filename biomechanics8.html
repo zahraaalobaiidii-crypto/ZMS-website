@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME — الميكانيكا الحيوية للأطراف السفلية (3D Simulation)</title>
+
+  <!-- الخطوط العربية والإنجليزية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Tajawal:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navyPanel: '#172536',
+            navyCard: '#1e2f44',
+            navyBorder: '#2c425e',
+            medGray: '#F1F5F9',
+            bioTeal: '#14b8a6',
+            bioCyan: '#0ea5e9',
+            bioAmber: '#f59e0b',
+            bioRose: '#f43f5e',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #CBD5E1;
+      color: #0f172a;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html[dir="rtl"] body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* شريط التمرير داخل اللوحة الجانبية */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.25);
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: #334e6f;
+      border-radius: 9999px;
+    }
+
+    input[type="range"].zms-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #2c425e;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].zms-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14b8a6;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #viewport-container canvas:active {
+      cursor: grabbing;
+    }
+
+    .math-ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen bg-[#CBD5E1]">
+
+  <!-- =======================================================================
+       مسرح العرض ثلاثي الأبعاد الكامل (Full-Viewport 3D Canvas)
+  ======================================================================== -->
+  <div id="viewport-container" class="fixed inset-0 w-full h-full z-0 bg-[#CBD5E1]"></div>
+
+  <!-- =======================================================================
+       شريط التنقل العائم العلوي (Floating Top Navigation Bar)
+  ======================================================================== -->
+  <div class="fixed top-3 inset-x-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- علامة ZMS | BME + أزرار الوحدات -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-[#172536]/95 backdrop-blur-md border border-[#2c425e] px-2.5 py-1.5 rounded-2xl shadow-xl">
+      <div class="flex items-center gap-2 px-2 py-1 rounded-xl bg-[#0f1a27] border border-[#2c425e]">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+        <span class="text-xs font-extrabold tracking-wide text-white math-ltr">ZMS | BME</span>
+      </div>
+
+      <button data-module="hip" class="mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-teal-500 text-slate-950 shadow">
+        <span data-i18n="navHip">1. مفصل الورك (8.1)</span>
+      </button>
+      <button data-module="knee" class="mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-200 hover:bg-[#22354d]">
+        <span data-i18n="navKnee">2. مفصل الركبة (8.2)</span>
+      </button>
+      <button data-module="ankle" class="mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-200 hover:bg-[#22354d]">
+        <span data-i18n="navAnkle">3. الكاحل والأقواس</span>
+      </button>
+      <button data-module="gait" class="mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-200 hover:bg-[#22354d]">
+        <span data-i18n="navGait">4. المشي والاختبار</span>
+      </button>
+    </div>
+
+    <!-- أزرار التحكم السريعة: اللغة، التشغيل/الإيقاف البطيء، إعادة الضبط، طي اللوحة -->
+    <div class="pointer-events-auto flex items-center gap-1.5 bg-[#172536]/95 backdrop-blur-md border border-[#2c425e] px-2.5 py-1.5 rounded-2xl shadow-xl">
+      <button id="btn-lang-toggle" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition shadow-sm math-ltr">
+        عربي | EN
+      </button>
+
+      <button id="btn-play-pause" class="px-3 py-1.5 rounded-xl bg-[#1e2f44] hover:bg-[#283e59] border border-[#2c425e] text-teal-300 text-xs font-bold transition">
+        <span data-i18n="btnPause">إيقاف / بطيء</span>
+      </button>
+
+      <button id="btn-reset-all" class="px-3 py-1.5 rounded-xl bg-[#1e2f44] hover:bg-[#283e59] border border-[#2c425e] text-slate-100 text-xs font-bold transition">
+        <span data-i18n="btnReset">إعادة ضبط</span>
+      </button>
+
+      <button id="btn-toggle-panel" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold transition flex items-center gap-1.5">
+        <span id="panel-toggle-icon">✕</span>
+        <span id="panel-toggle-label" data-i18n="btnHidePanel">إخفاء اللوحة</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- زر عائم سريع لإظهار لوحة التحكم عندما تكون مخفية -->
+  <button id="btn-restore-panel" class="hidden fixed top-20 sm:top-16 right-3 z-30 px-3.5 py-2 rounded-2xl bg-[#172536]/95 hover:bg-[#1e2f44] backdrop-blur-md border border-teal-400/50 text-teal-300 text-xs font-extrabold shadow-2xl transition-all duration-200 flex items-center gap-2">
+    <span>☰</span>
+    <span data-i18n="btnShowPanel">إظهار اللوحة</span>
+  </button>
+
+  <!-- =======================================================================
+       بطاقة القراءات الحية العائمة (Floating Live Telemetry HUD)
+  ======================================================================== -->
+  <div id="hud-overlay" class="fixed bottom-3 left-3 z-20 pointer-events-none max-w-xs sm:max-w-sm">
+    <div class="bg-[#172536]/92 backdrop-blur-md border border-[#2c425e] text-white rounded-2xl px-3.5 py-2.5 shadow-xl text-xs space-y-1">
+      <div id="hud-title" class="font-extrabold text-teal-300 text-xs sm:text-sm"></div>
+      <div id="hud-lines" class="space-y-0.5 text-slate-200"></div>
+      <div class="text-[10px] text-slate-400 pt-1 border-t border-[#2c425e]/70" data-i18n="orbitHint">
+        اسحب للتدوير • عجلة الفأرة للتكبير • كليك يمين للتحريك
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       لوحة التحكم الجانبية القابلة للطي (#172536 Dark Navy Control Panel)
+  ======================================================================== -->
+  <aside id="control-panel" class="fixed top-20 sm:top-16 bottom-3 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[390px] bg-[#172536]/95 backdrop-blur-md border border-[#2c425e] text-slate-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+    <!-- رأس اللوحة -->
+    <div class="px-4 py-3 bg-[#111c2a] border-b border-[#2c425e] flex items-center justify-between gap-2">
+      <h2 id="panel-heading" class="text-sm font-extrabold text-teal-300 truncate"></h2>
+      <div class="flex items-center gap-1 shrink-0">
+        <button data-cam="front" class="cam-preset px-2 py-1 rounded-lg bg-[#1e2f44] hover:bg-[#29405c] text-[11px] font-bold text-slate-200" data-i18n="camFront">أمامي</button>
+        <button data-cam="side" class="cam-preset px-2 py-1 rounded-lg bg-[#1e2f44] hover:bg-[#29405c] text-[11px] font-bold text-slate-200" data-i18n="camSide">جانبي</button>
+        <button data-cam="top" class="cam-preset px-2 py-1 rounded-lg bg-[#1e2f44] hover:bg-[#29405c] text-[11px] font-bold text-slate-200" data-i18n="camTop">علوي</button>
+        <button id="btn-panel-close-inner" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-[11px] font-extrabold transition" title="Hide Panel">✕</button>
+      </div>
+    </div>
+
+    <!-- محتوى اللوحة القابل للتمرير -->
+    <div id="panel-body" class="flex-1 overflow-y-auto panel-scroll p-4 space-y-4 text-xs"></div>
+  </aside>
+
+  <!-- =======================================================================
+       البرنامج الرئيسي: الترجمة الفورية، الحسابات الميكانيكية، ومحرك Three.js
+  ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. قاموس اللغتين العربية والإنجليزية (Bilingual Dictionary)
+      // =====================================================================
+      const I18N = {
+        ar: {
+          navHip: '1. مفصل الورك (8.1)',
+          navKnee: '2. مفصل الركبة (8.2)',
+          navAnkle: '3. الكاحل والأقواس',
+          navGait: '4. المشي والاختبار',
+          btnPause: 'إيقاف / بطيء',
+          btnResume: 'تشغيل الحركة',
+          btnReset: 'إعادة ضبط',
+          btnHidePanel: 'إخفاء اللوحة',
+          btnShowPanel: 'إظهار اللوحة',
+          camFront: 'أمامي',
+          camSide: 'جانبي',
+          camTop: 'علوي',
+          orbitHint: 'اسحب للتدوير • عجلة الفأرة للتكبير • كليك يمين للتحريك',
+
+          // Hip Module
+          hipTitle: 'مفصل الورك الكروي الحقي والمسألة 8.1',
+          hipStanceMode: 'نمط الوقوف والتحميل',
+          hipTwoLeg: 'وقوف ثنائي (Two-Legged)',
+          hipSingleLeg: 'ارتكاز فردي (Single-Leg)',
+          hipWeakAbductors: 'محاكاة ضعف المبعدات (Pelvic Drop)',
+          hipFlexExt: 'الثني / البسط (Flexion / Extension)',
+          hipAbdAdd: 'التبعيد / التقريب (Abduction / Adduction)',
+          hipRot: 'الدوران الإنسي / الوحشي (Rotation)',
+          hipProbHeader: 'المسألة النموذجية 8.1 — تحليل رد فعل الورك (R)',
+          hipWtLabel: 'وزن الجسم المدعوم (wt)',
+          hipFmLabel: 'شد العضلات المبعدة (Fm)',
+          hipAngLabel: 'الزاوية بين القوتين في المثلث (θ)',
+          hipPolygonToggle: 'إظهار مثلث القوى المغلق ثلاثي الأبعاد',
+          hipAnatomyNotes: 'التركيب والعضلات والأربطة',
+          hipAnatomyText:
+            '• مفصل كروي حقي: رأس الفخذ (Femoral Head) داخل الحُقّ (Acetabulum) المعمّق بالشفة الحُقّية (Labrum).\n' +
+            '• الأربطة: الحرقفي الفخذي (Iliofemoral)، العاني الفخذي (Pubofemoral)، والوركي الفخذي (Ischiofemoral).\n' +
+            '• العضلات: الثني (Iliopsoas, Rectus femoris)، البسط (Gluteus maximus, Hamstrings)، التبعيد وتثبيت الحوض (Gluteus medius & minimus).',
+
+          // Knee Module
+          kneeTitle: 'مفصل الركبة والضغط الرضفي الفخذي — المسألة 8.2',
+          kneeFlexLabel: 'زاوية ثني الركبة (Knee Flexion)',
+          kneeProbHeader: 'المسألة النموذجية 8.2 — الضغط الرضفي الفخذي (C)',
+          kneePresetA: 'حالة (a): α = 160° (C = 104 N)',
+          kneePresetB: 'حالة (b): α = 90° (C = 424 N)',
+          kneeFmLabel: 'قوة العضلة الرباعية (Fm)',
+          kneeFtLabel: 'قوة الوتر الرضفي (Ft)',
+          kneeAlphaLabel: 'الزاوية بين Fm و Ft (α)',
+          kneeAnatomyNotes: 'المفاصل والهلالات والأربطة',
+          kneeAnatomyText:
+            '• الظنبوبي الفخذي (Tibiofemoral): اللقم الفخذية مع الهضبة الظنبوبية والهلالات الإنسية والوحشية (Menisci) لامتصاص الصدمات.\n' +
+            '• الأربطة: المتصالب الأمامي والخلفي (ACL/PCL) لمنع الانزلاق؛ الجانبي الإنسي والوحشي (MCL/LCL) لمقاومة Valgus/Varus.\n' +
+            '• الرضفة (Patella) تنزلق في الأخدود الفخذي (Trochlea) وتزيد ذراع عزم العضلة الرباعية.',
+
+          // Ankle Module
+          ankleTitle: 'الكاحل والقدم والأقواس الأخمصية الثلاثة',
+          ankleDpLabel: 'العطف الظهري / الأخمضي (Dorsi / Plantarflexion)',
+          ankleIeLabel: 'الانقلاب الداخلي / الخارجي (Inversion / Eversion)',
+          ankleLoadLabel: 'حمل وزن الجسم على الأقواس (Weight Load)',
+          ankleArchTypeLabel: 'نمط القوس الأخمصي (Plantar Arch)',
+          archNormal: 'طبيعي (Normal)',
+          archLow: 'منخفض (Low / Flat)',
+          archHigh: 'مرتفع (High / Cavus)',
+          ankleAtflWarn: 'تنبيه: انقلاب داخلي مفرط → إجهاد الرباط الكاحلي الشظوي الأمامي (ATFL)!',
+          ankleStabilityHigh: 'الثبات العظمي: مرتفع (قفل Talus داخل Mortise في Dorsiflexion)',
+          ankleStabilityLow: 'الثبات العظمي: منخفض نسبياً (في Plantarflexion)',
+          ankleAnatomyNotes: 'المفاصل والأقواس والعضلات',
+          ankleAnatomyText:
+            '• المفصل الكاحلي الظنبوبي (Talocrural): القصبة والشظية (Mortise) مع القعب (Talus).\n' +
+            '• الأقواس: الطولي الإنسي (مرتفع ومرن لامتصاص الصدمات)، الطولي الوحشي (أقل ارتفاعاً وأكثر صلابة)، والمستعرض (يوزع الحمل الأمامي) مدعومة باللفافة الأخمصية (Plantar Fascia).\n' +
+            '• العضلات: Dorsiflexion (Tibialis anterior)، Plantarflexion (Gastrocnemius & Soleus)، Inversion (Tibialis ant/post)، Eversion (Fibularis longus/brevis).',
+
+          // Gait & Quiz Module
+          gaitTitle: 'دورة المشي المتكاملة والاختبار الذاتي',
+          gaitPhaseLabel: 'طور دورة المشي (Gait Cycle 0%–100%)',
+          gaitPreset1: 'اصطدام الكعب (0%)',
+          gaitPreset2: 'ارتكاز فردي (30%)',
+          gaitPreset3: 'الدفع الأمامي (55%)',
+          gaitPreset4: 'طور التأرجح (80%)',
+          gaitPhaseNames: [
+            'اصطدام الكعب واستجابة التحميل — امتصاص الصدمات',
+            'الارتكاز المتوسط الفردي — تثبيت الحوض بالمبعدات',
+            'الارتكاز النهائي والدفع (Push-Off) — رافعة صلبة',
+            'طور التأرجح (Swing Phase) — تقدم الطرف بكفاءة',
+          ],
+          quizHeader: 'اختبار التقييم الذاتي التفاعلي',
+          quizScoreLabel: 'النتيجة',
+          quizResetBtn: 'إعادة الاختبار',
+        },
+
+        en: {
+          navHip: '1. Hip Joint (8.1)',
+          navKnee: '2. Knee Joint (8.2)',
+          navAnkle: '3. Ankle & Arches',
+          navGait: '4. Gait & Quiz',
+          btnPause: 'Pause / Slow',
+          btnResume: 'Play Motion',
+          btnReset: 'Reset All',
+          btnHidePanel: 'Hide Panel',
+          btnShowPanel: 'Show Panel',
+          camFront: 'Front',
+          camSide: 'Side',
+          camTop: 'Top',
+          orbitHint: 'Drag to Rotate • Scroll to Zoom • Right-Drag to Pan',
+
+          // Hip Module
+          hipTitle: 'Hip Ball-and-Socket Joint & Sample Problem 8.1',
+          hipStanceMode: 'Stance & Loading Mode',
+          hipTwoLeg: 'Two-Legged Stance',
+          hipSingleLeg: 'Single-Leg Support',
+          hipWeakAbductors: 'Simulate Abductor Weakness (Pelvic Drop)',
+          hipFlexExt: 'Flexion / Extension',
+          hipAbdAdd: 'Abduction / Adduction',
+          hipRot: 'Medial / Lateral Rotation',
+          hipProbHeader: 'Sample Problem 8.1 — Joint Reaction Force (R)',
+          hipWtLabel: 'Supported Body Weight (wt)',
+          hipFmLabel: 'Hip Abductor Tension (Fm)',
+          hipAngLabel: 'Force Triangle Angle (θ)',
+          hipPolygonToggle: 'Show 3D Closed Force Polygon',
+          hipAnatomyNotes: 'Structure, Ligaments & Muscles',
+          hipAnatomyText:
+            '• Ball-and-socket joint: Femoral head within the acetabulum deepened by the fibrocartilaginous acetabular labrum.\n' +
+            '• Ligaments: Iliofemoral, pubofemoral, and ischiofemoral limit excessive motion.\n' +
+            '• Muscles: Flexion (Iliopsoas, Rectus femoris), Extension (Gluteus maximus, Hamstrings), Abduction & pelvic stabilization (Gluteus medius & minimus).',
+
+          // Knee Module
+          kneeTitle: 'Knee Joint & Patellofemoral Compression — Problem 8.2',
+          kneeFlexLabel: 'Knee Flexion Angle',
+          kneeProbHeader: 'Sample Problem 8.2 — Patellofemoral Compression (C)',
+          kneePresetA: 'Case (a): α = 160° (C = 104 N)',
+          kneePresetB: 'Case (b): α = 90° (C = 424 N)',
+          kneeFmLabel: 'Quadriceps Force (Fm)',
+          kneeFtLabel: 'Patellar Tendon Force (Ft)',
+          kneeAlphaLabel: 'Angle Between Fm & Ft (α)',
+          kneeAnatomyNotes: 'Articulations, Menisci & Ligaments',
+          kneeAnatomyText:
+            '• Tibiofemoral joint: Femoral condyles articulate with tibial plateau; medial & lateral menisci improve congruence and absorb shock.\n' +
+            '• Ligaments: ACL & PCL resist anterior/posterior tibial translation; MCL & LCL resist valgus & varus stresses.\n' +
+            '• Patella glides in the femoral trochlea and increases the quadriceps moment arm.',
+
+          // Ankle Module
+          ankleTitle: 'Ankle Mortise, Foot Joints & Plantar Arches',
+          ankleDpLabel: 'Dorsiflexion / Plantarflexion',
+          ankleIeLabel: 'Inversion / Eversion (Subtalar)',
+          ankleLoadLabel: 'Weight-Bearing Arch Load',
+          ankleArchTypeLabel: 'Plantar Arch Alignment',
+          archNormal: 'Normal Arch',
+          archLow: 'Low Arch (Pes Planus)',
+          archHigh: 'High Arch (Pes Cavus)',
+          ankleAtflWarn: 'Alert: Excessive Inversion → Anterior Talofibular Ligament (ATFL) Strain!',
+          ankleStabilityHigh: 'Bony Stability: HIGH (Talus locked in Mortise in Dorsiflexion)',
+          ankleStabilityLow: 'Bony Stability: LOWER (Narrow posterior talus in Plantarflexion)',
+          ankleAnatomyNotes: 'Joints, Arches & Muscle Actions',
+          ankleAnatomyText:
+            '• Talocrural joint: Tibia and fibula mortise articulating with the talus.\n' +
+            '• Plantar arches: Medial longitudinal (high, elastic shock absorber), Lateral longitudinal (lower, rigid), and Transverse arch supported by plantar fascia.\n' +
+            '• Muscles: Dorsiflexion (Tibialis anterior), Plantarflexion (Gastrocnemius & Soleus), Inversion (Tibialis ant/post), Eversion (Fibularis longus/brevis).',
+
+          // Gait & Quiz Module
+          gaitTitle: 'Integrated Gait Cycle & Self-Assessment Quiz',
+          gaitPhaseLabel: 'Gait Cycle Phase (0%–100%)',
+          gaitPreset1: 'Heel Strike (0%)',
+          gaitPreset2: 'Single-Leg Stance (30%)',
+          gaitPreset3: 'Push-Off (55%)',
+          gaitPreset4: 'Swing Phase (80%)',
+          gaitPhaseNames: [
+            'Heel Strike & Loading Response — Impact Absorption',
+            'Midstance (Single-Leg Support) — Hip Abductor Stabilization',
+            'Terminal Stance & Push-Off — Rigid Lever Propulsion',
+            'Swing Phase — Efficient Limb Advancement',
+          ],
+          quizHeader: 'Interactive Self-Assessment Quiz',
+          quizScoreLabel: 'Score',
+          quizResetBtn: 'Reset Quiz',
+        },
+      };
+
+      const QUIZ_DATA = [
+        {
+          q: {
+            ar: '1. في المسألة 8.1، عندما يكون وزن الجسم المدعوم wt = 250 N وشد المبعدات Fm = 600 N والزاوية θ = 160°، ما مقدار رد فعل المفصل R؟',
+            en: '1. In Sample Problem 8.1, with wt = 250 N, abductor tension Fm = 600 N, and θ = 160°, what is the joint reaction force R?',
+          },
+          opts: {
+            ar: ['650.0 N', '839.3 N', '424.3 N'],
+            en: ['650.0 N', '839.3 N', '424.3 N'],
+          },
+          correct: 1,
+          exp: {
+            ar: 'بتطبيق قانون جيب التمام: R = √(600² + 250² - 2×600×250×cos(160°)) = 839.3 N.',
+            en: 'By the Law of Cosines: R = √(600² + 250² - 2×600×250×cos(160°)) = 839.3 N.',
+          },
+        },
+        {
+          q: {
+            ar: '2. في المسألة 8.2 (Fm = Ft = 300 N)، ما مقدار الضغط الرضفي الفخذي C عندما تتغير الزاوية α من 160° إلى 90°؟',
+            en: '2. In Sample Problem 8.2 (Fm = Ft = 300 N), how does patellofemoral compression C change from α = 160° to α = 90°?',
+          },
+          opts: {
+            ar: ['يرتفع من 104.2 N إلى 424.3 N', 'ينخفض من 424.3 N إلى 104.2 N', 'يبقى ثابتاً عند 300 N'],
+            en: ['Increases from 104.2 N to 424.3 N', 'Decreases from 424.3 N to 104.2 N', 'Remains constant at 300 N'],
+          },
+          correct: 0,
+          exp: {
+            ar: 'عند α = 160° تكون الزاوية الداخلية 20° فينتج C = 104.2 N، وعند α = 90° تصبح 90° فينتج C = 424.3 N.',
+            en: 'At α = 160° (internal angle 20°), C = 104.2 N; at α = 90° (internal angle 90°), C = 424.3 N.',
+          },
+        },
+        {
+          q: {
+            ar: '3. ماذا يحدث عند ضعف العضلات المبعدة للورك (Gluteus Medius & Minimus) أثناء الارتكاز على قدم واحدة؟',
+            en: '3. What occurs during single-leg stance when the hip abductors (Gluteus Medius & Minimus) are weak?',
+          },
+          opts: {
+            ar: ['سقوط الحوض في الجانب المقابل (Contralateral Pelvic Drop)', 'زيادة الثبات العظمي لمفصل الكاحل', 'انعدام قوة رد فعل الأرض'],
+            en: ['Contralateral pelvic drop', 'Increased ankle mortise bony stability', 'Zero ground reaction force'],
+          },
+          correct: 0,
+          exp: {
+            ar: 'تعمل مبعدات الورك على تثبيت الحوض في المستوى الجبهي، وضعفها يسبب هبوط الحوض في الجهة المقابلة.',
+            en: 'Hip abductors stabilize the pelvis in the frontal plane; weakness leads to contralateral pelvic drop.',
+          },
+        },
+        {
+          q: {
+            ar: '4. في أي وضعية يوفر مفصل الكاحل الظنبوبي (Talocrural) أكبر قدر من الثبات العظمي؟',
+            en: '4. In which position does the talocrural ankle mortise provide greater bony stability?',
+          },
+          opts: {
+            ar: ['العطف الظهري (Dorsiflexion)', 'العطف الأخمضي الكامل (Plantarflexion)', 'الانقلاب الخارجي الأقصى (Eversion)'],
+            en: ['Dorsiflexion', 'Full Plantarflexion', 'Maximal Eversion'],
+          },
+          correct: 0,
+          exp: {
+            ar: 'الجزء الأمامي من القعب (Talus) أعرض من الخلفي، لذا ينقفل بإحكام داخل حيز القصبة والشظية أثناء Dorsiflexion.',
+            en: 'The anterior talus is wider than the posterior portion, wedging tightly into the mortise during dorsiflexion.',
+          },
+        },
+        {
+          q: {
+            ar: '5. أي رباط يتعرض للإصابة بشكل أكثر شيوعاً في التواء الكاحل الوحشي (Lateral Ankle Sprain)؟',
+            en: '5. Which ligament is most commonly injured in a lateral ankle sprain?',
+          },
+          opts: {
+            ar: ['الرباط الكاحلي الشظوي الأمامي (ATFL)', 'الرباط المتصالب الخلفي (PCL)', 'الرباط الحرقفي الفخذي (Iliofemoral)'],
+            en: ['Anterior Talofibular Ligament (ATFL)', 'Posterior Cruciate Ligament (PCL)', 'Iliofemoral Ligament'],
+          },
+          correct: 0,
+          exp: {
+            ar: 'التواء الكاحل الوحشي الناتج عن الانقلاب الداخلي المفرط يصيب غالباً الرباط الكاحلي الشظوي الأمامي (ATFL).',
+            en: 'Lateral ankle sprains from excessive inversion most frequently injure the anterior talofibular ligament (ATFL).',
+          },
+        },
+      ];
+
+      // =====================================================================
+      // 2. حالة التطبيق المركزية (Application State)
+      // =====================================================================
+      const state = {
+        lang: 'ar',
+        module: 'hip', // 'hip' | 'knee' | 'ankle' | 'gait'
+        panelOpen: true,
+        motionMode: 'play', // 'play' | 'slow' | 'pause'
+        quizAnswers: {},
+
+        // Hip state & Sample Problem 8.1
+        hip: {
+          singleLeg: false,
+          weakAbductors: false,
+          flexion: 10,     // -25 to 90 deg
+          abduction: 5,    // -20 to 40 deg
+          rotation: 0,     // -35 to 35 deg
+          wt: 250,         // N
+          fm: 600,         // N
+          theta: 160,      // deg (angle between Fm and wt in closed triangle)
+          showPolygon: true,
+        },
+
+        // Knee state & Sample Problem 8.2
+        knee: {
+          flexion: 20,     // 0 to 125 deg
+          fm: 300,         // N
+          ft: 300,         // N
+          alpha: 160,      // deg between Fm and Ft
+        },
+
+        // Ankle & Foot state
+        ankle: {
+          dorsiPlantar: 0, // -35 (plantar) to +25 (dorsi)
+          invEver: 0,      // -20 (eversion) to +30 (inversion)
+          archLoad: 250,   // 0 to 800 N
+          archType: 'normal', // 'normal' | 'low' | 'high'
+        },
+
+        // Gait state
+        gait: {
+          phase: 0.0,      // 0..1
+          manualScrub: false,
+        },
+      };
+
+      // =====================================================================
+      // 3. دوال الحساب الميكانيكي (Exact Biomechanical Solvers)
+      // =====================================================================
+      function solveHip81() {
+        const { wt, fm, theta } = state.hip;
+        const rad = (theta * Math.PI) / 180;
+        const rSq = Math.max(0, fm * fm + wt * wt - 2 * fm * wt * Math.cos(rad));
+        const R = Math.sqrt(rSq);
+        // حساب زاوية متجه R بالنسبة للأفقي (بافتراض Fm عند 70° و wt عمودي 90°)
+        const fmRad = (70 * Math.PI) / 180;
+        const rx = fm * Math.cos(fmRad);
+        const ry = fm * Math.sin(fmRad) + wt;
+        const rAngleDeg = (Math.atan2(ry, rx) * 180) / Math.PI;
+        return { R, rAngleDeg };
+      }
+
+      function solveKnee82() {
+        const { fm, ft, alpha } = state.knee;
+        const transposedDeg = 180 - alpha;
+        const rad = (transposedDeg * Math.PI) / 180;
+        const cSq = Math.max(0, fm * fm + ft * ft - 2 * fm * ft * Math.cos(rad));
+        const C = Math.sqrt(cSq);
+        return { C, transposedDeg };
+      }
+
+      // =====================================================================
+      // 4. محرك Three.js وبناء النماذج التشريحية العضوية ثلاثية الأبعاد
+      // =====================================================================
+      const viewport = document.getElementById('viewport-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xCBD5E1);
+      scene.fog = new THREE.Fog(0xCBD5E1, 14, 34);
+
+      const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      viewport.appendChild(renderer.domElement);
+
+      // إضاءة طبية احترافية (Studio Medical Lighting)
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95);
+      hemiLight.position.set(0, 10, 0);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(5, 9, 6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
+      fillLight.position.set(-6, 4, -4);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xfef3c7, 0.35);
+      rimLight.position.set(0, -5, 4);
+      scene.add(rimLight);
+
+      // أرضية طبية خفيفة مع شبكة قياس
+      const groundGeo = new THREE.CircleGeometry(14, 64);
+      groundGeo.rotateX(-Math.PI / 2);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0xbac7d6, roughness: 0.9, metalness: 0.0 });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.position.y = -2.45;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      const gridHelper = new THREE.GridHelper(16, 24, 0x64748b, 0x94a3b8);
+      gridHelper.position.y = -2.44;
+      scene.add(gridHelper);
+
+      // الخامات التشريحية الواقعية (Anatomical PBR Materials)
+      const boneMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xf5efe6,
+        roughness: 0.42,
+        metalness: 0.02,
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.55,
+      });
+
+      const trabecularBoneMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xe8decb,
+        roughness: 0.52,
+        metalness: 0.02,
+        clearcoat: 0.12,
+      });
+
+      const cartilageMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        roughness: 0.2,
+        metalness: 0.0,
+        transmission: 0.25,
+        transparent: true,
+        opacity: 0.86,
+        clearcoat: 0.5,
+      });
+
+      const meniscusMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        roughness: 0.28,
+        transparent: true,
+        opacity: 0.9,
+      });
+
+      const ligamentMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.38,
+        metalness: 0.05,
+      });
+
+      const muscleMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xc83748,
+        roughness: 0.48,
+        metalness: 0.04,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.4,
+      });
+
+      const tendonMaterial = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        roughness: 0.32,
+      });
+
+      // دوال مساعدة لبناء الأشكال العضوية والمتجهات ثلاثية الأبعاد
+      function createOrganicBoneShaft(pointsArr, radiiArr, material) {
+        const curve = new THREE.CatmullRomCurve3(pointsArr);
+        const tubularSegments = 36;
+        const radialSegments = 18;
+        const geo = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        const center = new THREE.Vector3();
+
+        for (let i = 0; i <= tubularSegments; i++) {
+          const t = i / tubularSegments;
+          curve.getPointAt(t, center);
+          // استيفاء نصف القطر على طول العظم
+          const scaledIdx = t * (radiiArr.length - 1);
+          const idx0 = Math.floor(scaledIdx);
+          const idx1 = Math.min(radiiArr.length - 1, idx0 + 1);
+          const frac = scaledIdx - idx0;
+          const r = radiiArr[idx0] * (1 - frac) + radiiArr[idx1] * frac;
+
+          for (let j = 0; j <= radialSegments; j++) {
+            const idx = i * (radialSegments + 1) + j;
+            v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(r).add(center);
+            pos.setXYZ(idx, v.x, v.y, v.z);
+          }
+        }
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, material || boneMaterial);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      function createMuscleBelly(startVec, endVec, midOffsetVec, maxRadius, mat) {
+        const mid = startVec.clone().lerp(endVec, 0.5).add(midOffsetVec || new THREE.Vector3());
+        const curve = new THREE.CatmullRomCurve3([startVec, mid, endVec]);
+        const segs = 28;
+        const radSegs = 14;
+        const geo = new THREE.TubeGeometry(curve, segs, 1, radSegs, false);
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        const center = new THREE.Vector3();
+
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          curve.getPointAt(t, center);
+          const envelope = Math.sin(t * Math.PI);
+          const r = 0.025 + maxRadius * Math.pow(envelope, 0.72);
+          for (let j = 0; j <= radSegs; j++) {
+            const idx = i * (radSegs + 1) + j;
+            v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(r).add(center);
+            pos.setXYZ(idx, v.x, v.y, v.z);
+          }
+        }
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat || muscleMaterial);
+        mesh.castShadow = true;
+        return mesh;
+      }
+
+      function create3DVector(colorHex) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.2,
+          roughness: 0.3,
+        });
+        const shaftGeo = new THREE.CylinderGeometry(0.036, 0.036, 1, 14);
+        shaftGeo.translate(0, 0.5, 0);
+        const shaft = new THREE.Mesh(shaftGeo, mat);
+
+        const headGeo = new THREE.ConeGeometry(0.095, 0.24, 16);
+        headGeo.translate(0, 0.12, 0);
+        const head = new THREE.Mesh(headGeo, mat);
+
+        group.add(shaft, head);
+        group.userData = { shaft, head, mat };
+        return group;
+      }
+
+      function set3DVector(vecGroup, origin, dirVec, length) {
+        const len = Math.max(0.28, length);
+        const headLen = Math.min(0.26, len * 0.28);
+        const shaftLen = Math.max(0.06, len - headLen);
+
+        vecGroup.position.copy(origin);
+        const dir = dirVec.clone().normalize();
+        vecGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+        vecGroup.userData.shaft.scale.set(1, shaftLen, 1);
+        vecGroup.userData.head.position.set(0, shaftLen, 0);
+        vecGroup.userData.head.scale.set(1, headLen / 0.24, 1);
+      }
+
+      // =====================================================================
+      // 5. بناء المشاهد الأربعة (Hip, Knee, Ankle, Gait)
+      // =====================================================================
+      const moduleRoots = {
+        hip: new THREE.Group(),
+        knee: new THREE.Group(),
+        ankle: new THREE.Group(),
+        gait: new THREE.Group(),
+      };
+      Object.values(moduleRoots).forEach((g) => scene.add(g));
+
+      // ---------------------------------------------------------------------
+      // أ) مشهد مفصل الورك (Hip Joint & Sample Problem 8.1)
+      // ---------------------------------------------------------------------
+      const hipObjs = {};
+      (function buildHipScene() {
+        const root = moduleRoots.hip;
+
+        // مجموعة الحوض (تستطيع الميلان أثناء الارتكاز الفردي أو ضعف المبعدات)
+        const pelvisPivot = new THREE.Group();
+        pelvisPivot.position.set(0, 0.65, 0);
+        root.add(pelvisPivot);
+        hipObjs.pelvisPivot = pelvisPivot;
+
+        // جناح الحرقفة (Ilium Wing) منحوت بشكل عضوي
+        const iliumShape = new THREE.Shape();
+        iliumShape.moveTo(0, -0.35);
+        iliumShape.bezierCurveTo(-0.45, -0.15, -0.65, 0.55, -0.35, 1.15);
+        iliumShape.bezierCurveTo(0.15, 1.45, 0.95, 1.35, 1.35, 0.95);
+        iliumShape.bezierCurveTo(1.55, 0.65, 1.25, 0.1, 0.95, -0.25);
+        iliumShape.bezierCurveTo(0.65, -0.55, 0.25, -0.45, 0, -0.35);
+
+        const iliumGeo = new THREE.ExtrudeGeometry(iliumShape, {
+          depth: 0.16,
+          bevelEnabled: true,
+          bevelSegments: 5,
+          steps: 2,
+          bevelSize: 0.06,
+          bevelThickness: 0.06,
+        });
+        iliumGeo.center();
+        const iliumMesh = new THREE.Mesh(iliumGeo, trabecularBoneMaterial);
+        iliumMesh.position.set(0.42, 0.72, -0.05);
+        iliumMesh.rotation.y = -0.28;
+        iliumMesh.rotation.z = -0.15;
+        iliumMesh.castShadow = true;
+        pelvisPivot.add(iliumMesh);
+
+        // حلقة العانة والورك (Pubis & Ischium Ring)
+        const pubisIschium = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0.05, 0.1, 0.05),
+            new THREE.Vector3(0.68, -0.05, 0.28),
+            new THREE.Vector3(1.05, -0.45, 0.15),
+            new THREE.Vector3(0.55, -0.82, -0.12),
+            new THREE.Vector3(0.08, -0.35, -0.1),
+          ],
+          [0.12, 0.09, 0.13, 0.14, 0.12],
+          trabecularBoneMaterial
+        );
+        pelvisPivot.add(pubisIschium);
+
+        // تجويف الحُقّ (Acetabular Socket) والشفة الحُقّية (Acetabular Labrum)
+        const socketGeo = new THREE.SphereGeometry(0.47, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58);
+        const socketMesh = new THREE.Mesh(socketGeo, cartilageMaterial);
+        socketMesh.rotation.z = Math.PI * 0.78;
+        socketMesh.rotation.x = 0.15;
+        pelvisPivot.add(socketMesh);
+
+        const labrumGeo = new THREE.TorusGeometry(0.45, 0.055, 16, 36);
+        const labrumMesh = new THREE.Mesh(labrumGeo, meniscusMaterial);
+        labrumMesh.rotation.x = Math.PI * 0.36;
+        labrumMesh.rotation.y = -0.35;
+        pelvisPivot.add(labrumMesh);
+
+        // مجموعة عظمة الفخذ المتصلة بمركز المفصل (0, 0.65, 0)
+        const femurPivot = new THREE.Group();
+        femurPivot.position.set(0, 0.65, 0);
+        root.add(femurPivot);
+        hipObjs.femurPivot = femurPivot;
+
+        // رأس الفخذ الكروي (Femoral Head) + غضروف مفصلي
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.41, 32, 32), boneMaterial);
+        headMesh.castShadow = true;
+        femurPivot.add(headMesh);
+
+        const headCartilage = new THREE.Mesh(
+          new THREE.SphereGeometry(0.422, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.65),
+          cartilageMaterial
+        );
+        headCartilage.rotation.z = -0.55;
+        femurPivot.add(headCartilage);
+
+        // عنق الفخذ وجسم الفخذ (Femoral Neck & Shaft ~125°)
+        const femurBone = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(-0.48, -0.32, 0.02),
+            new THREE.Vector3(-0.72, -0.65, 0.03),
+            new THREE.Vector3(-0.78, -1.55, 0.04),
+            new THREE.Vector3(-0.75, -2.55, 0.02),
+          ],
+          [0.24, 0.19, 0.25, 0.18, 0.21],
+          boneMaterial
+        );
+        femurPivot.add(femurBone);
+
+        // المدور الكبير (Greater Trochanter) والمدور الصغير (Lesser Trochanter)
+        const greaterTroch = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), boneMaterial);
+        greaterTroch.scale.set(0.95, 1.35, 1.05);
+        greaterTroch.position.set(-0.78, -0.38, -0.02);
+        femurPivot.add(greaterTroch);
+
+        const lesserTroch = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), boneMaterial);
+        lesserTroch.position.set(-0.42, -0.78, -0.14);
+        femurPivot.add(lesserTroch);
+
+        // الأربطة الثلاثة للورك (Iliofemoral Y-Ligament, Pubofemoral, Ischiofemoral)
+        const iliofemoralLig = createOrganicBoneShaft(
+          [new THREE.Vector3(0.25, 0.38, 0.28), new THREE.Vector3(-0.55, -0.45, 0.22)],
+          [0.045, 0.045],
+          ligamentMaterial
+        );
+        const pubofemoralLig = createOrganicBoneShaft(
+          [new THREE.Vector3(0.48, -0.08, 0.25), new THREE.Vector3(-0.42, -0.65, 0.15)],
+          [0.038, 0.038],
+          ligamentMaterial
+        );
+        root.add(iliofemoralLig, pubofemoralLig);
+
+        // العضلات المبعدة للورك (Gluteus Medius & Minimus) الديناميكية
+        const gluteMedMesh = createMuscleBelly(
+          new THREE.Vector3(0.25, 1.65, -0.05),
+          new THREE.Vector3(-0.78, 0.27, -0.02),
+          new THREE.Vector3(-0.25, 0.15, -0.15),
+          0.22,
+          muscleMaterial
+        );
+        root.add(gluteMedMesh);
+        hipObjs.gluteMedMesh = gluteMedMesh;
+
+        // متجهات المسألة 8.1 ثلاثية الأبعاد: Fm (أحمر)، wt (أصفر)، R (سماوي)
+        hipObjs.vecFm = create3DVector(0xf43f5e);
+        hipObjs.vecWt = create3DVector(0xf59e0b);
+        hipObjs.vecR = create3DVector(0x0ea5e9);
+        root.add(hipObjs.vecFm, hipObjs.vecWt, hipObjs.vecR);
+
+        // مثلث القوى المغلق (Closed Force Polygon)
+        const polyGroup = new THREE.Group();
+        polyGroup.position.set(1.75, 0.15, 0);
+        hipObjs.polyFm = create3DVector(0xf43f5e);
+        hipObjs.polyWt = create3DVector(0xf59e0b);
+        hipObjs.polyR = create3DVector(0x0ea5e9);
+        polyGroup.add(hipObjs.polyFm, hipObjs.polyWt, hipObjs.polyR);
+        root.add(polyGroup);
+        hipObjs.polyGroup = polyGroup;
+      })();
+
+      function updateHipScene() {
+        const { singleLeg, weakAbductors, flexion, abduction, rotation, wt, fm, theta, showPolygon } = state.hip;
+        const { R } = solveHip81();
+
+        // حركات الورك
+        hipObjs.femurPivot.rotation.x = (flexion * Math.PI) / 180;
+        hipObjs.femurPivot.rotation.z = -(abduction * Math.PI) / 180;
+        hipObjs.femurPivot.rotation.y = (rotation * Math.PI) / 180;
+
+        // ميلان الحوض في الارتكاز الفردي عند ضعف المبعدات
+        if (singleLeg && weakAbductors) {
+          hipObjs.pelvisPivot.rotation.z = -0.22;
+        } else if (singleLeg) {
+          hipObjs.pelvisPivot.rotation.z = 0.03;
+        } else {
+          hipObjs.pelvisPivot.rotation.z = 0;
+        }
+
+        // تحديث حجم العضلة المبعدة حسب قوة Fm
+        const fmScale = 0.65 + (fm / 600) * 0.45;
+        hipObjs.gluteMedMesh.scale.set(fmScale, 1, fmScale);
+
+        // تحديث متجهات المسألة 8.1 على المفصل
+        const fmAngleRad = (70 * Math.PI) / 180;
+        const fmDir = new THREE.Vector3(-Math.cos(fmAngleRad), -Math.sin(fmAngleRad), 0);
+        set3DVector(hipObjs.vecFm, new THREE.Vector3(0.05, 1.55, 0.25), fmDir, 0.65 + (fm / 600) * 0.95);
+
+        set3DVector(hipObjs.vecWt, new THREE.Vector3(1.15, 1.35, 0.25), new THREE.Vector3(0, -1, 0), 0.5 + (wt / 250) * 0.65);
+
+        const rDir = new THREE.Vector3(Math.cos((75 * Math.PI) / 180), Math.sin((75 * Math.PI) / 180), 0);
+        set3DVector(hipObjs.vecR, new THREE.Vector3(-0.32, -0.55, 0.25), rDir, 0.7 + (R / 840) * 1.15);
+
+        // تحديث مثلث القوى المغلق (Tip-to-Tail Closed Triangle)
+        hipObjs.polyGroup.visible = showPolygon;
+        if (showPolygon) {
+          const scale = 1 / 420;
+          const pTop = new THREE.Vector3(0, 1.1, 0);
+          // Fm نازل بزاوية 70°
+          const fmVec = new THREE.Vector3(-fm * Math.cos(fmAngleRad) * scale, -fm * Math.sin(fmAngleRad) * scale, 0);
+          const pMid = pTop.clone().add(fmVec);
+          set3DVector(hipObjs.polyFm, pTop, fmVec, fmVec.length());
+
+          // wt نازل عمودياً
+          const wtVec = new THREE.Vector3(0, -wt * scale, 0);
+          const pBot = pMid.clone().add(wtVec);
+          set3DVector(hipObjs.polyWt, pMid, wtVec, wtVec.length());
+
+          // R يغلق المثلث من pBot إلى pTop
+          const rVec = pTop.clone().sub(pBot);
+          set3DVector(hipObjs.polyR, pBot, rVec, rVec.length());
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // ب) مشهد مفصل الركبة (Knee Joint & Sample Problem 8.2)
+      // ---------------------------------------------------------------------
+      const kneeObjs = {};
+      (function buildKneeScene() {
+        const root = moduleRoots.knee;
+
+        // عظمة الفخذ السفلية (Distal Femur) مع اللقمتين والأخدود الرضفي
+        const femurShaft = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0, 2.15, 0),
+            new THREE.Vector3(0, 1.15, 0.02),
+            new THREE.Vector3(0, 0.35, 0.04),
+          ],
+          [0.24, 0.28, 0.38],
+          boneMaterial
+        );
+        root.add(femurShaft);
+
+        // اللقمة الإنسية والوحشية (Medial & Lateral Femoral Condyles)
+        const condyleGeo = new THREE.SphereGeometry(0.35, 28, 24);
+        condyleGeo.scale(0.68, 0.92, 1.18);
+
+        const medCondyle = new THREE.Mesh(condyleGeo, boneMaterial);
+        medCondyle.position.set(0.24, 0.14, 0.02);
+        medCondyle.castShadow = true;
+
+        const latCondyle = new THREE.Mesh(condyleGeo, boneMaterial);
+        latCondyle.position.set(-0.24, 0.14, 0.02);
+        latCondyle.castShadow = true;
+
+        // غضروف الأخدود الرضفي (Trochlear Groove Cartilage)
+        const trochlea = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.42, 24), cartilageMaterial);
+        trochlea.rotation.z = Math.PI / 2;
+        trochlea.position.set(0, 0.18, 0.12);
+        root.add(medCondyle, latCondyle, trochlea);
+
+        // مجموعة الظنبوب والشظية (Tibia & Fibula Pivot around Tibiofemoral axis)
+        const tibiaPivot = new THREE.Group();
+        tibiaPivot.position.set(0, -0.15, 0);
+        root.add(tibiaPivot);
+        kneeObjs.tibiaPivot = tibiaPivot;
+
+        // الهضبة الظنبوبية (Tibial Plateau) وجسم الظنبوب
+        const plateauMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.34, 0.24, 28), trabecularBoneMaterial);
+        plateauMesh.scale.set(1.08, 1, 0.85);
+        plateauMesh.position.set(0, -0.1, 0);
+        plateauMesh.castShadow = true;
+        tibiaPivot.add(plateauMesh);
+
+        const tibiaShaft = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0, -0.15, 0),
+            new THREE.Vector3(0, -1.05, 0.02),
+            new THREE.Vector3(0, -2.15, 0),
+          ],
+          [0.32, 0.21, 0.19],
+          boneMaterial
+        );
+        tibiaPivot.add(tibiaShaft);
+
+        // الحدبة الظنبوبية (Tibial Tuberosity)
+        const tuberosity = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), boneMaterial);
+        tuberosity.position.set(0, -0.42, 0.34);
+        tibiaPivot.add(tuberosity);
+        kneeObjs.tuberosity = tuberosity;
+
+        // عظمة الشظية الوحشية (Fibula Head & Shaft)
+        const fibulaShaft = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(-0.38, -0.25, -0.12),
+            new THREE.Vector3(-0.36, -1.15, -0.1),
+            new THREE.Vector3(-0.34, -2.15, -0.08),
+          ],
+          [0.12, 0.08, 0.08],
+          boneMaterial
+        );
+        tibiaPivot.add(fibulaShaft);
+
+        // الهلالات الإنسية والوحشية على شكل حرف C (Medial & Lateral Menisci)
+        const meniscusGeo = new THREE.TorusGeometry(0.22, 0.055, 14, 28, Math.PI * 1.55);
+        meniscusGeo.rotateX(Math.PI / 2);
+
+        const medMeniscus = new THREE.Mesh(meniscusGeo, meniscusMaterial);
+        medMeniscus.position.set(0.23, 0.03, 0.02);
+        medMeniscus.rotation.y = Math.PI * 0.72;
+
+        const latMeniscus = new THREE.Mesh(meniscusGeo, meniscusMaterial);
+        latMeniscus.position.set(-0.23, 0.03, 0.02);
+        latMeniscus.rotation.y = -Math.PI * 0.28;
+        tibiaPivot.add(medMeniscus, latMeniscus);
+
+        // الأربطة المتصالبة (ACL & PCL) والجانبية (MCL & LCL)
+        const acl = createOrganicBoneShaft(
+          [new THREE.Vector3(-0.08, 0.12, -0.1), new THREE.Vector3(0.06, -0.06, 0.14)],
+          [0.035, 0.035],
+          ligamentMaterial
+        );
+        const pcl = createOrganicBoneShaft(
+          [new THREE.Vector3(0.08, 0.14, 0.1), new THREE.Vector3(-0.06, -0.06, -0.15)],
+          [0.038, 0.038],
+          ligamentMaterial
+        );
+        const mcl = createOrganicBoneShaft(
+          [new THREE.Vector3(0.44, 0.22, 0), new THREE.Vector3(0.42, -0.45, 0.04)],
+          [0.04, 0.035],
+          ligamentMaterial
+        );
+        const lcl = createOrganicBoneShaft(
+          [new THREE.Vector3(-0.44, 0.22, -0.03), new THREE.Vector3(-0.38, -0.25, -0.12)],
+          [0.036, 0.036],
+          ligamentMaterial
+        );
+        root.add(acl, pcl, mcl, lcl);
+
+        // الرضفة (Patella) + العضلة الرباعية + الوتر الرضفي
+        const patellaGeo = new THREE.SphereGeometry(0.19, 22, 20);
+        patellaGeo.scale(1.05, 1.25, 0.55);
+        const patellaMesh = new THREE.Mesh(patellaGeo, boneMaterial);
+        patellaMesh.castShadow = true;
+        root.add(patellaMesh);
+        kneeObjs.patellaMesh = patellaMesh;
+
+        const quadMuscle = createMuscleBelly(
+          new THREE.Vector3(0, 2.1, 0.28),
+          new THREE.Vector3(0, 0.55, 0.42),
+          new THREE.Vector3(0, 0, 0.12),
+          0.26,
+          muscleMaterial
+        );
+        root.add(quadMuscle);
+
+        const patellarTendon = createOrganicBoneShaft(
+          [new THREE.Vector3(0, 0.1, 0.45), new THREE.Vector3(0, -0.42, 0.34)],
+          [0.055, 0.055],
+          tendonMaterial
+        );
+        root.add(patellarTendon);
+        kneeObjs.patellarTendon = patellarTendon;
+
+        // متجهات المسألة 8.2: Fm (أخضر مائل للأزرق)، Ft (سماوي)، وقوة الضغط C (أحمر)
+        kneeObjs.vecFm = create3DVector(0x14b8a6);
+        kneeObjs.vecFt = create3DVector(0x0ea5e9);
+        kneeObjs.vecC = create3DVector(0xf43f5e);
+        root.add(kneeObjs.vecFm, kneeObjs.vecFt, kneeObjs.vecC);
+      })();
+
+      function updateKneeScene() {
+        const { flexion, fm, ft, alpha } = state.knee;
+        const { C } = solveKnee82();
+        const flexRad = (flexion * Math.PI) / 180;
+
+        // دوران الظنبوب للخلف أثناء ثني الركبة
+        kneeObjs.tibiaPivot.rotation.x = -flexRad;
+
+        // انزلاق الرضفة داخل الأخدود الفخذي تبعاً لزاوية الثني
+        const patellaAngle = flexRad * 0.52;
+        const radius = 0.46;
+        const pPos = new THREE.Vector3(
+          0,
+          0.16 - Math.sin(patellaAngle) * radius * 0.85,
+          Math.cos(patellaAngle) * radius
+        );
+        kneeObjs.patellaMesh.position.copy(pPos);
+        kneeObjs.patellaMesh.rotation.x = patellaAngle;
+
+        // تحديث موقع الحدبة الظنبوبية في الإحداثيات العالمية
+        kneeObjs.tibiaPivot.updateMatrixWorld(true);
+        const tubWorld = new THREE.Vector3();
+        kneeObjs.tuberosity.getWorldPosition(tubWorld);
+
+        // تحديث الوتر الرضفي بين الرضفة والحدبة الظنبوبية
+        kneeObjs.patellarTendon.geometry.dispose();
+        const newTendon = createOrganicBoneShaft([pPos, tubWorld], [0.052, 0.052], tendonMaterial);
+        kneeObjs.patellarTendon.geometry = newTendon.geometry;
+
+        // اتجاهات متجهات المسألة 8.2
+        const fmDir = new THREE.Vector3(0, 1.75, 0.25).sub(pPos).normalize();
+        const ftDir = tubWorld.clone().sub(pPos).normalize();
+
+        // متجه محصلة الضغط C نحو مركز المفصل
+        const cDir = fmDir.clone().add(ftDir).normalize();
+        if (cDir.lengthSq() < 0.01) cDir.set(0, 0, -1);
+
+        set3DVector(kneeObjs.vecFm, pPos, fmDir, 0.65 + (fm / 300) * 0.75);
+        set3DVector(kneeObjs.vecFt, pPos, ftDir, 0.65 + (ft / 300) * 0.75);
+        set3DVector(kneeObjs.vecC, pPos.clone().sub(cDir.clone().multiplyScalar(0.85)), cDir, 0.55 + (C / 300) * 0.85);
+      }
+
+      // ---------------------------------------------------------------------
+      // ج) مشهد الكاحل والقدم والأقواس الأخمصية (Ankle & Foot Arches)
+      // ---------------------------------------------------------------------
+      const ankleObjs = {};
+      (function buildAnkleScene() {
+        const root = moduleRoots.ankle;
+
+        // القصبة والشظية (Distal Tibia & Fibula Mortise)
+        const tibiaDistal = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0.06, 2.0, -0.25),
+            new THREE.Vector3(0.06, 0.95, -0.25),
+            new THREE.Vector3(0.08, 0.12, -0.25),
+          ],
+          [0.2, 0.22, 0.31],
+          boneMaterial
+        );
+        const fibulaDistal = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(-0.34, 1.9, -0.32),
+            new THREE.Vector3(-0.34, 0.85, -0.32),
+            new THREE.Vector3(-0.36, -0.05, -0.32),
+          ],
+          [0.09, 0.1, 0.13],
+          boneMaterial
+        );
+        // الكعب الإنسي (Medial Malleolus)
+        const medMall = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), boneMaterial);
+        medMall.position.set(0.32, 0.02, -0.22);
+        root.add(tibiaDistal, fibulaDistal, medMall);
+
+        // مجموعة القدم (تدور حول المفصل الكاحلي الظنبوبي Talocrural وتحت الكاحلي Subtalar)
+        const talocruralPivot = new THREE.Group();
+        talocruralPivot.position.set(0, 0.0, -0.25);
+        root.add(talocruralPivot);
+        ankleObjs.talocruralPivot = talocruralPivot;
+
+        const subtalarPivot = new THREE.Group();
+        talocruralPivot.add(subtalarPivot);
+        ankleObjs.subtalarPivot = subtalarPivot;
+
+        // عظمة القعب (Talus Dome — أعرض من الأمام)
+        const talusGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.44, 22);
+        talusGeo.rotateZ(Math.PI / 2);
+        const talusMesh = new THREE.Mesh(talusGeo, trabecularBoneMaterial);
+        talusMesh.position.set(0, -0.1, 0.05);
+        talusMesh.castShadow = true;
+        subtalarPivot.add(talusMesh);
+
+        // عظمة العقب (Calcaneus / Heel)
+        const calcaneus = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(0, -0.38, -0.48),
+            new THREE.Vector3(0, -0.34, -0.12),
+            new THREE.Vector3(0, -0.26, 0.22),
+          ],
+          [0.21, 0.23, 0.19],
+          boneMaterial
+        );
+        subtalarPivot.add(calcaneus);
+
+        // العظام الخمسة المشطية والسلاميات (5 Metatarsals & Phalanges) تشكل الأقواس الثلاثة
+        const rayX = [0.28, 0.14, 0.0, -0.14, -0.28]; // الإنسي (0) إلى الوحشي (4)
+        const rayArchLift = [0.22, 0.18, 0.13, 0.08, 0.04]; // القوس الطولي الإنسي أعلى من الوحشي
+        ankleObjs.rays = [];
+
+        for (let i = 0; i < 5; i++) {
+          const x = rayX[i];
+          const lift = rayArchLift[i];
+          const rayBone = createOrganicBoneShaft(
+            [
+              new THREE.Vector3(x * 0.85, -0.25 + lift * 0.65, 0.22),
+              new THREE.Vector3(x, -0.22 + lift, 0.68),
+              new THREE.Vector3(x, -0.42, 1.25),
+              new THREE.Vector3(x, -0.45, 1.62 - i * 0.05),
+            ],
+            [0.075, 0.06, 0.055, 0.042],
+            boneMaterial
+          );
+          subtalarPivot.add(rayBone);
+          ankleObjs.rays.push({ mesh: rayBone, baseLift: lift, x, index: i });
+        }
+
+        // إبراز القوس الطولي الإنسي (Medial Longitudinal Arch) والقوس المستعرض (Transverse Arch)
+        const medArchCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.24, -0.42, -0.38),
+          new THREE.Vector3(0.28, -0.06, 0.48),
+          new THREE.Vector3(0.28, -0.42, 1.25),
+        ]);
+        const medArchGeo = new THREE.TubeGeometry(medArchCurve, 28, 0.045, 12, false);
+        const medArchMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.25 });
+        const medArchMesh = new THREE.Mesh(medArchGeo, medArchMat);
+        subtalarPivot.add(medArchMesh);
+        ankleObjs.medArchMesh = medArchMesh;
+
+        const transArchCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.28, -0.18, 0.65),
+          new THREE.Vector3(0.0, -0.1, 0.68),
+          new THREE.Vector3(-0.28, -0.24, 0.65),
+        ]);
+        const transArchGeo = new THREE.TubeGeometry(transArchCurve, 20, 0.038, 12, false);
+        const transArchMesh = new THREE.Mesh(
+          transArchGeo,
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.2 })
+        );
+        subtalarPivot.add(transArchMesh);
+        ankleObjs.transArchMesh = transArchMesh;
+
+        // اللفافة الأخمصية (Plantar Fascia) ووتر أخيل (Achilles Tendon)
+        const plantarFascia = createOrganicBoneShaft(
+          [new THREE.Vector3(0.08, -0.46, -0.35), new THREE.Vector3(0.08, -0.46, 1.2)],
+          [0.035, 0.045],
+          tendonMaterial
+        );
+        const achillesTendon = createOrganicBoneShaft(
+          [new THREE.Vector3(0, 1.35, -0.45), new THREE.Vector3(0, -0.35, -0.52)],
+          [0.06, 0.055],
+          tendonMaterial
+        );
+        subtalarPivot.add(plantarFascia);
+        root.add(achillesTendon);
+
+        // الرباط الكاحلي الشظوي الأمامي (ATFL) — يتوهج بالأحمر عند الانقلاب الداخلي المفرط
+        const atflMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x000000 });
+        const atflMesh = createOrganicBoneShaft(
+          [new THREE.Vector3(-0.36, -0.05, -0.25), new THREE.Vector3(-0.22, -0.12, 0.08)],
+          [0.035, 0.035],
+          atflMat
+        );
+        root.add(atflMesh);
+        ankleObjs.atflMat = atflMat;
+      })();
+
+      function updateAnkleScene() {
+        const { dorsiPlantar, invEver, archLoad, archType } = state.ankle;
+
+        // Dorsiflexion (+) يرفع مقدمة القدم لأعلى
+        ankleObjs.talocruralPivot.rotation.x = -(dorsiPlantar * Math.PI) / 180;
+        // Inversion (+) يرفع الحافة الإنسية للقدم
+        ankleObjs.subtalarPivot.rotation.z = (invEver * Math.PI) / 180;
+
+        // تشوه القوس الأخمصي حسب نوع القوس وحمل وزن الجسم
+        let typeFactor = 1.0;
+        if (archType === 'low') typeFactor = 0.35;
+        if (archType === 'high') typeFactor = 1.65;
+
+        const loadCompression = Math.max(0.45, 1 - (archLoad / 800) * 0.38);
+        const finalArchScale = typeFactor * loadCompression;
+
+        ankleObjs.medArchMesh.scale.set(1, finalArchScale, 1);
+        ankleObjs.transArchMesh.scale.set(1, finalArchScale, 1);
+
+        // إبراز إجهاد ATFL عند الانقلاب الداخلي (Inversion > 18°)
+        if (invEver > 18) {
+          ankleObjs.atflMat.color.setHex(0xf43f5e);
+          ankleObjs.atflMat.emissive.setHex(0xe11d48);
+          ankleObjs.atflMat.emissiveIntensity = 0.65;
+        } else {
+          ankleObjs.atflMat.color.setHex(0xf8fafc);
+          ankleObjs.atflMat.emissive.setHex(0x000000);
+          ankleObjs.atflMat.emissiveIntensity = 0;
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // د) مشهد دورة المشي المتكاملة (Integrated Gait Cycle)
+      // ---------------------------------------------------------------------
+      const gaitObjs = {};
+      (function buildGaitScene() {
+        const root = moduleRoots.gait;
+
+        const pelvis = new THREE.Group();
+        pelvis.position.set(0, 1.35, 0);
+        const pelvisMesh = createOrganicBoneShaft(
+          [
+            new THREE.Vector3(-0.62, 0.22, -0.05),
+            new THREE.Vector3(-0.45, -0.05, 0.08),
+            new THREE.Vector3(0, -0.12, 0.14),
+            new THREE.Vector3(0.45, -0.05, 0.08),
+            new THREE.Vector3(0.62, 0.22, -0.05),
+          ],
+          [0.18, 0.15, 0.14, 0.15, 0.18],
+          trabecularBoneMaterial
+        );
+        pelvis.add(pelvisMesh);
+        root.add(pelvis);
+        gaitObjs.pelvis = pelvis;
+
+        function buildArticulatedLimb(xSide) {
+          const hip = new THREE.Group();
+          hip.position.set(xSide, -0.08, 0);
+          pelvis.add(hip);
+
+          const thigh = createOrganicBoneShaft(
+            [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.75, 0.03), new THREE.Vector3(0, -1.5, 0)],
+            [0.18, 0.14, 0.17],
+            boneMaterial
+          );
+          hip.add(thigh);
+
+          const knee = new THREE.Group();
+          knee.position.set(0, -1.5, 0);
+          hip.add(knee);
+
+          const patella = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), cartilageMaterial);
+          patella.position.set(0, -0.02, 0.17);
+          knee.add(patella);
+
+          const shank = createOrganicBoneShaft(
+            [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.72, 0.02), new THREE.Vector3(0, -1.42, 0)],
+            [0.15, 0.11, 0.11],
+            boneMaterial
+          );
+          knee.add(shank);
+
+          const ankle = new THREE.Group();
+          ankle.position.set(0, -1.42, 0);
+          knee.add(ankle);
+
+          const foot = createOrganicBoneShaft(
+            [
+              new THREE.Vector3(0, -0.14, -0.18),
+              new THREE.Vector3(0, -0.1, 0.18),
+              new THREE.Vector3(0, -0.16, 0.56),
+            ],
+            [0.11, 0.1, 0.08],
+            boneMaterial
+          );
+          ankle.add(foot);
+
+          return { hip, knee, ankle };
+        }
+
+        gaitObjs.right = buildArticulatedLimb(0.45);
+        gaitObjs.left = buildArticulatedLimb(-0.45);
+
+        // متجه قوة رد فعل الأرض (Ground Reaction Force - GRF)
+        gaitObjs.grfVec = create3DVector(0x14b8a6);
+        root.add(gaitObjs.grfVec);
+      })();
+
+      function updateGaitScene() {
+        const p = state.gait.phase;
+        const aR = p * Math.PI * 2;
+        const aL = aR + Math.PI;
+
+        // حركيات الساق اليمنى واليسرى خلال دورة المشي
+        gaitObjs.right.hip.rotation.x = -Math.cos(aR) * 0.48;
+        gaitObjs.right.knee.rotation.x = Math.max(0.04, Math.sin(aR - 0.55) * 0.85 + 0.25);
+        gaitObjs.right.ankle.rotation.x = Math.sin(aR + 0.4) * 0.3;
+
+        gaitObjs.left.hip.rotation.x = -Math.cos(aL) * 0.48;
+        gaitObjs.left.knee.rotation.x = Math.max(0.04, Math.sin(aL - 0.55) * 0.85 + 0.25);
+        gaitObjs.left.ankle.rotation.x = Math.sin(aL + 0.4) * 0.3;
+
+        gaitObjs.pelvis.position.y = 0.55 + Math.abs(Math.sin(aR)) * 0.08;
+        gaitObjs.pelvis.rotation.z = Math.sin(aR) * 0.04;
+
+        // متجه رد فعل الأرض أثناء طور الارتكاز (0% - 60%)
+        if (p <= 0.62) {
+          gaitObjs.grfVec.visible = true;
+          const zOrigin = 0.45 - (p / 0.62) * 0.9;
+          const tiltZ = -0.22 + (p / 0.62) * 0.48;
+          const mag = 0.95 + Math.sin((p / 0.62) * Math.PI) * 0.55;
+          set3DVector(
+            gaitObjs.grfVec,
+            new THREE.Vector3(0.45, -2.42, zOrigin),
+            new THREE.Vector3(-0.08, 1, tiltZ),
+            mag
+          );
+        } else {
+          gaitObjs.grfVec.visible = false;
+        }
+      }
+
+      // =====================================================================
+      // 6. نظام التحكم بالكاميرا المدارية (Smooth Orbit + Zoom + Pan)
+      // =====================================================================
+      const camState = {
+        target: new THREE.Vector3(0.2, 0.15, 0),
+        radius: 5.4,
+        theta: 0.22,
+        phi: Math.PI / 2.15,
+      };
+
+      const MODULE_CAM_DEFAULTS = {
+        hip: { target: new THREE.Vector3(0.35, 0.2, 0), radius: 5.4, theta: 0.2, phi: Math.PI / 2.15 },
+        knee: { target: new THREE.Vector3(0, -0.05, 0.1), radius: 4.6, theta: Math.PI / 2.2, phi: Math.PI / 2.1 },
+        ankle: { target: new THREE.Vector3(0, -0.1, 0.35), radius: 4.3, theta: 1.15, phi: Math.PI / 2.2 },
+        gait: { target: new THREE.Vector3(0, -0.65, 0), radius: 6.4, theta: 1.25, phi: Math.PI / 2.15 },
+      };
+
+      function applyCameraTransform() {
+        const sinPhi = Math.sin(camState.phi);
+        camera.position.set(
+          camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+          camState.target.y + camState.radius * Math.cos(camState.phi),
+          camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+        );
+        camera.lookAt(camState.target);
+      }
+
+      function setModuleCamera(modKey, preset) {
+        const def = MODULE_CAM_DEFAULTS[modKey] || MODULE_CAM_DEFAULTS.hip;
+        camState.target.copy(def.target);
+        camState.radius = def.radius;
+
+        if (preset === 'front') {
+          camState.theta = 0;
+          camState.phi = Math.PI / 2.1;
+        } else if (preset === 'side') {
+          camState.theta = Math.PI / 2;
+          camState.phi = Math.PI / 2.1;
+        } else if (preset === 'top') {
+          camState.theta = 0.05;
+          camState.phi = 0.32;
+        } else {
+          camState.theta = def.theta;
+          camState.phi = def.phi;
+        }
+        applyCameraTransform();
+      }
+
+      let pointerMode = null; // 'rotate' | 'pan'
+      let lastX = 0;
+      let lastY = 0;
+
+      renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        pointerMode = e.button === 2 ? 'pan' : 'rotate';
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener('mouseup', () => {
+        pointerMode = null;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!pointerMode) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (pointerMode === 'rotate') {
+          camState.theta -= dx * 0.0075;
+          camState.phi = Math.max(0.18, Math.min(Math.PI - 0.18, camState.phi - dy * 0.0075));
+        } else if (pointerMode === 'pan') {
+          const panSpeed = camState.radius * 0.0014;
+          const right = new THREE.Vector3();
+          camera.getWorldDirection(right);
+          right.cross(camera.up).normalize();
+          camState.target.addScaledVector(right, -dx * panSpeed);
+          camState.target.y += dy * panSpeed;
+        }
+        applyCameraTransform();
+      });
+
+      renderer.domElement.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            pointerMode = 'rotate';
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+          }
+        },
+        { passive: true }
+      );
+
+      renderer.domElement.addEventListener(
+        'touchmove',
+        (e) => {
+          if (pointerMode === 'rotate' && e.touches.length === 1) {
+            const dx = e.touches[0].clientX - lastX;
+            const dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+            camState.theta -= dx * 0.0085;
+            camState.phi = Math.max(0.18, Math.min(Math.PI - 0.18, camState.phi - dy * 0.0085));
+            applyCameraTransform();
+          }
+        },
+        { passive: true }
+      );
+
+      renderer.domElement.addEventListener('touchend', () => {
+        pointerMode = null;
+      });
+
+      renderer.domElement.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          camState.radius = Math.max(2.4, Math.min(12.5, camState.radius + e.deltaY * 0.0035));
+          applyCameraTransform();
+        },
+        { passive: false }
+      );
+
+      // =====================================================================
+      // 7. بناء واجهة لوحة التحكم الجانبية وتحديث HUD واللغة ديناميكياً
+      // =====================================================================
+      const panelBody = document.getElementById('panel-body');
+      const panelHeading = document.getElementById('panel-heading');
+      const hudTitle = document.getElementById('hud-title');
+      const hudLines = document.getElementById('hud-lines');
+
+      function t(key) {
+        return I18N[state.lang][key] || key;
+      }
+
+      function updateHUD() {
+        if (state.module === 'hip') {
+          const { R, rAngleDeg } = solveHip81();
+          hudTitle.textContent = t('hipTitle');
+          hudLines.innerHTML = `
+            <div class="flex justify-between gap-4"><span>wt (Body Weight):</span><strong class="text-amber-300 math-ltr">${state.hip.wt} N</strong></div>
+            <div class="flex justify-between gap-4"><span>Fm (Abductors):</span><strong class="text-rose-400 math-ltr">${state.hip.fm} N</strong></div>
+            <div class="flex justify-between gap-4"><span>R (Joint Reaction):</span><strong class="text-sky-300 math-ltr">${R.toFixed(1)} N @ ${rAngleDeg.toFixed(1)}°</strong></div>
+          `;
+        } else if (state.module === 'knee') {
+          const { C, transposedDeg } = solveKnee82();
+          hudTitle.textContent = t('kneeTitle');
+          hudLines.innerHTML = `
+            <div class="flex justify-between gap-4"><span>Fm = ${state.knee.fm} N | Ft = ${state.knee.ft} N</span><strong class="text-teal-300 math-ltr">α = ${state.knee.alpha}°</strong></div>
+            <div class="flex justify-between gap-4"><span>180° − α = ${transposedDeg}°</span><strong class="text-rose-400 math-ltr">C = ${C.toFixed(1)} N</strong></div>
+          `;
+        } else if (state.module === 'ankle') {
+          const stab = state.ankle.dorsiPlantar >= 0 ? t('ankleStabilityHigh') : t('ankleStabilityLow');
+          const warn =
+            state.ankle.invEver > 18
+              ? `<div class="text-rose-400 font-bold pt-0.5">${t('ankleAtflWarn')}</div>`
+              : '';
+          hudTitle.textContent = t('ankleTitle');
+          hudLines.innerHTML = `
+            <div class="math-ltr text-teal-300">Talocrural: ${state.ankle.dorsiPlantar > 0 ? '+' : ''}${state.ankle.dorsiPlantar}° | Subtalar: ${state.ankle.invEver > 0 ? '+' : ''}${state.ankle.invEver}°</div>
+            <div>${stab}</div>
+            ${warn}
+          `;
+        } else if (state.module === 'gait') {
+          const pct = Math.round(state.gait.phase * 100);
+          const names = t('gaitPhaseNames');
+          const idx = pct < 15 ? 0 : pct < 45 ? 1 : pct < 62 ? 2 : 3;
+          hudTitle.textContent = t('gaitTitle');
+          hudLines.innerHTML = `
+            <div class="text-teal-300 font-bold">${names[idx]}</div>
+            <div class="math-ltr">Cycle Progress: ${pct}%</div>
+          `;
+        }
+      }
+
+      function renderPanel() {
+        const mod = state.module;
+
+        if (mod === 'hip') {
+          panelHeading.textContent = t('hipTitle');
+          const { R } = solveHip81();
+          panelBody.innerHTML = `
+            <!-- نمط الوقوف وثبات الحوض -->
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-2.5">
+              <div class="font-bold text-teal-300">${t('hipStanceMode')}</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="hip-mode-two" class="py-1.5 px-2 rounded-lg font-bold transition ${!state.hip.singleLeg ? 'bg-teal-500 text-slate-950' : 'bg-[#172536] text-slate-300'}">${t('hipTwoLeg')}</button>
+                <button id="hip-mode-one" class="py-1.5 px-2 rounded-lg font-bold transition ${state.hip.singleLeg ? 'bg-teal-500 text-slate-950' : 'bg-[#172536] text-slate-300'}">${t('hipSingleLeg')}</button>
+              </div>
+              <label class="flex items-center gap-2 pt-1 cursor-pointer text-amber-300 font-semibold">
+                <input id="hip-weak-chk" type="checkbox" ${state.hip.weakAbductors ? 'checked' : ''} class="accent-amber-400 w-4 h-4" />
+                <span>${t('hipWeakAbductors')}</span>
+              </label>
+            </div>
+
+            <!-- حركات مفصل الورك -->
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-3">
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipFlexExt')}</span><span class="math-ltr text-teal-300">${state.hip.flexion}°</span></div>
+                <input id="sl-hip-flex" type="range" min="-25" max="90" value="${state.hip.flexion}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipAbdAdd')}</span><span class="math-ltr text-teal-300">${state.hip.abduction}°</span></div>
+                <input id="sl-hip-abd" type="range" min="-20" max="40" value="${state.hip.abduction}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipRot')}</span><span class="math-ltr text-teal-300">${state.hip.rotation}°</span></div>
+                <input id="sl-hip-rot" type="range" min="-35" max="35" value="${state.hip.rotation}" class="zms-slider" />
+              </div>
+            </div>
+
+            <!-- المسألة 8.1 -->
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-3">
+              <div class="font-extrabold text-amber-300">${t('hipProbHeader')}</div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipWtLabel')}</span><span class="math-ltr text-amber-300">${state.hip.wt} N</span></div>
+                <input id="sl-hip-wt" type="range" min="100" max="900" step="10" value="${state.hip.wt}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipFmLabel')}</span><span class="math-ltr text-rose-400">${state.hip.fm} N</span></div>
+                <input id="sl-hip-fm" type="range" min="150" max="1800" step="10" value="${state.hip.fm}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('hipAngLabel')}</span><span class="math-ltr text-sky-300">${state.hip.theta}°</span></div>
+                <input id="sl-hip-theta" type="range" min="40" max="175" step="1" value="${state.hip.theta}" class="zms-slider" />
+              </div>
+
+              <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+                <input id="hip-poly-chk" type="checkbox" ${state.hip.showPolygon ? 'checked' : ''} class="accent-teal-400 w-4 h-4" />
+                <span>${t('hipPolygonToggle')}</span>
+              </label>
+
+              <div class="bg-[#0f1a27] border border-[#2c425e] rounded-xl p-2.5 math-ltr text-[11px] space-y-1 text-slate-200">
+                <div>R² = Fm² + wt² − 2(Fm)(wt)cos(${state.hip.theta}°)</div>
+                <div>R² = ${state.hip.fm}² + ${state.hip.wt}² − 2(${state.hip.fm})(${state.hip.wt})cos(${state.hip.theta}°)</div>
+                <div class="text-sky-300 font-extrabold text-xs pt-0.5">R = ${R.toFixed(1)} N</div>
+              </div>
+            </div>
+
+            <!-- ملاحظات تشريحية -->
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-1.5">
+              <div class="font-bold text-teal-300">${t('hipAnatomyNotes')}</div>
+              <p class="whitespace-pre-line text-slate-300 leading-relaxed">${t('hipAnatomyText')}</p>
+            </div>
+          `;
+
+          document.getElementById('hip-mode-two').onclick = () => {
+            state.hip.singleLeg = false;
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('hip-mode-one').onclick = () => {
+            state.hip.singleLeg = true;
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('hip-weak-chk').onchange = (e) => {
+            state.hip.weakAbductors = e.target.checked;
+            if (e.target.checked) state.hip.singleLeg = true;
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('hip-poly-chk').onchange = (e) => {
+            state.hip.showPolygon = e.target.checked;
+            updateHipScene();
+          };
+          document.getElementById('sl-hip-flex').oninput = (e) => {
+            state.hip.flexion = parseInt(e.target.value, 10);
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('sl-hip-abd').oninput = (e) => {
+            state.hip.abduction = parseInt(e.target.value, 10);
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('sl-hip-rot').oninput = (e) => {
+            state.hip.rotation = parseInt(e.target.value, 10);
+            updateHipScene();
+            renderPanel();
+          };
+          document.getElementById('sl-hip-wt').oninput = (e) => {
+            state.hip.wt = parseInt(e.target.value, 10);
+            updateHipScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-hip-fm').oninput = (e) => {
+            state.hip.fm = parseInt(e.target.value, 10);
+            updateHipScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-hip-theta').oninput = (e) => {
+            state.hip.theta = parseInt(e.target.value, 10);
+            updateHipScene();
+            updateHUD();
+            renderPanel();
+          };
+        } else if (mod === 'knee') {
+          panelHeading.textContent = t('kneeTitle');
+          const { C, transposedDeg } = solveKnee82();
+          panelBody.innerHTML = `
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-2.5">
+              <div class="flex justify-between font-bold"><span>${t('kneeFlexLabel')}</span><span class="math-ltr text-teal-300">${state.knee.flexion}°</span></div>
+              <input id="sl-knee-flex" type="range" min="0" max="125" value="${state.knee.flexion}" class="zms-slider" />
+            </div>
+
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-3">
+              <div class="font-extrabold text-rose-400">${t('kneeProbHeader')}</div>
+              <div class="grid grid-cols-1 gap-1.5">
+                <button id="knee-case-a" class="py-1.5 px-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-left math-ltr">${t('kneePresetA')}</button>
+                <button id="knee-case-b" class="py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-bold text-left math-ltr">${t('kneePresetB')}</button>
+              </div>
+
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('kneeFmLabel')}</span><span class="math-ltr text-teal-300">${state.knee.fm} N</span></div>
+                <input id="sl-knee-fm" type="range" min="100" max="1000" step="10" value="${state.knee.fm}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('kneeFtLabel')}</span><span class="math-ltr text-sky-300">${state.knee.ft} N</span></div>
+                <input id="sl-knee-ft" type="range" min="100" max="1000" step="10" value="${state.knee.ft}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('kneeAlphaLabel')}</span><span class="math-ltr text-amber-300">${state.knee.alpha}°</span></div>
+                <input id="sl-knee-alpha" type="range" min="60" max="175" step="1" value="${state.knee.alpha}" class="zms-slider" />
+              </div>
+
+              <div class="bg-[#0f1a27] border border-[#2c425e] rounded-xl p-2.5 math-ltr text-[11px] space-y-1 text-slate-200">
+                <div>C² = Fm² + Ft² − 2(Fm)(Ft)cos(180° − ${state.knee.alpha}°)</div>
+                <div>C² = ${state.knee.fm}² + ${state.knee.ft}² − 2(${state.knee.fm})(${state.knee.ft})cos(${transposedDeg}°)</div>
+                <div class="text-rose-400 font-extrabold text-xs pt-0.5">C = ${C.toFixed(1)} N</div>
+              </div>
+            </div>
+
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-1.5">
+              <div class="font-bold text-teal-300">${t('kneeAnatomyNotes')}</div>
+              <p class="whitespace-pre-line text-slate-300 leading-relaxed">${t('kneeAnatomyText')}</p>
+            </div>
+          `;
+
+          document.getElementById('knee-case-a').onclick = () => {
+            state.knee.fm = 300;
+            state.knee.ft = 300;
+            state.knee.alpha = 160;
+            state.knee.flexion = 20;
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('knee-case-b').onclick = () => {
+            state.knee.fm = 300;
+            state.knee.ft = 300;
+            state.knee.alpha = 90;
+            state.knee.flexion = 90;
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-knee-flex').oninput = (e) => {
+            state.knee.flexion = parseInt(e.target.value, 10);
+            state.knee.alpha = Math.max(65, 180 - state.knee.flexion);
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-knee-fm').oninput = (e) => {
+            state.knee.fm = parseInt(e.target.value, 10);
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-knee-ft').oninput = (e) => {
+            state.knee.ft = parseInt(e.target.value, 10);
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-knee-alpha').oninput = (e) => {
+            state.knee.alpha = parseInt(e.target.value, 10);
+            state.knee.flexion = Math.min(125, Math.max(0, 180 - state.knee.alpha));
+            updateKneeScene();
+            updateHUD();
+            renderPanel();
+          };
+        } else if (mod === 'ankle') {
+          panelHeading.textContent = t('ankleTitle');
+          panelBody.innerHTML = `
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-3">
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('ankleDpLabel')}</span><span class="math-ltr text-teal-300">${state.ankle.dorsiPlantar}°</span></div>
+                <input id="sl-ank-dp" type="range" min="-35" max="25" value="${state.ankle.dorsiPlantar}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('ankleIeLabel')}</span><span class="math-ltr text-amber-300">${state.ankle.invEver}°</span></div>
+                <input id="sl-ank-ie" type="range" min="-20" max="30" value="${state.ankle.invEver}" class="zms-slider" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold mb-1"><span>${t('ankleLoadLabel')}</span><span class="math-ltr text-sky-300">${state.ankle.archLoad} N</span></div>
+                <input id="sl-ank-load" type="range" min="0" max="800" step="20" value="${state.ankle.archLoad}" class="zms-slider" />
+              </div>
+            </div>
+
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-2">
+              <div class="font-bold text-teal-300">${t('ankleArchTypeLabel')}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-arch="low" class="arch-sel py-1.5 px-1.5 rounded-lg font-bold ${state.ankle.archType === 'low' ? 'bg-amber-400 text-slate-950' : 'bg-[#172536] text-slate-300'}">${t('archLow')}</button>
+                <button data-arch="normal" class="arch-sel py-1.5 px-1.5 rounded-lg font-bold ${state.ankle.archType === 'normal' ? 'bg-teal-500 text-slate-950' : 'bg-[#172536] text-slate-300'}">${t('archNormal')}</button>
+                <button data-arch="high" class="arch-sel py-1.5 px-1.5 rounded-lg font-bold ${state.ankle.archType === 'high' ? 'bg-sky-400 text-slate-950' : 'bg-[#172536] text-slate-300'}">${t('archHigh')}</button>
+              </div>
+            </div>
+
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-1.5">
+              <div class="font-bold text-teal-300">${t('ankleAnatomyNotes')}</div>
+              <p class="whitespace-pre-line text-slate-300 leading-relaxed">${t('ankleAnatomyText')}</p>
+            </div>
+          `;
+
+          document.getElementById('sl-ank-dp').oninput = (e) => {
+            state.ankle.dorsiPlantar = parseInt(e.target.value, 10);
+            updateAnkleScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-ank-ie').oninput = (e) => {
+            state.ankle.invEver = parseInt(e.target.value, 10);
+            updateAnkleScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.getElementById('sl-ank-load').oninput = (e) => {
+            state.ankle.archLoad = parseInt(e.target.value, 10);
+            updateAnkleScene();
+            updateHUD();
+            renderPanel();
+          };
+          document.querySelectorAll('.arch-sel').forEach((btn) => {
+            btn.onclick = () => {
+              state.ankle.archType = btn.dataset.arch;
+              updateAnkleScene();
+              renderPanel();
+            };
+          });
+        } else if (mod === 'gait') {
+          panelHeading.textContent = t('gaitTitle');
+          const pct = Math.round(state.gait.phase * 100);
+
+          let score = 0;
+          QUIZ_DATA.forEach((item, idx) => {
+            if (state.quizAnswers[idx] === item.correct) score++;
+          });
+
+          const quizHtml = QUIZ_DATA.map((item, qIdx) => {
+            const chosen = state.quizAnswers[qIdx];
+            const answered = chosen !== undefined;
+            const optsHtml = item.opts[state.lang]
+              .map((optStr, oIdx) => {
+                let cls = 'bg-[#172536] hover:bg-[#22364f] border-[#2c425e] text-slate-200';
+                if (answered) {
+                  if (oIdx === item.correct) cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold';
+                  else if (oIdx === chosen) cls = 'bg-rose-500/25 border-rose-400 text-rose-200';
+                }
+                return `<button data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt w-full text-start px-2.5 py-2 rounded-lg border transition ${cls}">${optStr}</button>`;
+              })
+              .join('');
+
+            const expHtml = answered
+              ? `<div class="p-2 rounded-lg bg-[#0f1a27] border border-[#2c425e] text-teal-200 text-[11px] leading-relaxed">${item.exp[state.lang]}</div>`
+              : '';
+
+            return `
+              <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-2">
+                <div class="font-bold text-white leading-snug">${item.q[state.lang]}</div>
+                <div class="space-y-1.5">${optsHtml}</div>
+                ${expHtml}
+              </div>
+            `;
+          }).join('');
+
+          panelBody.innerHTML = `
+            <div class="bg-[#1e2f44] border border-[#2c425e] rounded-xl p-3 space-y-2.5">
+              <div class="flex justify-between font-bold"><span>${t('gaitPhaseLabel')}</span><span class="math-ltr text-teal-300">${pct}%</span></div>
+              <input id="sl-gait-phase" type="range" min="0" max="100" value="${pct}" class="zms-slider" />
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <button data-gp="0.02" class="gp-btn py-1.5 px-2 rounded-lg bg-[#172536] hover:bg-[#233750] text-slate-200 font-bold">${t('gaitPreset1')}</button>
+                <button data-gp="0.30" class="gp-btn py-1.5 px-2 rounded-lg bg-[#172536] hover:bg-[#233750] text-slate-200 font-bold">${t('gaitPreset2')}</button>
+                <button data-gp="0.55" class="gp-btn py-1.5 px-2 rounded-lg bg-[#172536] hover:bg-[#233750] text-slate-200 font-bold">${t('gaitPreset3')}</button>
+                <button data-gp="0.80" class="gp-btn py-1.5 px-2 rounded-lg bg-[#172536] hover:bg-[#233750] text-slate-200 font-bold">${t('gaitPreset4')}</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-extrabold text-teal-300 text-sm">${t('quizHeader')}</span>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-teal-500/20 border border-teal-400/40 text-teal-200 font-bold math-ltr">${t('quizScoreLabel')}: ${score}/${QUIZ_DATA.length}</span>
+                <button id="btn-quiz-reset" class="px-2.5 py-1 rounded-lg bg-[#1e2f44] hover:bg-[#29405c] border border-[#2c425e] text-slate-200 font-bold">${t('quizResetBtn')}</button>
+              </div>
+            </div>
+
+            <div class="space-y-3">${quizHtml}</div>
+          `;
+
+          document.getElementById('sl-gait-phase').oninput = (e) => {
+            state.motionMode = 'pause';
+            updatePlayBtnText();
+            state.gait.phase = parseInt(e.target.value, 10) / 100;
+            updateGaitScene();
+            updateHUD();
+          };
+          document.querySelectorAll('.gp-btn').forEach((btn) => {
+            btn.onclick = () => {
+              state.motionMode = 'pause';
+              updatePlayBtnText();
+              state.gait.phase = parseFloat(btn.dataset.gp);
+              updateGaitScene();
+              updateHUD();
+              renderPanel();
+            };
+          });
+          document.querySelectorAll('.quiz-opt').forEach((btn) => {
+            btn.onclick = () => {
+              const qIdx = parseInt(btn.dataset.q, 10);
+              const oIdx = parseInt(btn.dataset.o, 10);
+              state.quizAnswers[qIdx] = oIdx;
+              renderPanel();
+            };
+          });
+          document.getElementById('btn-quiz-reset').onclick = () => {
+            state.quizAnswers = {};
+            renderPanel();
+          };
+        }
+      }
+
+      // =====================================================================
+      // 8. تبديل الوحدات واللغة وأزرار الشريط العلوي
+      // =====================================================================
+      function switchModule(modKey) {
+        state.module = modKey;
+        Object.keys(moduleRoots).forEach((k) => {
+          moduleRoots[k].visible = k === modKey;
+        });
+
+        document.querySelectorAll('.mod-btn').forEach((btn) => {
+          const active = btn.dataset.module === modKey;
+          btn.className = active
+            ? 'mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-teal-500 text-slate-950 shadow'
+            : 'mod-btn px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-200 hover:bg-[#22354d]';
+        });
+
+        setModuleCamera(modKey, 'default');
+        updateHUD();
+        renderPanel();
+      }
+
+      function applyLanguage() {
+        const isAr = state.lang === 'ar';
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.dataset.i18n;
+          if (I18N[state.lang][key]) {
+            el.textContent = I18N[state.lang][key];
+          }
+        });
+
+        updatePanelToggleUI();
+        updatePlayBtnText();
+        updateHUD();
+        renderPanel();
+      }
+
+      function updatePlayBtnText() {
+        const span = document.querySelector('#btn-play-pause span');
+        if (!span) return;
+        if (state.motionMode === 'pause') {
+          span.textContent = t('btnResume');
+        } else if (state.motionMode === 'slow') {
+          span.textContent = state.lang === 'ar' ? 'بطيء (0.3x)' : 'Slow (0.3x)';
+        } else {
+          span.textContent = t('btnPause');
+        }
+      }
+
+      document.querySelectorAll('.mod-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchModule(btn.dataset.module));
+      });
+
+      document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        applyLanguage();
+      });
+
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        if (state.motionMode === 'play') state.motionMode = 'slow';
+        else if (state.motionMode === 'slow') state.motionMode = 'pause';
+        else state.motionMode = 'play';
+        updatePlayBtnText();
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        state.hip = {
+          singleLeg: false,
+          weakAbductors: false,
+          flexion: 10,
+          abduction: 5,
+          rotation: 0,
+          wt: 250,
+          fm: 600,
+          theta: 160,
+          showPolygon: true,
+        };
+        state.knee = { flexion: 20, fm: 300, ft: 300, alpha: 160 };
+        state.ankle = { dorsiPlantar: 0, invEver: 0, archLoad: 250, archType: 'normal' };
+        state.gait.phase = 0;
+        state.motionMode = 'play';
+
+        updateHipScene();
+        updateKneeScene();
+        updateAnkleScene();
+        updateGaitScene();
+        setModuleCamera(state.module, 'default');
+        updatePlayBtnText();
+        updateHUD();
+        renderPanel();
+      });
+
+      const controlPanel = document.getElementById('control-panel');
+      const restorePanelBtn = document.getElementById('btn-restore-panel');
+      const panelToggleLabel = document.getElementById('panel-toggle-label');
+      const panelToggleIcon = document.getElementById('panel-toggle-icon');
+
+      function updatePanelToggleUI() {
+        if (panelToggleLabel) {
+          panelToggleLabel.textContent = state.panelOpen ? t('btnHidePanel') : t('btnShowPanel');
+        }
+        if (panelToggleIcon) {
+          panelToggleIcon.textContent = state.panelOpen ? '✕' : '☰';
+        }
+      }
+
+      function setPanelVisibility(open) {
+        state.panelOpen = open;
+        if (open) {
+          controlPanel.style.transform = 'translateX(0) scale(1)';
+          controlPanel.style.opacity = '1';
+          controlPanel.style.pointerEvents = 'auto';
+          restorePanelBtn.classList.add('hidden');
+        } else {
+          controlPanel.style.transform = 'translateX(115%) scale(0.97)';
+          controlPanel.style.opacity = '0';
+          controlPanel.style.pointerEvents = 'none';
+          restorePanelBtn.classList.remove('hidden');
+        }
+        updatePanelToggleUI();
+      }
+
+      document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+        setPanelVisibility(!state.panelOpen);
+      });
+
+      document.getElementById('btn-panel-close-inner').addEventListener('click', () => {
+        setPanelVisibility(false);
+      });
+
+      restorePanelBtn.addEventListener('click', () => {
+        setPanelVisibility(true);
+      });
+
+      document.querySelectorAll('.cam-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setModuleCamera(state.module, btn.dataset.cam));
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = viewport.clientWidth / viewport.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+      });
+
+      // =====================================================================
+      // 9. التهيئة الأولية وحلقة العرض (Animation Loop)
+      // =====================================================================
+      updateHipScene();
+      updateKneeScene();
+      updateAnkleScene();
+      updateGaitScene();
+      switchModule('hip');
+
+      let prevTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+
+        const speed = state.motionMode === 'play' ? 1.0 : state.motionMode === 'slow' ? 0.3 : 0;
+
+        if (state.module === 'gait' && speed > 0) {
+          state.gait.phase = (state.gait.phase + dt * 0.28 * speed) % 1;
+          updateGaitScene();
+          updateHUD();
+          const sl = document.getElementById('sl-gait-phase');
+          if (sl) sl.value = Math.round(state.gait.phase * 100);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('load', () => {
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
