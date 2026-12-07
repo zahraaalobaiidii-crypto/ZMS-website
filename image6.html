@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#172536',
+              dark: '#0f1924',
+              light: '#243850'
+            },
+            tealbrand: {
+              DEFAULT: '#0D9488',
+              dark: '#0F766E',
+              light: '#CCFBF1'
+            },
+            slatebg: '#F1F5F9'
+          },
+          fontFamily: {
+            sans: ['Inter', 'Tajawal', 'sans-serif'],
+            arabic: ['Tajawal', 'Inter', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html[dir="rtl"] body {
+      font-family: 'Tajawal', 'Inter', sans-serif;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'Tajawal', sans-serif;
+    }
+    .canvas-grid-bg {
+      background-image: linear-gradient(to right, rgba(23, 37, 54, 0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(23, 37, 54, 0.04) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    input[type="range"] {
+      accent-color: #0D9488;
+    }
+  </style>
+</head>
+<body class="bg-slatebg text-navy min-h-screen flex flex-col selection:bg-tealbrand/20 selection:text-navy">
+
+  <!-- Top Branding & Navigation Bar ("ZMS | BME Learning" only) -->
+  <header class="bg-navy text-white border-b border-navy-light sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-2">
+      <div class="font-semibold tracking-wide text-sm sm:text-base flex items-center gap-2 shrink-0">
+        <span class="inline-block w-2 h-2 rounded-full bg-tealbrand"></span>
+        <span>ZMS | BME Learning</span>
+      </div>
+
+      <!-- Module Tabs -->
+      <nav aria-label="Simulation Modules" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
+        <button id="tab-workflow" type="button" onclick="setModule('workflow')" class="mod-tab px-2.5 py-1 rounded text-xs sm:text-sm font-medium whitespace-nowrap transition"></button>
+        <button id="tab-segmentation" type="button" onclick="setModule('segmentation')" class="mod-tab px-2.5 py-1 rounded text-xs sm:text-sm font-medium whitespace-nowrap transition"></button>
+        <button id="tab-classification" type="button" onclick="setModule('classification')" class="mod-tab px-2.5 py-1 rounded text-xs sm:text-sm font-medium whitespace-nowrap transition"></button>
+        <button id="tab-transformation" type="button" onclick="setModule('transformation')" class="mod-tab px-2.5 py-1 rounded text-xs sm:text-sm font-medium whitespace-nowrap transition"></button>
+        <button id="tab-practice" type="button" onclick="setModule('practice')" class="mod-tab px-2.5 py-1 rounded text-xs sm:text-sm font-medium whitespace-nowrap transition"></button>
+      </nav>
+
+      <!-- Right Controls: Panel Toggle & EN/AR Switch -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="panel-toggle-btn" type="button" onclick="toggleControlPanel()" class="bg-navy-light hover:bg-tealbrand text-white text-xs font-medium px-2.5 py-1 rounded border border-white/15 transition flex items-center gap-1">
+          <span id="panel-toggle-label">Controls</span>
+        </button>
+        <button id="lang-toggle-btn" type="button" onclick="toggleLanguage()" class="bg-tealbrand hover:bg-tealbrand-dark text-white text-xs font-semibold px-2.5 py-1 rounded transition">
+          AR
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col lg:flex-row gap-4 items-start">
+
+    <!-- Primary Interactive Visualization Column (Expands when panel is hidden) -->
+    <section id="viz-column" class="w-full lg:flex-1 flex flex-col gap-4 min-w-0">
+
+      <!-- ==================== MODULE 1: WORKFLOW & 3D VOLUMETRIC VIEWER ==================== -->
+      <div id="view-workflow" class="module-view flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 id="wf-title" class="text-base sm:text-lg font-bold text-navy"></h2>
+            <span id="wf-badge" class="text-xs font-medium bg-tealbrand/10 text-tealbrand-dark px-2.5 py-1 rounded-full"></span>
+          </div>
+
+          <!-- Interactive Biomedical Pipeline Diagram -->
+          <div id="pipeline-steps" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
+
+          <!-- Transformation Note & Selected Stage Explanation -->
+          <div id="pipeline-detail" class="mt-3 p-3 rounded-lg bg-slatebg border border-slate-200 text-xs sm:text-sm text-navy leading-relaxed"></div>
+        </div>
+
+        <!-- 3D Volumetric Slice & Segmentation Mask Explorer (Three.js) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 id="vol3d-title" class="text-sm sm:text-base font-bold text-navy"></h3>
+              <p id="vol3d-subtitle" class="text-xs text-slate-600"></p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono bg-slatebg px-2.5 py-1 rounded border border-slate-200">
+              <span id="vol3d-slice-readout"></span>
+            </div>
+          </div>
+
+          <div class="relative w-full h-72 sm:h-96 rounded-lg overflow-hidden border border-slate-200 bg-navy-dark">
+            <canvas id="three-vol-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+            <div id="vol3d-hint" class="absolute bottom-2 start-2 bg-navy/85 text-white text-[11px] px-2.5 py-1 rounded pointer-events-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE 2: IMAGE SEGMENTATION LAB ==================== -->
+      <div id="view-segmentation" class="module-view hidden flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 id="seg-title" class="text-base sm:text-lg font-bold text-navy"></h2>
+              <p id="seg-desc" class="text-xs sm:text-sm text-slate-600"></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setSegSubmode('threshold')" id="seg-sub-threshold" class="seg-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+              <button type="button" onclick="setSegSubmode('region')" id="seg-sub-region" class="seg-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+              <button type="button" onclick="setSegSubmode('dice')" id="seg-sub-dice" class="seg-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+            </div>
+          </div>
+
+          <!-- Submode A: Global & Adaptive Thresholding + Matrix Worked/Practice -->
+          <div id="seg-panel-threshold" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+                <span id="seg-orig-label"></span>
+                <span id="seg-fg-stats" class="font-mono text-tealbrand-dark font-semibold"></span>
+              </div>
+              <div class="relative rounded-lg overflow-hidden border border-slate-200 canvas-grid-bg aspect-square max-h-80 w-full mx-auto">
+                <canvas id="seg-canvas-main" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+              <div id="seg-pixel-inspect" class="text-xs font-mono bg-slatebg px-2.5 py-1.5 rounded border border-slate-200 text-navy"></div>
+            </div>
+
+            <div class="flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between text-xs font-semibold text-navy mb-1.5">
+                  <span id="seg-matrix-label"></span>
+                  <span id="seg-formula-badge" class="font-mono text-[11px] bg-slatebg px-2 py-0.5 rounded border border-slate-200"></span>
+                </div>
+                <div id="seg-matrix-grid" class="grid gap-1.5 bg-slatebg p-2.5 rounded-lg border border-slate-200"></div>
+              </div>
+
+              <div class="p-3 rounded-lg bg-slatebg border border-slate-200 text-xs space-y-1.5">
+                <div id="seg-calc-breakdown" class="font-mono text-navy font-medium"></div>
+                <div id="seg-threshold-note" class="text-slate-600 leading-relaxed"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submode B: Region Growing & Connectivity -->
+          <div id="seg-panel-region" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+                <span id="rg-canvas-title"></span>
+                <span id="rg-count-badge" class="font-mono text-tealbrand-dark font-semibold"></span>
+              </div>
+              <div class="relative rounded-lg overflow-hidden border border-slate-200 aspect-square max-h-80 w-full mx-auto">
+                <canvas id="rg-canvas" class="w-full h-full block cursor-pointer"></canvas>
+              </div>
+              <p id="rg-click-hint" class="text-xs text-slate-600"></p>
+            </div>
+            <div class="flex flex-col justify-between gap-3">
+              <div id="rg-explanation" class="p-3 rounded-lg bg-slatebg border border-slate-200 text-xs sm:text-sm text-navy space-y-2 leading-relaxed"></div>
+              <div id="rg-families-box" class="p-3 rounded-lg bg-white border border-slate-200 text-xs space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Submode C: Dice Similarity Coefficient -->
+          <div id="seg-panel-dice" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col items-center justify-center bg-slatebg rounded-lg border border-slate-200 p-3">
+              <canvas id="dice-canvas" class="w-full max-w-xs h-56 block"></canvas>
+            </div>
+            <div class="flex flex-col justify-center gap-3">
+              <div class="p-3 rounded-lg bg-slatebg border border-slate-200 font-mono text-xs sm:text-sm text-navy space-y-1">
+                <div>Dice(A, B) = 2|A ∩ B| / (|A| + |B|)</div>
+                <div id="dice-result-line" class="text-base font-bold text-tealbrand-dark"></div>
+              </div>
+              <p id="dice-interp" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Biomedical Segmentation Challenges & Families Strip -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h3 id="seg-challenges-title" class="text-sm font-bold text-navy mb-2.5"></h3>
+          <div id="seg-challenges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE 3: IMAGE CLASSIFICATION & EVALUATION LAB ==================== -->
+      <div id="view-classification" class="module-view hidden flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 id="cls-title" class="text-base sm:text-lg font-bold text-navy"></h2>
+              <p id="cls-subtitle" class="text-xs sm:text-sm text-slate-600"></p>
+            </div>
+          </div>
+
+          <!-- Task Comparison: Classification vs Object Detection vs Segmentation -->
+          <div id="task-compare-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
+
+          <!-- 5-Step Classification Pipeline -->
+          <div class="border-t border-slate-200 pt-3">
+            <div id="cls-pipe-label" class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2"></div>
+            <div id="cls-pipe-steps" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Confusion Matrix & Real-Time Metrics -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 flex flex-col gap-2">
+            <h3 id="cm-title" class="text-sm sm:text-base font-bold text-navy"></h3>
+            <p id="cm-desc" class="text-xs text-slate-600"></p>
+
+            <div class="overflow-x-auto mt-1">
+              <table class="w-full text-xs border-collapse text-center">
+                <thead>
+                  <tr>
+                    <th class="p-2 bg-slatebg border border-slate-200 text-navy"></th>
+                    <th id="cm-hdr-pred-pos" class="p-2 bg-navy text-white border border-navy-light font-semibold"></th>
+                    <th id="cm-hdr-pred-neg" class="p-2 bg-navy text-white border border-navy-light font-semibold"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th id="cm-hdr-act-pos" class="p-2 bg-navy text-white border border-navy-light font-semibold text-start"></th>
+                    <td class="p-2.5 border border-slate-200 bg-tealbrand/10">
+                      <div class="font-bold text-tealbrand-dark">TP</div>
+                      <div id="cm-val-tp" class="font-mono text-base font-bold text-navy"></div>
+                    </td>
+                    <td class="p-2.5 border border-slate-200 bg-rose-50">
+                      <div class="font-bold text-rose-700">FN</div>
+                      <div id="cm-val-fn" class="font-mono text-base font-bold text-navy"></div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th id="cm-hdr-act-neg" class="p-2 bg-navy text-white border border-navy-light font-semibold text-start"></th>
+                    <td class="p-2.5 border border-slate-200 bg-amber-50">
+                      <div class="font-bold text-amber-800">FP</div>
+                      <div id="cm-val-fp" class="font-mono text-base font-bold text-navy"></div>
+                    </td>
+                    <td class="p-2.5 border border-slate-200 bg-sky-50">
+                      <div class="font-bold text-sky-800">TN</div>
+                      <div id="cm-val-tn" class="font-mono text-base font-bold text-navy"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 flex flex-col justify-between gap-2.5">
+            <h3 id="metrics-title" class="text-sm sm:text-base font-bold text-navy"></h3>
+            <div id="metrics-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <div id="metrics-note" class="p-2.5 rounded-lg bg-slatebg border border-slate-200 text-xs text-slate-700 leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Important Clinical & Methodological Considerations -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h3 id="cls-cons-title" class="text-sm font-bold text-navy mb-2.5"></h3>
+          <div id="cls-cons-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE 4: IMAGE TRANSFORMATION LAB ==================== -->
+      <div id="view-transformation" class="module-view hidden flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 id="tr-title" class="text-base sm:text-lg font-bold text-navy"></h2>
+              <p id="tr-desc" class="text-xs sm:text-sm text-slate-600"></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setTrSubmode('intensity')" id="tr-sub-intensity" class="tr-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+              <button type="button" onclick="setTrSubmode('geometric')" id="tr-sub-geometric" class="tr-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+              <button type="button" onclick="setTrSubmode('fourier')" id="tr-sub-fourier" class="tr-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border transition"></button>
+            </div>
+          </div>
+
+          <!-- Submode A: Intensity Transformations & Histogram -->
+          <div id="tr-panel-intensity" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-navy">
+                <span id="tr-orig-lbl"></span>
+                <span class="font-mono text-slate-500">f(x,y)</span>
+              </div>
+              <canvas id="tr-canvas-orig" class="w-full aspect-square max-h-64 rounded-lg border border-slate-200 block"></canvas>
+              <canvas id="tr-hist-orig" class="w-full h-16 rounded-lg border border-slate-200 bg-slatebg block"></canvas>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-navy">
+                <span id="tr-out-lbl"></span>
+                <span class="font-mono text-tealbrand-dark">s = T(r)</span>
+              </div>
+              <canvas id="tr-canvas-out" class="w-full aspect-square max-h-64 rounded-lg border border-slate-200 block"></canvas>
+              <canvas id="tr-hist-out" class="w-full h-16 rounded-lg border border-slate-200 bg-slatebg block"></canvas>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col justify-between gap-2">
+              <div>
+                <div id="tr-curve-lbl" class="text-xs font-semibold text-navy mb-1"></div>
+                <canvas id="tr-curve-canvas" class="w-full h-44 rounded-lg border border-slate-200 bg-slatebg block"></canvas>
+              </div>
+              <div id="tr-intensity-calc" class="p-2.5 rounded-lg bg-slatebg border border-slate-200 font-mono text-xs text-navy space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Submode B: 2D Geometric & Affine Transformations -->
+          <div id="tr-panel-geometric" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-6 flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-navy">
+                <span id="geo-canvas-lbl"></span>
+                <span id="geo-pt-readout" class="font-mono text-tealbrand-dark"></span>
+              </div>
+              <canvas id="tr-geo-canvas" class="w-full aspect-square max-h-80 rounded-lg border border-slate-200 bg-white block"></canvas>
+            </div>
+
+            <div class="lg:col-span-6 flex flex-col justify-between gap-3">
+              <div class="p-3 rounded-lg bg-slatebg border border-slate-200">
+                <div id="geo-matrix-lbl" class="text-xs font-bold text-navy mb-2"></div>
+                <div id="geo-matrix-display" class="grid grid-cols-3 gap-1.5 font-mono text-xs sm:text-sm text-center bg-white p-2.5 rounded border border-slate-200"></div>
+              </div>
+              <div id="geo-interp-info" class="p-3 rounded-lg bg-slatebg border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Submode C: 2D Fourier Transform & Frequency Filtering -->
+          <div id="tr-panel-fourier" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+              <div id="fft-spatial-lbl" class="text-xs font-semibold text-navy"></div>
+              <canvas id="tr-fft-spatial" class="w-full aspect-square max-h-64 rounded-lg border border-slate-200 block"></canvas>
+            </div>
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+              <div id="fft-spec-lbl" class="text-xs font-semibold text-navy"></div>
+              <canvas id="tr-fft-spectrum" class="w-full aspect-square max-h-64 rounded-lg border border-slate-200 block"></canvas>
+            </div>
+            <div class="lg:col-span-4 flex flex-col justify-between gap-2.5">
+              <div id="fft-filter-info" class="p-3 rounded-lg bg-slatebg border border-slate-200 text-xs text-navy leading-relaxed space-y-1.5"></div>
+              <div class="p-3 rounded-lg bg-white border border-slate-200 font-mono text-xs space-y-1">
+                <div id="fft-dc-title" class="font-bold text-navy"></div>
+                <div id="fft-dc-example" class="text-tealbrand-dark"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE 5: SUMMARY & INTERACTIVE PRACTICE CHECK ==================== -->
+      <div id="view-practice" class="module-view hidden flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h2 id="sum-title" class="text-base sm:text-lg font-bold text-navy mb-2"></h2>
+          <div id="sum-table-wrap" class="overflow-x-auto"></div>
+          <div id="sum-prostate-note" class="mt-3 p-3 rounded-lg bg-tealbrand/10 border border-tealbrand/25 text-xs sm:text-sm text-navy font-medium"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 id="prac-title" class="text-base font-bold text-navy"></h3>
+            <span id="prac-score-badge" class="text-xs font-mono font-semibold bg-slatebg px-2.5 py-1 rounded border border-slate-200"></span>
+          </div>
+          <div id="practice-questions-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Minimal, Hideable Control Panel -->
+    <aside id="control-panel" class="w-full lg:w-80 bg-white rounded-xl border border-slate-200 shadow-sm p-4 shrink-0 transition-all">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-200">
+        <h3 id="cp-header" class="text-sm font-bold text-navy"></h3>
+        <button type="button" onclick="toggleControlPanel()" id="cp-hide-btn" class="text-xs text-slate-500 hover:text-navy font-medium"></button>
+      </div>
+
+      <!-- Controls for Workflow Module -->
+      <div id="cp-workflow" class="cp-section space-y-3 text-xs">
+        <div>
+          <label id="cp-vol-slice-lbl" for="vol-slice-slider" class="block font-semibold text-navy mb-1"></label>
+          <input id="vol-slice-slider" type="range" min="0" max="15" value="8" oninput="updateVol3DSlice(this.value)" class="w-full" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span id="cp-vol-mask-lbl" class="font-medium text-slate-700"></span>
+          <input id="vol-mask-toggle" type="checkbox" checked onchange="updateVol3DVis()" class="w-4 h-4 accent-tealbrand" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span id="cp-vol-slab-lbl" class="font-medium text-slate-700"></span>
+          <input id="vol-slab-toggle" type="checkbox" checked onchange="updateVol3DVis()" class="w-4 h-4 accent-tealbrand" />
+        </div>
+        <button type="button" onclick="resetVol3DCamera()" id="cp-vol-reset-btn" class="w-full py-1.5 px-3 rounded-lg bg-slatebg hover:bg-slate-200 text-navy font-semibold border border-slate-200 transition"></button>
+      </div>
+
+      <!-- Controls for Segmentation Module -->
+      <div id="cp-segmentation" class="cp-section hidden space-y-3 text-xs">
+        <div id="cp-seg-thresh-controls" class="space-y-2.5">
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-thresh-lbl"></span>
+              <span id="cp-thresh-val" class="font-mono text-tealbrand-dark">100</span>
+            </div>
+            <input id="seg-thresh-slider" type="range" min="0" max="255" value="100" oninput="onSegThresholdChange(this.value)" class="w-full" />
+          </div>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span id="cp-adaptive-lbl" class="font-medium text-slate-700"></span>
+            <input id="seg-adaptive-chk" type="checkbox" onchange="renderSegmentation()" class="w-4 h-4 accent-tealbrand" />
+          </label>
+          <div class="pt-1 border-t border-slate-100 space-y-1.5">
+            <div id="cp-preset-lbl" class="font-semibold text-slate-500"></div>
+            <button type="button" onclick="loadSegPreset('phantom')" id="preset-phantom-btn" class="w-full text-start py-1.5 px-2.5 rounded bg-slatebg hover:bg-tealbrand/15 font-medium text-navy transition"></button>
+            <button type="button" onclick="loadSegPreset('ex1')" id="preset-ex1-btn" class="w-full text-start py-1.5 px-2.5 rounded bg-slatebg hover:bg-tealbrand/15 font-medium text-navy transition"></button>
+            <button type="button" onclick="loadSegPreset('prac1')" id="preset-prac1-btn" class="w-full text-start py-1.5 px-2.5 rounded bg-slatebg hover:bg-tealbrand/15 font-medium text-navy transition"></button>
+          </div>
+        </div>
+
+        <div id="cp-seg-region-controls" class="hidden space-y-2.5">
+          <div>
+            <span id="cp-conn-lbl" class="block font-semibold text-navy mb-1"></span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="setConnectivity(4)" id="conn-4-btn" class="py-1.5 rounded border text-xs font-semibold transition"></button>
+              <button type="button" onclick="setConnectivity(8)" id="conn-8-btn" class="py-1.5 rounded border text-xs font-semibold transition"></button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-tol-lbl"></span>
+              <span id="cp-tol-val" class="font-mono text-tealbrand-dark">28</span>
+            </div>
+            <input id="rg-tol-slider" type="range" min="5" max="90" value="28" oninput="onRegionToleranceChange(this.value)" class="w-full" />
+          </div>
+          <button type="button" onclick="resetRegionSeeds()" id="cp-rg-reset-btn" class="w-full py-1.5 px-3 rounded-lg bg-slatebg hover:bg-slate-200 text-navy font-semibold border border-slate-200 transition"></button>
+        </div>
+
+        <div id="cp-seg-dice-controls" class="hidden space-y-2.5">
+          <div class="flex gap-1.5">
+            <button type="button" onclick="loadDicePreset('ex2')" id="dice-ex2-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+            <button type="button" onclick="loadDicePreset('prac2')" id="dice-prac2-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-dice-a-lbl"></span>
+              <span id="cp-dice-a-val" class="font-mono text-tealbrand-dark">80</span>
+            </div>
+            <input id="dice-a-slider" type="range" min="10" max="150" value="80" oninput="onDiceChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-dice-b-lbl"></span>
+              <span id="cp-dice-b-val" class="font-mono text-tealbrand-dark">100</span>
+            </div>
+            <input id="dice-b-slider" type="range" min="10" max="150" value="100" oninput="onDiceChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-dice-inter-lbl"></span>
+              <span id="cp-dice-inter-val" class="font-mono text-tealbrand-dark">70</span>
+            </div>
+            <input id="dice-inter-slider" type="range" min="0" max="150" value="70" oninput="onDiceChange()" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls for Classification Module -->
+      <div id="cp-classification" class="cp-section hidden space-y-2.5 text-xs">
+        <div class="flex gap-1.5">
+          <button type="button" onclick="loadCmPreset('ex3')" id="cm-ex3-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+          <button type="button" onclick="loadCmPreset('prac3')" id="cm-prac3-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+        </div>
+        <div>
+          <div class="flex justify-between font-semibold text-navy mb-1"><span>TP</span><span id="lbl-tp" class="font-mono">45</span></div>
+          <input id="in-tp" type="range" min="0" max="100" value="45" oninput="onCmChange()" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between font-semibold text-navy mb-1"><span>TN</span><span id="lbl-tn" class="font-mono">40</span></div>
+          <input id="in-tn" type="range" min="0" max="100" value="40" oninput="onCmChange()" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between font-semibold text-navy mb-1"><span>FP</span><span id="lbl-fp" class="font-mono">10</span></div>
+          <input id="in-fp" type="range" min="0" max="100" value="10" oninput="onCmChange()" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between font-semibold text-navy mb-1"><span>FN</span><span id="lbl-fn" class="font-mono">5</span></div>
+          <input id="in-fn" type="range" min="0" max="100" value="5" oninput="onCmChange()" class="w-full" />
+        </div>
+      </div>
+
+      <!-- Controls for Transformation Module -->
+      <div id="cp-transformation" class="cp-section hidden space-y-2.5 text-xs">
+        <div id="cp-tr-intensity" class="space-y-2.5">
+          <div>
+            <label id="cp-int-mode-lbl" for="tr-int-mode" class="block font-semibold text-navy mb-1"></label>
+            <select id="tr-int-mode" onchange="renderTransformation()" class="w-full p-1.5 rounded-lg border border-slate-200 bg-slatebg text-navy font-medium"></select>
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-gamma-lbl"></span>
+              <span id="cp-gamma-val" class="font-mono text-tealbrand-dark">0.50</span>
+            </div>
+            <input id="tr-gamma-slider" type="range" min="0.1" max="3.0" step="0.05" value="0.5" oninput="onTrParamChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="cp-sample-r-lbl"></span>
+              <span id="cp-sample-r-val" class="font-mono text-tealbrand-dark">60</span>
+            </div>
+            <input id="tr-sample-r" type="range" min="0" max="255" value="60" oninput="onTrParamChange()" class="w-full" />
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <button type="button" onclick="loadIntPreset('ex4')" id="int-ex4-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+            <button type="button" onclick="loadIntPreset('prac4')" id="int-prac4-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+          </div>
+        </div>
+
+        <div id="cp-tr-geometric" class="hidden space-y-2.5">
+          <div class="flex gap-1.5">
+            <button type="button" onclick="loadGeoPreset('ex5')" id="geo-ex5-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+            <button type="button" onclick="loadGeoPreset('prac5')" id="geo-prac5-btn" class="flex-1 py-1.5 px-2 rounded bg-slatebg hover:bg-tealbrand/15 font-semibold text-navy transition"></button>
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span>tx</span><span id="lbl-tx" class="font-mono">4</span></div>
+            <input id="in-tx" type="range" min="-8" max="8" step="1" value="4" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span>ty</span><span id="lbl-ty" class="font-mono">-1</span></div>
+            <input id="in-ty" type="range" min="-8" max="8" step="1" value="-1" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span id="lbl-rot-name"></span><span id="lbl-rot" class="font-mono">0°</span></div>
+            <input id="in-rot" type="range" min="-180" max="180" step="5" value="0" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span>Sx</span><span id="lbl-sx" class="font-mono">1.0</span></div>
+            <input id="in-sx" type="range" min="0.5" max="2.0" step="0.1" value="1.0" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span>Sy</span><span id="lbl-sy" class="font-mono">1.0</span></div>
+            <input id="in-sy" type="range" min="0.5" max="2.0" step="0.1" value="1.0" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1"><span id="lbl-sh-name"></span><span id="lbl-sh" class="font-mono">0.0</span></div>
+            <input id="in-sh" type="range" min="-1.0" max="1.0" step="0.1" value="0.0" oninput="onGeoChange()" class="w-full" />
+          </div>
+          <div>
+            <label id="lbl-interp-sel" for="geo-interp" class="block font-semibold text-navy mb-1"></label>
+            <select id="geo-interp" onchange="renderTransformation()" class="w-full p-1.5 rounded-lg border border-slate-200 bg-slatebg text-navy font-medium"></select>
+          </div>
+        </div>
+
+        <div id="cp-tr-fourier" class="hidden space-y-2.5">
+          <div>
+            <label id="lbl-fft-filter" for="fft-filter-sel" class="block font-semibold text-navy mb-1"></label>
+            <select id="fft-filter-sel" onchange="renderTransformation()" class="w-full p-1.5 rounded-lg border border-slate-200 bg-slatebg text-navy font-medium"></select>
+          </div>
+          <div>
+            <div class="flex justify-between font-semibold text-navy mb-1">
+              <span id="lbl-cutoff"></span>
+              <span id="lbl-cutoff-val" class="font-mono text-tealbrand-dark">28</span>
+            </div>
+            <input id="fft-cutoff" type="range" min="6" max="65" value="28" oninput="onFftChange()" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls for Practice Module -->
+      <div id="cp-practice" class="cp-section hidden space-y-2 text-xs">
+        <p id="cp-practice-hint" class="text-slate-600 leading-relaxed"></p>
+        <button type="button" onclick="resetPracticeAnswers()" id="cp-practice-reset" class="w-full py-1.5 px-3 rounded-lg bg-slatebg hover:bg-slate-200 text-navy font-semibold border border-slate-200 transition"></button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * ZMS | BME Learning - Interactive Digital Image Processing Simulation
+     * Covers: Segmentation, Classification, Image Transformation, Worked Examples & Practice Problems.
+     */
+
+    const STATE = {
+      lang: 'en',
+      module: 'workflow',
+      panelOpen: true,
+      selectedPipelineIdx: 0,
+      segSubmode: 'threshold',
+      trSubmode: 'intensity',
+      segPreset: 'phantom',
+      segMatrix: [
+        [160, 120, 80, 45],
+        [180, 130, 95, 60],
+        [150, 110, 70, 20],
+        [200, 140, 105, 55]
+      ],
+      segThreshold: 100,
+      inspectPixel: { r: 1, c: 1, val: 130 },
+      rgConnectivity: 4,
+      rgTolerance: 28,
+      rgSeeds: [{ r: 10, c: 10 }],
+      diceA: 80,
+      diceB: 100,
+      diceInter: 70,
+      cm: { tp: 45, tn: 40, fp: 10, fn: 5 },
+      trGamma: 0.5,
+      trSampleR: 60,
+      geo: { tx: 4, ty: -1, rot: 0, sx: 1.0, sy: 1.0, sh: 0.0, ptX: 3, ptY: 2 },
+      fftCutoff: 28,
+      practiceAnswered: {}
+    };
+
+    // Medical phantom 16x16 grid for interactive thresholding & region growing
+    const PHANTOM_16 = [
+      [25, 28, 30, 26, 24, 22, 20, 25, 30, 32, 28, 25, 22, 20, 18, 18],
+      [28, 32, 35, 30, 28, 25, 26, 32, 38, 40, 34, 28, 24, 21, 20, 19],
+      [30, 36, 42, 38, 32, 30, 35, 45, 52, 48, 40, 32, 26, 22, 20, 18],
+      [28, 34, 40, 48, 55, 60, 65, 70, 68, 58, 46, 36, 28, 24, 22, 20],
+      [26, 30, 38, 62, 115, 135, 148, 152, 140, 110, 65, 42, 30, 25, 22, 21],
+      [24, 28, 36, 70, 142, 168, 182, 188, 174, 138, 82, 48, 32, 26, 24, 22],
+      [22, 26, 34, 68, 148, 178, 196, 202, 186, 145, 88, 50, 34, 28, 25, 23],
+      [24, 28, 35, 64, 138, 170, 190, 195, 180, 136, 78, 46, 32, 27, 24, 22],
+      [26, 30, 36, 54, 112, 140, 156, 162, 148, 112, 64, 40, 30, 25, 22, 20],
+      [28, 32, 35, 44, 72, 95, 110, 114, 102, 74, 48, 34, 26, 22, 20, 18],
+      [25, 28, 32, 36, 45, 58, 66, 68, 60, 46, 36, 28, 22, 20, 18, 17],
+      [22, 25, 28, 30, 34, 38, 42, 44, 38, 32, 28, 24, 20, 18, 16, 16],
+      [20, 22, 25, 26, 28, 30, 32, 34, 30, 26, 24, 20, 18, 16, 15, 15],
+      [18, 20, 22, 24, 25, 26, 28, 28, 26, 24, 20, 18, 16, 15, 14, 14],
+      [16, 18, 20, 20, 22, 22, 24, 24, 22, 20, 18, 16, 15, 14, 13, 13],
+      [15, 16, 18, 18, 18, 20, 20, 20, 18, 18, 16, 15, 14, 13, 12, 12]
+    ];
+
+    const I18N = {
+      en: {
+        tabs: {
+          workflow: 'Workflow & 3D',
+          segmentation: 'Segmentation',
+          classification: 'Classification',
+          transformation: 'Transformation',
+          practice: 'Summary & Practice'
+        },
+        panelToggle: 'Controls',
+        hidePanel: 'Hide',
+        langSwitch: 'AR',
+        cpHeader: 'Interactive Controls',
+        wfTitle: 'Biomedical Imaging Pipeline & 3D Volumetric Context',
+        wfBadge: 'MRI • CT • US • X-Ray • Microscopy',
+        pipeline: [
+          { name: '1. Acquisition', desc: 'Acquire anatomical or functional data via MRI, CT, Ultrasound, X-ray, or Microscopy.' },
+          { name: '2. Pre-process', desc: 'Apply noise reduction, contrast adjustment, and intensity normalization prior to analysis.' },
+          { name: '3. Segment', desc: 'Identify pixels or voxels belonging to a specific anatomical structure or lesion (binary/region mask).' },
+          { name: '4. Classify', desc: 'Assign a predefined class label or probability distribution to an image, ROI, or study.' },
+          { name: '5. Decision', desc: 'Support clinical diagnosis, quantitative measurement, or treatment planning with expert oversight.' }
+        ],
+        pipelineTrNote: 'Image Transformation maps f(x,y) to modify values (intensity), spatial coordinates (geometric), or basis representation (transform-domain) across enhancement, alignment, and analysis.',
+        vol3dTitle: '3D Volumetric Slice & Segmentation Mask Explorer',
+        vol3dSubtitle: 'Inspect how 2D slices and segmented 3D target masks represent anatomical structures and partial volume.',
+        vol3dSliceReadout: (idx, total) => `Slice ${idx + 1} / ${total}`,
+        vol3dHint: 'Drag to rotate • Scroll to zoom',
+        cpVolSliceLbl: 'Axial Slice Index',
+        cpVolMaskLbl: 'Show 3D Target Mask',
+        cpVolSlabLbl: 'Show Volumetric Slab',
+        cpVolResetBtn: 'Reset 3D View',
+
+        segTitle: 'Image Segmentation Lab (2D)',
+        segDesc: 'Partition images into meaningful regions or masks (0 = background, 1 = target region) to compute area, diameter, volume, and shape.',
+        segSubThreshold: 'Thresholding',
+        segSubRegion: 'Region Growing',
+        segSubDice: 'Dice Metric',
+        segOrigLabel: 'Gray-Level Image f(x,y)',
+        segFgStats: (fg, tot, pct) => `Foreground (1): ${fg}/${tot} (${pct.toFixed(2)}%)`,
+        segMatrixLabel: 'Pixel Matrix & Binary Mask g(x,y)',
+        segFormulaBadge: 'g(x,y)=1 if f≥T else 0',
+        segPixelInspect: (r, c, val, bin) => `Inspected (${r}, ${c}): f = ${val} → g = ${bin}`,
+        segThresholdNote: 'Global thresholding uses one T; spatially varying intensities or tissue shading may require local adaptive thresholding T(x,y).',
+        cpThreshLbl: 'Global Threshold (T)',
+        cpAdaptiveLbl: 'Adaptive Local Threshold T(x,y)',
+        cpPresetLbl: 'Datasets & Examples',
+        presetPhantom: 'Biomedical Lesion Phantom (16×16)',
+        presetEx1: 'Worked Ex. 1: 4×4 Matrix (T=100)',
+        presetPrac1: 'Practice 1: [[20,60],[50,40]] (T=50)',
+        rgCanvasTitle: 'Region Growing (Click to Add Seed)',
+        rgCountBadge: (n) => `Grown Region: ${n} px`,
+        rgClickHint: 'Click any pixel to place a seed. Compares candidate pixels against region/seed similarity using 4- or 8-connectivity.',
+        rgExplanation: '<b>Region Growing:</b> Starts from seed pixel(s) and iteratively merges neighboring pixels meeting a similarity rule. <b>4-connectivity</b> checks horizontal/vertical neighbors; <b>8-connectivity</b> adds diagonals. Sensitive to seed choice, noise, and similarity threshold.',
+        rgFamiliesBox: '<b>Segmentation Families:</b> Threshold-based • Edge-based • Region-based • Clustering (K-means) • Model/Learning-based (Deformable models, CNNs, U-Net).',
+        cpConnLbl: 'Neighbor Connectivity',
+        cpTolLbl: 'Similarity Tolerance',
+        cpRgResetBtn: 'Reset Seed',
+        diceInterp: 'Dice = 1 indicates perfect overlap; Dice = 0 indicates no overlap. Used to compare predicted segmentation masks (A) against reference ground-truth masks (B).',
+        cpDiceALbl: 'Predicted Mask |A|',
+        cpDiceBLbl: 'Reference Mask |B|',
+        cpDiceInterLbl: 'Overlap |A ∩ B|',
+        diceEx2Btn: 'Worked Ex. 2 (0.778)',
+        dicePrac2Btn: 'Practice 2 (0.769)',
+        segChallengesTitle: 'Practical Biomedical Segmentation Challenges',
+        segChallenges: [
+          { t: 'Low Contrast', d: 'Soft-tissue boundaries may be faint or indistinct.' },
+          { t: 'Noise & Artifacts', d: 'Can create false regions or fragmented boundaries.' },
+          { t: 'Partial-Volume Effect', d: 'A single voxel may mix multiple tissue types.' },
+          { t: 'Anatomical Variability', d: 'Organ size and shape vary across patients.' }
+        ],
+
+        clsTitle: 'Image Classification & Evaluation Lab',
+        clsSubtitle: 'Assign predefined class labels or probabilities to images/ROIs and evaluate diagnostic performance.',
+        tasks: [
+          { name: 'Classification', tag: '"Tumor present"', desc: 'Assigns one label or class probability to the whole image or ROI without exact pixel boundary.' },
+          { name: 'Object Detection', tag: '"Tumor at this location"', desc: 'Localizes targets using bounding boxes around detected objects.' },
+          { name: 'Segmentation', tag: '"Exact tumor boundary"', desc: 'Produces a pixel/voxel-level mask delineating exact region geometry.' }
+        ],
+        clsPipeLabel: 'Typical Classification Pipeline',
+        clsPipe: ['1. Input / ROI', '2. Pre-processing', '3. Features (Handcrafted / CNN)', '4. Classifier (LogReg, SVM, Tree, CNN)', '5. Class & Probability'],
+        cmTitle: 'Confusion Matrix',
+        cmDesc: 'Adjust TP, TN, FP, FN to inspect how prediction errors affect clinical metrics.',
+        cmHdrPredPos: 'Predicted: Positive',
+        cmHdrPredNeg: 'Predicted: Negative',
+        cmHdrActPos: 'Actual: Positive',
+        cmHdrActNeg: 'Actual: Negative',
+        metricsTitle: 'Classification Metrics',
+        metricsNote: 'In disease screening, high Sensitivity (Recall) helps avoid missed positives; evaluate across clinical trade-offs rather than relying on one metric.',
+        cmEx3Btn: 'Worked Ex. 3',
+        cmPrac3Btn: 'Practice 3',
+        clsConsTitle: 'Key Considerations in Medical Classification',
+        clsCons: [
+          { t: 'Class Imbalance', d: 'Normals often outnumber positives; accuracy alone can mislead.' },
+          { t: 'Patient-Level Split', d: 'Split by patient—never leak slices from one patient across train/test.' },
+          { t: 'External Validation', d: 'Test on unseen scanners, hospitals, or populations.' },
+          { t: 'Explainability', d: 'Saliency/heatmaps aid inspection but do not prove clinical reasoning.' },
+          { t: 'Clinical Oversight', d: 'Requires workflow validation and expert supervision.' }
+        ],
+
+        trTitle: 'Image Transformation Lab (Spatial & Frequency)',
+        trDesc: 'Map input f(x,y) via intensity curves s=T(r), 2-D affine geometry, or 2-D Fourier frequency representation.',
+        trSubIntensity: 'Intensity & Histograms',
+        trSubGeometric: '2-D Geometric / Affine',
+        trSubFourier: '2-D Fourier Domain',
+        trOrigLbl: 'Original Image',
+        trOutLbl: 'Transformed Image',
+        trCurveLbl: 'Mapping Curve s = T(r)',
+        cpIntModeLbl: 'Intensity Operation',
+        intModes: {
+          negative: 'Image Negative: s = L - 1 - r',
+          log: 'Log Transform: s = c log(1 + r)',
+          gamma: 'Power-Law (Gamma): s = c r^γ',
+          stretch: 'Contrast Stretching (Linear)',
+          histeq: 'Histogram Equalization (CDF)'
+        },
+        cpGammaLbl: 'Gamma (γ)',
+        cpSampleRLbl: 'Sample Pixel r (8-bit)',
+        intEx4Btn: 'Worked Ex. 4 (r=60)',
+        intPrac4Btn: 'Practice 4 (r=90)',
+        geoCanvasLbl: '2-D Affine Coordinate & Shape Mapping',
+        geoMatrixLbl: '2-D Affine Matrix [x\', y\', 1]ᵀ',
+        geoInterpInfo: '<b>Inverse Mapping & Interpolation:</b> Output pixels map back to input coordinates; Nearest Neighbor, Bilinear, or Bicubic interpolation estimates non-integer locations. Translation preserves distances, angles, and shape.',
+        lblRotName: 'Rotation θ',
+        lblShName: 'Shear',
+        lblInterpSel: 'Interpolation Method',
+        interpOpts: ['Nearest Neighbor', 'Bilinear', 'Bicubic'],
+        geoEx5Btn: 'Worked Ex. 5: P(3,2)+t(4,-1)',
+        geoPrac5Btn: 'Practice 5: P(-2,5)+t(3,-4)',
+        fftSpatialLbl: 'Spatial Domain Image',
+        fftSpecLbl: '2-D Magnitude Spectrum (DC Center)',
+        fftFilterInfo: '<b>Frequency Filtering:</b> Low frequencies represent smooth regions/DC; high frequencies capture edges & fine detail/noise. <b>Low-pass</b> smooths noise (may blur edges); <b>High-pass</b> sharpens edges (may amplify noise); <b>Notch</b> suppresses periodic interference.',
+        fftDcTitle: 'Worked Ex. 6 (2×2 Constant Image)',
+        fftDcExample: 'f = [[1,1],[1,1]] → F(u,v) = [[4,0],[0,0]] (DC at (0,0) = 4)',
+        lblFftFilter: 'Frequency Filter',
+        fftOpts: {
+          none: 'All Frequencies (Pass-Through)',
+          lowpass: 'Low-Pass Filter (Smooth / Denoise)',
+          highpass: 'High-Pass Filter (Edge / High-Freq)',
+          notch: 'Notch Filter (Periodic Interference)'
+        },
+        lblCutoff: 'Cutoff Radius',
+
+        sumTitle: 'Comparison: Segmentation, Classification & Transformation',
+        sumCols: ['Aspect', 'Segmentation', 'Classification', 'Transformation'],
+        sumRows: [
+          ['Primary Output', 'Pixel/voxel labels or binary/region mask', 'Class label or probability distribution', 'Modified image or transformed representation'],
+          ['Core Question', 'Where is the structure?', 'What category does it belong to?', 'How is it mapped or represented?']
+        ],
+        sumProstateNote: 'Example Workflow: Segment a prostate lesion → Classify its category → Transform/register MRI scans across timepoints or examinations to compare.',
+        pracTitle: 'Interactive Practice Problems',
+        cpPracticeHint: 'Select an answer choice for each practice problem to verify calculations and review step-by-step solutions.',
+        cpPracticeReset: 'Reset All Answers',
+        practiceQuestions: [
+          {
+            id: 'p1',
+            q: 'Practice 1 (Thresholding): Apply T = 50 to [[20, 60], [50, 40]] with g = 1 if f ≥ T else 0.',
+            opts: ['[[0, 1], [1, 0]]', '[[0, 1], [0, 0]]', '[[1, 1], [1, 0]]'],
+            correct: 0,
+            exp: '20 < 50 → 0; 60 ≥ 50 → 1; 50 ≥ 50 → 1; 40 < 50 → 0. Binary mask is [[0, 1], [1, 0]].'
+          },
+          {
+            id: 'p2',
+            q: 'Practice 2 (Dice): Given |A| = 60, |B| = 70, and |A ∩ B| = 50, calculate Dice(A, B).',
+            opts: ['0.500', '0.769 (100/130)', '0.833'],
+            correct: 1,
+            exp: 'Dice = 2 × 50 / (60 + 70) = 100 / 130 ≈ 0.769.'
+          },
+          {
+            id: 'p3',
+            q: 'Practice 3 (Metrics): For TP = 30, TN = 50, FP = 10, FN = 10, find Accuracy, Precision, and Sensitivity.',
+            opts: [
+              'Acc = 80%, Prec = 75%, Sens = 75%',
+              'Acc = 85%, Prec = 80%, Sens = 70%',
+              'Acc = 75%, Prec = 80%, Sens = 85%'
+            ],
+            correct: 0,
+            exp: 'Total = 100. Accuracy = 80/100 = 80%; Precision = 30/40 = 75%; Sensitivity = 30/40 = 75%.'
+          },
+          {
+            id: 'p4',
+            q: 'Practice 4 (Negative): For an 8-bit pixel r = 90 (L = 256), compute the negative s = 255 - r.',
+            opts: ['90', '165', '155'],
+            correct: 1,
+            exp: 's = 255 - 90 = 165.'
+          },
+          {
+            id: 'p5',
+            q: 'Practice 5 (Translation): Translate P = (-2, 5) by (tx, ty) = (3, -4).',
+            opts: ['(1, 1)', '(5, 9)', '(-5, 1)'],
+            correct: 0,
+            exp: 'x\' = -2 + 3 = 1; y\' = 5 - 4 = 1 → P\' = (1, 1).'
+          }
+        ]
+      },
+      ar: {
+        tabs: {
+          workflow: 'المسار والـ 3D',
+          segmentation: 'التقطيع',
+          classification: 'التصنيف',
+          transformation: 'التحويل',
+          practice: 'الملخص والتطبيق'
+        },
+        panelToggle: 'التحكم',
+        hidePanel: 'إخفاء',
+        langSwitch: 'EN',
+        cpHeader: 'لوحة التحكم التفاعلية',
+        wfTitle: 'مسار التصوير الطبي الحيوي والعرض الحجمي ثلاثي الأبعاد',
+        wfBadge: 'MRI • CT • أمواج فوق صوتية • أشعة سينية • مجهر',
+        pipeline: [
+          { name: '١. الاستحواذ', desc: 'الحصول على البيانات التشريحية أو الوظيفية عبر MRI أو CT أو الموجات فوق الصوتية أو الأشعة السينية أو المجهر.' },
+          { name: '٢. المعالجة المسبقة', desc: 'تقليل الضوضاء، ضبط التباين، وتطبيع الشدة قبل التحليل.' },
+          { name: '٣. التقطيع (Segmentation)', desc: 'تحديد البكسلات أو الفوكسلات التابعة لبنية تشريحية أو آفة محددة (قناع ثنائي أو منطقي).' },
+          { name: '٤. التصنيف (Classification)', desc: 'إسناد فئة محددة مسبقاً أو توزيع احتمالي للصورة أو منطقة الاهتمام (ROI) أو الدراسة.' },
+          { name: '٥. القرار السريري', desc: 'دعم التشخيص السريري أو القياس الكمي أو التخطيط العلاجي بإشراف المختصين.' }
+        ],
+        pipelineTrNote: 'تقوم تحويلات الصور بتعيين f(x,y) لتعديل القيم (الشدة)، أو الإحداثيات المكانية (الهندسية)، أو التمثيل الأساسي (نطاق التحويل) لأغراض التحسين والمحاذاة والتحليل.',
+        vol3dTitle: 'مستكشف المقاطع الحجمية وقناع التقطيع ثلاثي الأبعاد',
+        vol3dSubtitle: 'استكشف ارتباط المقاطع ثنائية الأبعاد وأقنعة التقطيع ثلاثية الأبعاد بالبنى التشريحية وتأثير الحجم الجزئي.',
+        vol3dSliceReadout: (idx, total) => `المقطع ${idx + 1} / ${total}`,
+        vol3dHint: 'اسحب للتدوير • عجلة الفأرة للتكبير',
+        cpVolSliceLbl: 'رقم المقطع المحوري',
+        cpVolMaskLbl: 'إظهار قناع الهدف 3D',
+        cpVolSlabLbl: 'إظهار الشريحة الحجمية',
+        cpVolResetBtn: 'إعادة ضبط العرض 3D',
+
+        segTitle: 'مختبر تقطيع الصور (ثنائي الأبعاد)',
+        segDesc: 'تقسيم الصور إلى مناطق أو أقنعة ذات دلالة (0 = خلفية، 1 = منطقة الهدف) لحساب المساحة والقطر والحجم والشكل.',
+        segSubThreshold: 'العتبة (Thresholding)',
+        segSubRegion: 'نمو المنطقة',
+        segSubDice: 'معامل دايس (Dice)',
+        segOrigLabel: 'صورة المستويات الرمادية f(x,y)',
+        segFgStats: (fg, tot, pct) => `المقدمة (1): ${fg}/${tot} (${pct.toFixed(2)}%)`,
+        segMatrixLabel: 'مصفوفة البكسل والقناع الثنائي g(x,y)',
+        segFormulaBadge: 'g(x,y)=1 إذا f≥T وإلا 0',
+        segPixelInspect: (r, c, val, bin) => `البكسل (${r}, ${c}): f = ${val} ← g = ${bin}`,
+        segThresholdNote: 'تستخدم العتبة العامة قيمة T واحدة؛ وقد تفشل عند تغير الشدة مكانياً مما يستدعي عتبة تكيفية محلية T(x,y).',
+        cpThreshLbl: 'العتبة العامة (T)',
+        cpAdaptiveLbl: 'عتبة محلية تكيفية T(x,y)',
+        cpPresetLbl: 'البيانات والأمثلة المحلولة',
+        presetPhantom: 'نموذج آفة طبية (16×16)',
+        presetEx1: 'مثال محلول ١: مصفوفة 4×4 (T=100)',
+        presetPrac1: 'تمرين ١: [[20,60],[50,40]] (T=50)',
+        rgCanvasTitle: 'نمو المنطقة (انقر لإضافة بذرة)',
+        rgCountBadge: (n) => `المنطقة النامية: ${n} بكسل`,
+        rgClickHint: 'انقر على أي بكسل لوضع نقطة بذرة. يقارن البكسلات المجاورة وفق معيار التشابه باستخدام اتصال رباعي أو ثماني.',
+        rgExplanation: '<b>نمو المنطقة:</b> يبدأ من بكسل بذرة أو أكثر ويضم البكسلات المجاورة المحققة لشرط التشابه. <b>الاتصال الرباعي (4-connectivity)</b> يفحص الجيران الأفقيين والرأسيين؛ و<b>الثماني (8-connectivity)</b> يضيف الأقطار. يتأثر باختيار البذرة والضوضاء ومعيار التشابه.',
+        rgFamiliesBox: '<b>عائلات التقطيع:</b> معتمدة على العتبة • معتمدة على الحواف • معتمدة على المناطق • العنقودية (K-means) • النماذج والتعلم (النماذج القابلة للتشوه، CNNs، U-Net).',
+        cpConnLbl: 'نوع الاتصال (Connectivity)',
+        cpTolLbl: 'سماحية التشابه',
+        cpRgResetBtn: 'إعادة ضبط البذرة',
+        diceInterp: 'القيمة Dice = 1 تعني تطابقاً تاماً، وDice = 0 تعني غياب التداخل. يُستخدم لمقارنة القناع المتنبأ به (A) بالقناع المرجعي (B).',
+        cpDiceALbl: 'القناع المتنبأ |A|',
+        cpDiceBLbl: 'القناع المرجعي |B|',
+        cpDiceInterLbl: 'التداخل |A ∩ B|',
+        diceEx2Btn: 'مثال محلول ٢ (0.778)',
+        dicePrac2Btn: 'تمرين ٢ (0.769)',
+        segChallengesTitle: 'التحديات العملية في تقطيع الصور الطبية',
+        segChallenges: [
+          { t: 'ضعف التباين', d: 'قد تكون الحدود بين الأنسجة غير واضحة أو خافتة.' },
+          { t: 'الضوضاء والشوائب', d: 'قد تولّد مناطق وهمية أو حدوداً متقطعة.' },
+          { t: 'تأثير الحجم الجزئي', d: 'قد يحتوي الفوكسل الواحد على أكثر من نوع نسيج.' },
+          { t: 'التباين التشريحي', d: 'يختلف حجم وشكل الأعضاء من مريض لآخر.' }
+        ],
+
+        clsTitle: 'مختبر تصنيف الصور والتقييم',
+        clsSubtitle: 'إسناد تسميات الفئات أو الاحتمالات للصور أو مناطق الاهتمام وتقييم الأداء التشخيصي.',
+        tasks: [
+          { name: 'التصنيف (Classification)', tag: '"وجود ورم"', desc: 'يمنح تسمية واحدة أو احتمالاً لكامل الصورة أو منطقة الاهتمام دون تحديد الحدود الدقيقة بالبكسل.' },
+          { name: 'كشف الأجسام (Detection)', tag: '"الورم في هذا الموقع"', desc: 'يحدد موقع الأهداف باستخدام صناديق إحاطة (Bounding Boxes).' },
+          { name: 'التقطيع (Segmentation)', tag: '"الحدود الدقيقة للورم"', desc: 'ينتج قناعاً على مستوى البكسل أو الفوكسل يحدد الشكل والحدود بدقة.' }
+        ],
+        clsPipeLabel: 'المسار النموذجي للتصنيف',
+        clsPipe: ['١. الإدخال / ROI', '٢. المعالجة المسبقة', '٣. السمات (يدوية أو CNN)', '٤. المصنف (LogReg, SVM, Tree, CNN)', '٥. الفئة والاحتمالية'],
+        cmTitle: 'مصفوفة الارتباك (Confusion Matrix)',
+        cmDesc: 'عدّل قيم TP وTN وFP وFN لمتابعة أثر الأخطاء على مقاييس الأداء السريري.',
+        cmHdrPredPos: 'التنبؤ: موجب (Positive)',
+        cmHdrPredNeg: 'التنبؤ: سالب (Negative)',
+        cmHdrActPos: 'الفعلي: موجب',
+        cmHdrActNeg: 'الفعلي: سالب',
+        metricsTitle: 'مقاييس التصنيف',
+        metricsNote: 'في الفحص الاستقصائي للأمراض قد تُعطى الأولوية للحساسية (Sensitivity) لتقليل الحالات الفائتة؛ ويعتمد التوازن على الغرض السريري.',
+        cmEx3Btn: 'مثال محلول ٣',
+        cmPrac3Btn: 'تمرين ٣',
+        clsConsTitle: 'اعتبارات مهمة في تصنيف الصور الطبية',
+        clsCons: [
+          { t: 'عدم توازن الفئات', d: 'قد تفوق الحالات السليمة المصابة؛ والدقة وحدها قد تضلل.' },
+          { t: 'الفصل على مستوى المريض', d: 'قسّم البيانات حسب المريض لتجنب تسرب المقاطع بين التدريب والاختبار.' },
+          { t: 'التحقق الخارجي', d: 'اختبر النموذج على أجهزة أو مستشفيات أو فئات أخرى.' },
+          { t: 'القابلية للتفسير', d: 'خرائط الانتباه تساعد في الفحص لكنها لا تثبت الاستدلال السريري.' },
+          { t: 'الإشراف السريري', d: 'يتطلب التحقق في مسار العمل وإشراف الخبراء.' }
+        ],
+
+        trTitle: 'مختبر تحويل الصور (المكاني والترددي)',
+        trDesc: 'تحويل الصورة f(x,y) عبر دوال الشدة s=T(r)، أو التحويلات الهندسية الأفينية ثنائية الأبعاد، أو تحويل فورييه.',
+        trSubIntensity: 'الشدة والمدرج التكراري',
+        trSubGeometric: 'الهندسي والأفيني 2D',
+        trSubFourier: 'نطاق فورييه 2D',
+        trOrigLbl: 'الصورة الأصلية',
+        trOutLbl: 'الصورة المحوّلة',
+        trCurveLbl: 'منحنى التحويل s = T(r)',
+        cpIntModeLbl: 'عملية تحويل الشدة',
+        intModes: {
+          negative: 'الصورة السالبة (Negative): s = L - 1 - r',
+          log: 'التحويل اللوغاريتمي: s = c log(1 + r)',
+          gamma: 'التحويل الأسي (Gamma): s = c r^γ',
+          stretch: 'مط التباين (Contrast Stretching)',
+          histeq: 'معادلة المدرج التكراري (CDF)'
+        },
+        cpGammaLbl: 'معامل غاما (γ)',
+        cpSampleRLbl: 'قيمة بكسل عينة r (8-bit)',
+        intEx4Btn: 'مثال محلول ٤ (r=60)',
+        intPrac4Btn: 'تمرين ٤ (r=90)',
+        geoCanvasLbl: 'التحويل الهندسي والأفيني ثنائي الأبعاد',
+        geoMatrixLbl: 'مصفوفة التحويل الأفيني [x\', y\', 1]ᵀ',
+        geoInterpInfo: '<b>التعيين العكسي والاستيفاء:</b> يُعاد تعيين بكسلات الخرج إلى مواقع الدخل؛ ويُستخدم الاستيفاء (الأقرب، الخطي الثنائي، التكعيبي) لتقدير الإحداثيات غير الصحيحة. الإزاحة تحفظ المسافات والزوايا والشكل.',
+        lblRotName: 'الدوران θ',
+        lblShName: 'القص (Shear)',
+        lblInterpSel: 'طريقة الاستيفاء',
+        interpOpts: ['الأقرب (Nearest Neighbor)', 'خطي ثنائي (Bilinear)', 'تكعيبي (Bicubic)'],
+        geoEx5Btn: 'مثال محلول ٥: P(3,2)+t(4,-1)',
+        geoPrac5Btn: 'تمرين ٥: P(-2,5)+t(3,-4)',
+        fftSpatialLbl: 'صورة النطاق المكاني',
+        fftSpecLbl: 'طيف المقدار 2-D (DC في المركز)',
+        fftFilterInfo: '<b>الترشيح الترددي:</b> الترددات المنخفضة تمثل المناطق الهادئة ومركبة DC؛ والترددات العالية تمثل الحواف والتفاصيل الدقيقة أو الضوضاء. <b>تمرير منخفض</b> ينعّم الضوضاء وقد يطمس الحواف؛ <b>تمرير عالٍ</b> يبرز الحواف وقد يزيد الضوضاء؛ <b>النوتش (Notch)</b> يثبط التداخل الدوري.',
+        fftDcTitle: 'مثال محلول ٦ (صورة ثابتة 2×2)',
+        fftDcExample: 'f = [[1,1],[1,1]] ← F(u,v) = [[4,0],[0,0]] (مركبة DC عند (0,0) = 4)',
+        lblFftFilter: 'المرشح الترددي',
+        fftOpts: {
+          none: 'جميع الترددات (بدون ترشيح)',
+          lowpass: 'تمرير منخفض (Low-Pass)',
+          highpass: 'تمرير عالٍ (High-Pass)',
+          notch: 'مرشح نوتش (Notch للتداخل الدوري)'
+        },
+        lblCutoff: 'نصف قطر القطع (Cutoff)',
+
+        sumTitle: 'مقارنة: التقطيع والتصنيف والتحويل',
+        sumCols: ['الجانب', 'التقطيع (Segmentation)', 'التصنيف (Classification)', 'التحويل (Transformation)'],
+        sumRows: [
+          ['المخرج الأساسي', 'تسميات بكسل/فوكسل أو قناع منطقة', 'تسمية فئة أو توزيع احتمالي', 'صورة معدّلة أو تمثيل محوّل'],
+          ['السؤال الجوهري', 'أين تقع البنية؟', 'إلى أي فئة تنتمي؟', 'كيف يتم تعيينها أو تمثيلها؟']
+        ],
+        sumProstateNote: 'مثال تطبيقي: تقطيع آفة البروستات ← تصنيف فئتها ← تحويل/مواءمة صور MRI عبر الفحوصات للمقارنة.',
+        pracTitle: 'مسائل تدريبية تفاعلية',
+        cpPracticeHint: 'اختر الإجابة لكل مسألة تدريبية للتحقق الفوري والاطلاع على خطوات الحل.',
+        cpPracticeReset: 'إعادة ضبط الإجابات',
+        practiceQuestions: [
+          {
+            id: 'p1',
+            q: 'التمرين ١ (العتبة): طبّق C = 50 على [[20, 60], [50, 40]] حيث g = 1 إذا f ≥ T وإلا 0.',
+            opts: ['[[0, 1], [1, 0]]', '[[0, 1], [0, 0]]', '[[1, 1], [1, 0]]'],
+            correct: 0,
+            exp: '20 < 50 ← 0؛ 60 ≥ 50 ← 1؛ 50 ≥ 50 ← 1؛ 40 < 50 ← 0. القناع الثنائي هو [[0, 1], [1, 0]].'
+          },
+          {
+            id: 'p2',
+            q: 'التمرين ٢ (معامل دايس): إذا كان |A| = 60 و|B| = 70 و|A ∩ B| = 50، احسب Dice(A, B).',
+            opts: ['0.500', '0.769 (100/130)', '0.833'],
+            correct: 1,
+            exp: 'Dice = 2 × 50 / (60 + 70) = 100 / 130 ≈ 0.769.'
+          },
+          {
+            id: 'p3',
+            q: 'التمرين ٣ (مقاييس التصنيف): إذا كانت TP = 30 وTN = 50 وFP = 10 وFN = 10، احسب الدقة والضبط والحساسية.',
+            opts: [
+              'الدقة = 80%، الضبط = 75%، الحساسية = 75%',
+              'الدقة = 85%، الضبط = 80%، الحساسية = 70%',
+              'الدقة = 75%، الضبط = 80%، الحساسية = 85%'
+            ],
+            correct: 0,
+            exp: 'المجموع = 100. الدقة = 80/100 = 80%؛ الضبط (Precision) = 30/40 = 75%؛ الحساسية (Sensitivity) = 30/40 = 75%.'
+          },
+          {
+            id: 'p4',
+            q: 'التمرين ٤ (الصورة السالبة): لبكسل 8-bit بقيمة r = 90 (L = 256)، احسب s = 255 - r.',
+            opts: ['90', '165', '155'],
+            correct: 1,
+            exp: 's = 255 - 90 = 165.'
+          },
+          {
+            id: 'p5',
+            q: 'التمرين ٥ (الإزاحة): أزِح النقطة P = (-2, 5) بمقدار (tx, ty) = (3, -4).',
+            opts: ['(1, 1)', '(5, 9)', '(-5, 1)'],
+            correct: 0,
+            exp: 'x\' = -2 + 3 = 1؛ y\' = 5 - 4 = 1 ← P\' = (1, 1).'
+          }
+        ]
+      }
+    };
+
+    function t() {
+      return I18N[STATE.lang];
+    }
+
+    function toggleLanguage() {
+      STATE.lang = STATE.lang === 'en' ? 'ar' : 'en';
+      document.documentElement.lang = STATE.lang;
+      document.documentElement.dir = STATE.lang === 'ar' ? 'rtl' : 'ltr';
+      applyTranslations();
+      renderCurrentModule();
+    }
+
+    function toggleControlPanel() {
+      STATE.panelOpen = !STATE.panelOpen;
+      const panel = document.getElementById('control-panel');
+      if (STATE.panelOpen) {
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+      setTimeout(() => {
+        resizeThreeRenderer();
+        renderCurrentModule();
+      }, 40);
+    }
+
+    function setModule(mod) {
+      STATE.module = mod;
+      document.querySelectorAll('.module-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${mod}`).classList.remove('hidden');
+
+      document.querySelectorAll('.mod-tab').forEach(btn => {
+        btn.classList.remove('bg-tealbrand', 'text-white');
+        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-navy-light');
+      });
+      const activeTab = document.getElementById(`tab-${mod}`);
+      activeTab.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-navy-light');
+      activeTab.classList.add('bg-tealbrand', 'text-white');
+
+      document.querySelectorAll('.cp-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`cp-${mod}`).classList.remove('hidden');
+
+      renderCurrentModule();
+      if (mod === 'workflow') {
+        setTimeout(resizeThreeRenderer, 30);
+      }
+    }
+
+    function renderCurrentModule() {
+      if (STATE.module === 'workflow') renderWorkflow();
+      else if (STATE.module === 'segmentation') renderSegmentation();
+      else if (STATE.module === 'classification') renderClassification();
+      else if (STATE.module === 'transformation') renderTransformation();
+      else if (STATE.module === 'practice') renderPractice();
+    }
+
+    function applyTranslations() {
+      const L = t();
+      document.getElementById('tab-workflow').textContent = L.tabs.workflow;
+      document.getElementById('tab-segmentation').textContent = L.tabs.segmentation;
+      document.getElementById('tab-classification').textContent = L.tabs.classification;
+      document.getElementById('tab-transformation').textContent = L.tabs.transformation;
+      document.getElementById('tab-practice').textContent = L.tabs.practice;
+
+      document.getElementById('panel-toggle-label').textContent = L.panelToggle;
+      document.getElementById('cp-hide-btn').textContent = L.hidePanel;
+      document.getElementById('lang-toggle-btn').textContent = L.langSwitch;
+      document.getElementById('cp-header').textContent = L.cpHeader;
+
+      // Workflow
+      document.getElementById('wf-title').textContent = L.wfTitle;
+      document.getElementById('wf-badge').textContent = L.wfBadge;
+      document.getElementById('vol3d-title').textContent = L.vol3dTitle;
+      document.getElementById('vol3d-subtitle').textContent = L.vol3dSubtitle;
+      document.getElementById('vol3d-hint').textContent = L.vol3dHint;
+      document.getElementById('cp-vol-slice-lbl').textContent = L.cpVolSliceLbl;
+      document.getElementById('cp-vol-mask-lbl').textContent = L.cpVolMaskLbl;
+      document.getElementById('cp-vol-slab-lbl').textContent = L.cpVolSlabLbl;
+      document.getElementById('cp-vol-reset-btn').textContent = L.cpVolResetBtn;
+
+      // Segmentation
+      document.getElementById('seg-title').textContent = L.segTitle;
+      document.getElementById('seg-desc').textContent = L.segDesc;
+      document.getElementById('seg-sub-threshold').textContent = L.segSubThreshold;
+      document.getElementById('seg-sub-region').textContent = L.segSubRegion;
+      document.getElementById('seg-sub-dice').textContent = L.segSubDice;
+      document.getElementById('seg-orig-label').textContent = L.segOrigLabel;
+      document.getElementById('seg-matrix-label').textContent = L.segMatrixLabel;
+      document.getElementById('seg-formula-badge').textContent = L.segFormulaBadge;
+      document.getElementById('seg-threshold-note').textContent = L.segThresholdNote;
+      document.getElementById('cp-thresh-lbl').textContent = L.cpThreshLbl;
+      document.getElementById('cp-adaptive-lbl').textContent = L.cpAdaptiveLbl;
+      document.getElementById('cp-preset-lbl').textContent = L.cpPresetLbl;
+      document.getElementById('preset-phantom-btn').textContent = L.presetPhantom;
+      document.getElementById('preset-ex1-btn').textContent = L.presetEx1;
+      document.getElementById('preset-prac1-btn').textContent = L.presetPrac1;
+      document.getElementById('rg-canvas-title').textContent = L.rgCanvasTitle;
+      document.getElementById('rg-click-hint').textContent = L.rgClickHint;
+      document.getElementById('rg-explanation').innerHTML = L.rgExplanation;
+      document.getElementById('rg-families-box').innerHTML = L.rgFamiliesBox;
+      document.getElementById('cp-conn-lbl').textContent = L.cpConnLbl;
+      document.getElementById('conn-4-btn').textContent = STATE.lang === 'ar' ? 'اتصال 4' : '4-Conn';
+      document.getElementById('conn-8-btn').textContent = STATE.lang === 'ar' ? 'اتصال 8' : '8-Conn';
+      document.getElementById('cp-tol-lbl').textContent = L.cpTolLbl;
+      document.getElementById('cp-rg-reset-btn').textContent = L.cpRgResetBtn;
+      document.getElementById('dice-interp').textContent = L.diceInterp;
+      document.getElementById('cp-dice-a-lbl').textContent = L.cpDiceALbl;
+      document.getElementById('cp-dice-b-lbl').textContent = L.cpDiceBLbl;
+      document.getElementById('cp-dice-inter-lbl').textContent = L.cpDiceInterLbl;
+      document.getElementById('dice-ex2-btn').textContent = L.diceEx2Btn;
+      document.getElementById('dice-prac2-btn').textContent = L.dicePrac2Btn;
+      document.getElementById('seg-challenges-title').textContent = L.segChallengesTitle;
+      document.getElementById('seg-challenges-grid').innerHTML = L.segChallenges.map(item => `
+        <div class="p-3 rounded-lg bg-slatebg border border-slate-200">
+          <div class="font-bold text-navy mb-1">${item.t}</div>
+          <div class="text-slate-600 leading-relaxed">${item.d}</div>
+        </div>
+      `).join('');
+
+      // Classification
+      document.getElementById('cls-title').textContent = L.clsTitle;
+      document.getElementById('cls-subtitle').textContent = L.clsSubtitle;
+      document.getElementById('task-compare-grid').innerHTML = L.tasks.map((tk, idx) => `
+        <div class="p-3 rounded-lg bg-slatebg border border-slate-200 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-bold text-sm text-navy">${tk.name}</span>
+              <span class="font-mono text-[11px] bg-tealbrand/15 text-tealbrand-dark px-2 py-0.5 rounded">${tk.tag}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${tk.desc}</p>
+          </div>
+          <canvas id="task-mini-canvas-${idx}" class="w-full h-20 rounded border border-slate-200 bg-white block"></canvas>
+        </div>
+      `).join('');
+      drawTaskMiniCanvases();
+
+      document.getElementById('cls-pipe-label').textContent = L.clsPipeLabel;
+      document.getElementById('cls-pipe-steps').innerHTML = L.clsPipe.map(st => `
+        <div class="p-2.5 rounded-lg bg-slatebg border border-slate-200 text-xs font-semibold text-navy text-center">${st}</div>
+      `).join('');
+
+      document.getElementById('cm-title').textContent = L.cmTitle;
+      document.getElementById('cm-desc').textContent = L.cmDesc;
+      document.getElementById('cm-hdr-pred-pos').textContent = L.cmHdrPredPos;
+      document.getElementById('cm-hdr-pred-neg').textContent = L.cmHdrPredNeg;
+      document.getElementById('cm-hdr-act-pos').textContent = L.cmHdrActPos;
+      document.getElementById('cm-hdr-act-neg').textContent = L.cmHdrActNeg;
+      document.getElementById('metrics-title').textContent = L.metricsTitle;
+      document.getElementById('metrics-note').textContent = L.metricsNote;
+      document.getElementById('cm-ex3-btn').textContent = L.cmEx3Btn;
+      document.getElementById('cm-prac3-btn').textContent = L.cmPrac3Btn;
+      document.getElementById('cls-cons-title').textContent = L.clsConsTitle;
+      document.getElementById('cls-cons-grid').innerHTML = L.clsCons.map(c => `
+        <div class="p-2.5 rounded-lg bg-slatebg border border-slate-200">
+          <div class="font-bold text-navy mb-0.5">${c.t}</div>
+          <div class="text-slate-600 leading-relaxed">${c.d}</div>
+        </div>
+      `).join('');
+
+      // Transformation
+      document.getElementById('tr-title').textContent = L.trTitle;
+      document.getElementById('tr-desc').textContent = L.trDesc;
+      document.getElementById('tr-sub-intensity').textContent = L.trSubIntensity;
+      document.getElementById('tr-sub-geometric').textContent = L.trSubGeometric;
+      document.getElementById('tr-sub-fourier').textContent = L.trSubFourier;
+      document.getElementById('tr-orig-lbl').textContent = L.trOrigLbl;
+      document.getElementById('tr-out-lbl').textContent = L.trOutLbl;
+      document.getElementById('tr-curve-lbl').textContent = L.trCurveLbl;
+      document.getElementById('cp-int-mode-lbl').textContent = L.cpIntModeLbl;
+
+      const intSel = document.getElementById('tr-int-mode');
+      const prevInt = intSel.value || 'gamma';
+      intSel.innerHTML = Object.entries(L.intModes).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+      intSel.value = prevInt;
+
+      document.getElementById('cp-gamma-lbl').textContent = L.cpGammaLbl;
+      document.getElementById('cp-sample-r-lbl').textContent = L.cpSampleRLbl;
+      document.getElementById('int-ex4-btn').textContent = L.intEx4Btn;
+      document.getElementById('int-prac4-btn').textContent = L.intPrac4Btn;
+
+      document.getElementById('geo-canvas-lbl').textContent = L.geoCanvasLbl;
+      document.getElementById('geo-matrix-lbl').textContent = L.geoMatrixLbl;
+      document.getElementById('geo-interp-info').innerHTML = L.geoInterpInfo;
+      document.getElementById('lbl-rot-name').textContent = L.lblRotName;
+      document.getElementById('lbl-sh-name').textContent = L.lblShName;
+      document.getElementById('lbl-interp-sel').textContent = L.lblInterpSel;
+
+      const interpSel = document.getElementById('geo-interp');
+      const prevInterp = interpSel.selectedIndex >= 0 ? interpSel.selectedIndex : 1;
+      interpSel.innerHTML = L.interpOpts.map((op, i) => `<option value="${i}">${op}</option>`).join('');
+      interpSel.selectedIndex = prevInterp;
+
+      document.getElementById('geo-ex5-btn').textContent = L.geoEx5Btn;
+      document.getElementById('geo-prac5-btn').textContent = L.geoPrac5Btn;
+
+      document.getElementById('fft-spatial-lbl').textContent = L.fftSpatialLbl;
+      document.getElementById('fft-spec-lbl').textContent = L.fftSpecLbl;
+      document.getElementById('fft-filter-info').innerHTML = L.fftFilterInfo;
+      document.getElementById('fft-dc-title').textContent = L.fftDcTitle;
+      document.getElementById('fft-dc-example').textContent = L.fftDcExample;
+      document.getElementById('lbl-fft-filter').textContent = L.lblFftFilter;
+
+      const fftSel = document.getElementById('fft-filter-sel');
+      const prevFft = fftSel.value || 'none';
+      fftSel.innerHTML = Object.entries(L.fftOpts).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+      fftSel.value = prevFft;
+      document.getElementById('lbl-cutoff').textContent = L.lblCutoff;
+
+      // Summary & Practice
+      document.getElementById('sum-title').textContent = L.sumTitle;
+      document.getElementById('sum-prostate-note').textContent = L.sumProstateNote;
+      document.getElementById('prac-title').textContent = L.pracTitle;
+      document.getElementById('cp-practice-hint').textContent = L.cpPracticeHint;
+      document.getElementById('cp-practice-reset').textContent = L.cpPracticeReset;
+    }
+
+    // ==================== MODULE 1: WORKFLOW & THREE.JS 3D VOLUMETRIC VIEWER ====================
+    let threeScene, threeCamera, threeRenderer, sliceMesh, maskGroup, slabGroup;
+    let isDragging3D = false, prevMouse3D = { x: 0, y: 0 };
+    let rot3D = { x: 0.45, y: -0.65 }, dist3D = 6.2;
+
+    function initThreeVolume() {
+      const canvas = document.getElementById('three-vol-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color('#0f1924');
+
+      threeCamera = new THREE.PerspectiveCamera(42, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100);
+      threeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      resizeThreeRenderer();
+
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.75);
+      threeScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(4, 6, 5);
+      threeScene.add(dirLight);
+
+      // Volumetric bounding slab wireframe
+      slabGroup = new THREE.Group();
+      const boxGeo = new THREE.BoxGeometry(3.2, 2.0, 3.2);
+      const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x64748b });
+      slabGroup.add(new THREE.LineSegments(edgesGeo, wireMat));
+      threeScene.add(slabGroup);
+
+      // Axial MRI slice plane
+      const sliceTex = createSliceTexture(8);
+      const sliceGeo = new THREE.PlaneGeometry(3.0, 3.0);
+      sliceGeo.rotateX(-Math.PI / 2);
+      const sliceMat = new THREE.MeshBasicMaterial({ map: sliceTex, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+      sliceMesh = new THREE.Mesh(sliceGeo, sliceMat);
+      threeScene.add(sliceMesh);
+
+      // 3D Anatomical / Lesion Segmentation Mask (ellipsoidal target structure)
+      maskGroup = new THREE.Group();
+      const lesionGeo = new THREE.SphereGeometry(0.68, 28, 22);
+      lesionGeo.scale(1.15, 0.78, 0.95);
+      const lesionMat = new THREE.MeshPhongMaterial({
+        color: 0x0d9488,
+        emissive: 0x0f766e,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.62,
+        shininess: 60
+      });
+      const lesionMesh = new THREE.Mesh(lesionGeo, lesionMat);
+      lesionMesh.position.set(0.35, 0.05, -0.2);
+      maskGroup.add(lesionMesh);
+      threeScene.add(maskGroup);
+
+      updateVol3DVis();
+      updateThreeCamera();
+
+      canvas.addEventListener('mousedown', (e) => {
+        isDragging3D = true;
+        prevMouse3D = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { isDragging3D = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging3D) return;
+        const dx = e.clientX - prevMouse3D.x;
+        const dy = e.clientY - prevMouse3D.y;
+        prevMouse3D = { x: e.clientX, y: e.clientY };
+        rot3D.y += dx * 0.008;
+        rot3D.x = Math.max(-1.35, Math.min(1.35, rot3D.x + dy * 0.008));
+        updateThreeCamera();
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging3D = true;
+          prevMouse3D = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDragging3D || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - prevMouse3D.x;
+        const dy = e.touches[0].clientY - prevMouse3D.y;
+        prevMouse3D = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        rot3D.y += dx * 0.009;
+        rot3D.x = Math.max(-1.35, Math.min(1.35, rot3D.x + dy * 0.009));
+        updateThreeCamera();
+      }, { passive: true });
+      canvas.addEventListener('touchend', () => { isDragging3D = false; });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        dist3D = Math.max(3.2, Math.min(10.5, dist3D + e.deltaY * 0.004));
+        updateThreeCamera();
+      }, { passive: false });
+    }
+
+    function createSliceTexture(sliceIdx) {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const zNorm = (sliceIdx - 7.5) / 7.5;
+      const lesionR = Math.sqrt(Math.max(0, 1 - zNorm * zNorm)) * 22;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const nx = (x - size * 0.5) / (size * 0.42);
+          const ny = (y - size * 0.5) / (size * 0.42);
+          const r = Math.sqrt(nx * nx + ny * ny);
+          let v = 18;
+          if (r < 0.95) v = 68 + 18 * Math.cos(r * 3.1);
+          if (r < 0.52) v = 46;
+
+          // Target region around (x=76, y=58)
+          const dx = x - 76;
+          const dy = y - 58;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (lesionR > 4 && dist < lesionR) {
+            v = 185 + 35 * (1 - dist / lesionR);
+          }
+
+          v = Math.max(0, Math.min(255, v));
+          const idx = (y * size + x) * 4;
+          img.data[idx] = v;
+          img.data[idx + 1] = v;
+          img.data[idx + 2] = Math.min(255, v + 8);
+          img.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function updateVol3DSlice(val) {
+      const idx = parseInt(val, 10);
+      if (sliceMesh) {
+        const yPos = ((idx - 7.5) / 7.5) * 0.9;
+        sliceMesh.position.y = yPos;
+        if (sliceMesh.material.map) sliceMesh.material.map.dispose();
+        sliceMesh.material.map = createSliceTexture(idx);
+        sliceMesh.material.needsUpdate = true;
+      }
+      document.getElementById('vol3d-slice-readout').textContent = t().vol3dSliceReadout(idx, 16);
+    }
+
+    function updateVol3DVis() {
+      const showMask = document.getElementById('vol-mask-toggle').checked;
+      const showSlab = document.getElementById('vol-slab-toggle').checked;
+      if (maskGroup) maskGroup.visible = showMask;
+      if (slabGroup) slabGroup.visible = showSlab;
+    }
+
+    function resetVol3DCamera() {
+      rot3D = { x: 0.45, y: -0.65 };
+      dist3D = 6.2;
+      updateThreeCamera();
+    }
+
+    function updateThreeCamera() {
+      if (!threeCamera) return;
+      threeCamera.position.x = dist3D * Math.cos(rot3D.x) * Math.sin(rot3D.y);
+      threeCamera.position.y = dist3D * Math.sin(rot3D.x);
+      threeCamera.position.z = dist3D * Math.cos(rot3D.x) * Math.cos(rot3D.y);
+      threeCamera.lookAt(0, 0, 0);
+    }
+
+    function resizeThreeRenderer() {
+      if (!threeRenderer || !threeCamera) return;
+      const canvas = document.getElementById('three-vol-canvas');
+      if (!canvas) return;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w > 0 && h > 0) {
+        threeCamera.aspect = w / h;
+        threeCamera.updateProjectionMatrix();
+        threeRenderer.setSize(w, h, false);
+      }
+    }
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (threeRenderer && threeScene && threeCamera && STATE.module === 'workflow') {
+        threeRenderer.render(threeScene, threeCamera);
+      }
+    }
+
+    function renderWorkflow() {
+      const L = t();
+      const stepsEl = document.getElementById('pipeline-steps');
+      stepsEl.innerHTML = L.pipeline.map((st, idx) => {
+        const active = STATE.selectedPipelineIdx === idx;
+        return `
+          <button type="button" onclick="selectPipelineStage(${idx})" class="p-2.5 rounded-lg border text-start transition ${
+            active
+              ? 'bg-navy text-white border-navy shadow-sm'
+              : 'bg-slatebg hover:bg-white text-navy border-slate-200'
+          }">
+            <div class="font-bold text-xs sm:text-sm">${st.name}</div>
+          </button>
+        `;
+      }).join('');
+
+      const sel = L.pipeline[STATE.selectedPipelineIdx];
+      document.getElementById('pipeline-detail').innerHTML = `
+        <div class="font-bold text-navy mb-1">${sel.name}</div>
+        <div class="text-slate-700 mb-2">${sel.desc}</div>
+        <div class="text-xs text-tealbrand-dark font-medium border-t border-slate-200 pt-2">${L.pipelineTrNote}</div>
+      `;
+
+      const sliderVal = parseInt(document.getElementById('vol-slice-slider').value, 10);
+      document.getElementById('vol3d-slice-readout').textContent = L.vol3dSliceReadout(sliderVal, 16);
+    }
+
+    function selectPipelineStage(idx) {
+      STATE.selectedPipelineIdx = idx;
+      renderWorkflow();
+    }
+
+    // ==================== MODULE 2: SEGMENTATION LAB ====================
+    function setSegSubmode(sub) {
+      STATE.segSubmode = sub;
+      ['threshold', 'region', 'dice'].forEach(k => {
+        document.getElementById(`seg-panel-${k}`).classList.toggle('hidden', k !== sub);
+        const btn = document.getElementById(`seg-sub-${k}`);
+        if (k === sub) {
+          btn.className = 'seg-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border bg-tealbrand text-white border-tealbrand transition';
+        } else {
+          btn.className = 'seg-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border bg-slatebg text-navy border-slate-200 hover:bg-slate-200 transition';
+        }
+      });
+
+      document.getElementById('cp-seg-thresh-controls').classList.toggle('hidden', sub !== 'threshold');
+      document.getElementById('cp-seg-region-controls').classList.toggle('hidden', sub !== 'region');
+      document.getElementById('cp-seg-dice-controls').classList.toggle('hidden', sub !== 'dice');
+
+      renderSegmentation();
+    }
+
+    function loadSegPreset(key) {
+      STATE.segPreset = key;
+      if (key === 'ex1') {
+        STATE.segMatrix = [
+          [160, 120, 80, 45],
+          [180, 130, 95, 60],
+          [150, 110, 70, 20],
+          [200, 140, 105, 55]
+        ];
+        STATE.segThreshold = 100;
+      } else if (key === 'prac1') {
+        STATE.segMatrix = [
+          [20, 60],
+          [50, 40]
+        ];
+        STATE.segThreshold = 50;
+      } else {
+        STATE.segMatrix = PHANTOM_16.map(row => [...row]);
+        STATE.segThreshold = 110;
+      }
+      STATE.inspectPixel = { r: 0, c: 0, val: STATE.segMatrix[0][0], bin: STATE.segMatrix[0][0] >= STATE.segThreshold ? 1 : 0 };
+      document.getElementById('seg-thresh-slider').value = STATE.segThreshold;
+      document.getElementById('cp-thresh-val').textContent = STATE.segThreshold;
+      renderSegmentation();
+    }
+
+    function onSegThresholdChange(val) {
+      STATE.segThreshold = parseInt(val, 10);
+      document.getElementById('cp-thresh-val').textContent = STATE.segThreshold;
+      renderSegmentation();
+    }
+
+    function computeAdaptiveThreshold(mat, r, c) {
+      const rows = mat.length, cols = mat[0].length;
+      let sum = 0, cnt = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const rr = r + dr, cc = c + dc;
+          if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) {
+            sum += mat[rr][cc];
+            cnt++;
+          }
+        }
+      }
+      return (sum / cnt) - 6;
+    }
+
+    function renderSegmentation() {
+      const L = t();
+      if (STATE.segSubmode === 'threshold') {
+        const mat = STATE.segMatrix;
+        const rows = mat.length, cols = mat[0].length;
+        const adaptive = document.getElementById('seg-adaptive-chk').checked;
+
+        let fgCount = 0;
+        const mask = mat.map((row, r) => row.map((val, c) => {
+          const thr = adaptive ? computeAdaptiveThreshold(mat, r, c) : STATE.segThreshold;
+          const b = val >= thr ? 1 : 0;
+          if (b === 1) fgCount++;
+          return b;
+        }));
+
+        const total = rows * cols;
+        const pct = (fgCount / total) * 100;
+        document.getElementById('seg-fg-stats').textContent = L.segFgStats(fgCount, total, pct);
+
+        const canvas = document.getElementById('seg-canvas-main');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width = 320;
+        const h = canvas.height = 320;
+        const cellW = w / cols, cellH = h / rows;
+
+        ctx.clearRect(0, 0, w, h);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const v = mat[r][c];
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+            if (mask[r][c] === 1) {
+              ctx.fillStyle = 'rgba(13, 148, 136, 0.42)';
+              ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+            }
+            ctx.strokeStyle = 'rgba(23, 37, 54, 0.25)';
+            ctx.strokeRect(c * cellW, r * cellH, cellW, cellH);
+          }
+        }
+
+        canvas.onclick = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const px = ((ev.clientX - rect.left) / rect.width) * w;
+          const py = ((ev.clientY - rect.top) / rect.height) * h;
+          const c = Math.min(cols - 1, Math.max(0, Math.floor(px / cellW)));
+          const r = Math.min(rows - 1, Math.max(0, Math.floor(py / cellH)));
+          STATE.inspectPixel = { r, c, val: mat[r][c], bin: mask[r][c] };
+          updateSegPixelInspector();
+        };
+
+        const cur = STATE.inspectPixel;
+        const sr = Math.min(rows - 1, cur.r);
+        const sc = Math.min(cols - 1, cur.c);
+        STATE.inspectPixel = { r: sr, c: sc, val: mat[sr][sc], bin: mask[sr][sc] };
+        updateSegPixelInspector();
+
+        // Render matrix grid when small (<= 6x6) or compact summary
+        const gridEl = document.getElementById('seg-matrix-grid');
+        if (cols <= 6) {
+          gridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+          gridEl.innerHTML = mat.map((row, r) => row.map((val, c) => `
+            <div onclick="STATE.inspectPixel={r:${r},c:${c},val:${val},bin:${mask[r][c]}};updateSegPixelInspector();" class="p-2 rounded border text-center cursor-pointer ${
+              mask[r][c] === 1 ? 'bg-tealbrand/15 border-tealbrand text-navy font-bold' : 'bg-white border-slate-200 text-slate-600'
+            }">
+              <div class="font-mono text-xs">${val}</div>
+              <div class="font-mono text-[11px] text-tealbrand-dark">→ ${mask[r][c]}</div>
+            </div>
+          `).join('')).join('');
+        } else {
+          gridEl.style.gridTemplateColumns = 'repeat(1, minmax(0, 1fr))';
+          gridEl.innerHTML = `<div class="text-xs text-slate-600">${STATE.lang === 'ar' ? 'انقر على أي خلية في الصورة لفحص قيمة البكسل f(x,y) والقناع الثنائي g(x,y).' : 'Click any cell on the canvas to inspect pixel value f(x,y) and binary output g(x,y).'}</div>`;
+        }
+
+        document.getElementById('seg-calc-breakdown').textContent =
+          STATE.segPreset === 'ex1' && !adaptive
+            ? `T = ${STATE.segThreshold} → ${fgCount}/${total} = ${(fgCount / total).toFixed(4)} = ${pct.toFixed(2)}%`
+            : STATE.segPreset === 'prac1' && !adaptive
+              ? `T = ${STATE.segThreshold} → Mask = [${mask.map(row => `[${row.join(', ')}]`).join(', ')}]`
+              : `Foreground = ${fgCount} / ${total} (${pct.toFixed(2)}%)`;
+
+      } else if (STATE.segSubmode === 'region') {
+        renderRegionGrowing();
+      } else if (STATE.segSubmode === 'dice') {
+        renderDice();
+      }
+    }
+
+    function updateSegPixelInspector() {
+      const p = STATE.inspectPixel;
+      document.getElementById('seg-pixel-inspect').textContent = t().segPixelInspect(p.r, p.c, p.val, p.bin);
+    }
+
+    function setConnectivity(conn) {
+      STATE.rgConnectivity = conn;
+      document.getElementById('conn-4-btn').className = conn === 4
+        ? 'py-1.5 rounded border text-xs font-semibold bg-tealbrand text-white border-tealbrand transition'
+        : 'py-1.5 rounded border text-xs font-semibold bg-slatebg text-navy border-slate-200 transition';
+      document.getElementById('conn-8-btn').className = conn === 8
+        ? 'py-1.5 rounded border text-xs font-semibold bg-tealbrand text-white border-tealbrand transition'
+        : 'py-1.5 rounded border text-xs font-semibold bg-slatebg text-navy border-slate-200 transition';
+      renderRegionGrowing();
+    }
+
+    function onRegionToleranceChange(val) {
+      STATE.rgTolerance = parseInt(val, 10);
+      document.getElementById('cp-tol-val').textContent = STATE.rgTolerance;
+      renderRegionGrowing();
+    }
+
+    function resetRegionSeeds() {
+      STATE.rgSeeds = [{ r: 6, c: 6 }];
+      renderRegionGrowing();
+    }
+
+    function renderRegionGrowing() {
+      const L = t();
+      const rows = 16, cols = 16;
+      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const queue = [];
+
+      STATE.rgSeeds.forEach(s => {
+        if (s.r >= 0 && s.r < rows && s.c >= 0 && s.c < cols && !visited[s.r][s.c]) {
+          visited[s.r][s.c] = true;
+          queue.push(s);
+        }
+      });
+
+      const refVal = queue.length > 0 ? PHANTOM_16[queue[0].r][queue[0].c] : 180;
+      const dirs4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const dirs8 = [...dirs4, [-1, -1], [-1, 1], [1, -1], [1, 1]];
+      const dirs = STATE.rgConnectivity === 8 ? dirs8 : dirs4;
+
+      let grownCount = 0;
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        grownCount++;
+        for (const [dr, dc] of dirs) {
+          const nr = cur.r + dr, nc = cur.c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc]) {
+            if (Math.abs(PHANTOM_16[nr][nc] - refVal) <= STATE.rgTolerance) {
+              visited[nr][nc] = true;
+              queue.push({ r: nr, c: nc });
+            }
+          }
+        }
+      }
+
+      document.getElementById('rg-count-badge').textContent = L.rgCountBadge(grownCount);
+
+      const canvas = document.getElementById('rg-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = 320, h = canvas.height = 320;
+      const cw = w / cols, ch = h / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const v = PHANTOM_16[r][c];
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(c * cw, r * ch, cw, ch);
+          if (visited[r][c]) {
+            ctx.fillStyle = 'rgba(13, 148, 136, 0.5)';
+            ctx.fillRect(c * cw, r * ch, cw, ch);
+          }
+          ctx.strokeStyle = 'rgba(23, 37, 54, 0.2)';
+          ctx.strokeRect(c * cw, r * ch, cw, ch);
+        }
+      }
+
+      STATE.rgSeeds.forEach(s => {
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc((s.c + 0.5) * cw, (s.r + 0.5) * ch, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      canvas.onclick = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.min(cols - 1, Math.max(0, Math.floor((((ev.clientX - rect.left) / rect.width) * w) / cw)));
+        const r = Math.min(rows - 1, Math.max(0, Math.floor((((ev.clientY - rect.top) / rect.height) * h) / ch)));
+        STATE.rgSeeds = [{ r, c }];
+        renderRegionGrowing();
+      };
+    }
+
+    function loadDicePreset(key) {
+      if (key === 'ex2') {
+        STATE.diceA = 80;
+        STATE.diceB = 100;
+        STATE.diceInter = 70;
+      } else {
+        STATE.diceA = 60;
+        STATE.diceB = 70;
+        STATE.diceInter = 50;
+      }
+      document.getElementById('dice-a-slider').value = STATE.diceA;
+      document.getElementById('dice-b-slider').value = STATE.diceB;
+      document.getElementById('dice-inter-slider').value = STATE.diceInter;
+      renderDice();
+    }
+
+    function onDiceChange() {
+      STATE.diceA = parseInt(document.getElementById('dice-a-slider').value, 10);
+      STATE.diceB = parseInt(document.getElementById('dice-b-slider').value, 10);
+      const maxInter = Math.min(STATE.diceA, STATE.diceB);
+      const interSlider = document.getElementById('dice-inter-slider');
+      interSlider.max = maxInter;
+      if (parseInt(interSlider.value, 10) > maxInter) interSlider.value = maxInter;
+      STATE.diceInter = parseInt(interSlider.value, 10);
+      renderDice();
+    }
+
+    function renderDice() {
+      const a = STATE.diceA, b = STATE.diceB, inter = STATE.diceInter;
+      document.getElementById('cp-dice-a-val').textContent = a;
+      document.getElementById('cp-dice-b-val').textContent = b;
+      document.getElementById('cp-dice-inter-val').textContent = inter;
+
+      const dice = (2 * inter) / Math.max(1, a + b);
+      document.getElementById('dice-result-line').textContent =
+        `2(${inter}) / (${a} + ${b}) = ${2 * inter} / ${a + b} ≈ ${dice.toFixed(3)}`;
+
+      const canvas = document.getElementById('dice-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = 280, h = canvas.height = 200;
+      ctx.clearRect(0, 0, w, h);
+
+      const rA = 36 + (a / 150) * 26;
+      const rB = 36 + (b / 150) * 26;
+      const sep = Math.max(10, 75 - (inter / Math.max(1, Math.min(a, b))) * 55);
+      const cxA = w * 0.5 - sep * 0.5;
+      const cxB = w * 0.5 + sep * 0.5;
+      const cy = h * 0.5;
+
+      ctx.fillStyle = 'rgba(23, 37, 54, 0.35)';
+      ctx.beginPath();
+      ctx.arc(cxA, cy, rA, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cxB, cy, rB, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#172536';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText('A', cxA - rA * 0.5, cy - rA - 6);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText('B', cxB + rB * 0.4, cy - rB - 6);
+    }
+
+    // ==================== MODULE 3: CLASSIFICATION LAB ====================
+    function drawTaskMiniCanvases() {
+      // 0: Classification (whole image label)
+      const c0 = document.getElementById('task-mini-canvas-0');
+      if (c0) {
+        const ctx = c0.getContext('2d');
+        c0.width = 220; c0.height = 80;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 220, 80);
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(110, 42, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 2;
+        ctx.strokeRect(4, 4, 212, 72);
+      }
+      // 1: Object Detection (bounding box)
+      const c1 = document.getElementById('task-mini-canvas-1');
+      if (c1) {
+        const ctx = c1.getContext('2d');
+        c1.width = 220; c1.height = 80;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 220, 80);
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(110, 42, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(82, 16, 56, 52);
+      }
+      // 2: Segmentation (pixel mask)
+      const c2 = document.getElementById('task-mini-canvas-2');
+      if (c2) {
+        const ctx = c2.getContext('2d');
+        c2.width = 220; c2.height = 80;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 220, 80);
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(110, 42, 24, 16, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function loadCmPreset(key) {
+      if (key === 'ex3') {
+        STATE.cm = { tp: 45, tn: 40, fp: 10, fn: 5 };
+      } else {
+        STATE.cm = { tp: 30, tn: 50, fp: 10, fn: 10 };
+      }
+      document.getElementById('in-tp').value = STATE.cm.tp;
+      document.getElementById('in-tn').value = STATE.cm.tn;
+      document.getElementById('in-fp').value = STATE.cm.fp;
+      document.getElementById('in-fn').value = STATE.cm.fn;
+      renderClassification();
+    }
+
+    function onCmChange() {
+      STATE.cm = {
+        tp: parseInt(document.getElementById('in-tp').value, 10),
+        tn: parseInt(document.getElementById('in-tn').value, 10),
+        fp: parseInt(document.getElementById('in-fp').value, 10),
+        fn: parseInt(document.getElementById('in-fn').value, 10)
+      };
+      renderClassification();
+    }
+
+    function renderClassification() {
+      drawTaskMiniCanvases();
+      const { tp, tn, fp, fn } = STATE.cm;
+      document.getElementById('lbl-tp').textContent = tp;
+      document.getElementById('lbl-tn').textContent = tn;
+      document.getElementById('lbl-fp').textContent = fp;
+      document.getElementById('lbl-fn').textContent = fn;
+
+      document.getElementById('cm-val-tp').textContent = tp;
+      document.getElementById('cm-val-tn').textContent = tn;
+      document.getElementById('cm-val-fp').textContent = fp;
+      document.getElementById('cm-val-fn').textContent = fn;
+
+      const total = Math.max(1, tp + tn + fp + fn);
+      const acc = (tp + tn) / total;
+      const prec = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+      const sens = (tp + fn) > 0 ? tp / (tp + fn) : 0;
+      const spec = (tn + fp) > 0 ? tn / (tn + fp) : 0;
+      const f1 = (prec + sens) > 0 ? (2 * prec * sens) / (prec + sens) : 0;
+
+      const isAr = STATE.lang === 'ar';
+      const items = [
+        { k: isAr ? 'الدقة (Accuracy)' : 'Accuracy', v: `${(acc * 100).toFixed(1)}%` },
+        { k: isAr ? 'الضبط (Precision)' : 'Precision', v: `${(prec * 100).toFixed(1)}%` },
+        { k: isAr ? 'الحساسية (Recall)' : 'Sensitivity', v: `${(sens * 100).toFixed(1)}%` },
+        { k: isAr ? 'النوعية (Specificity)' : 'Specificity', v: `${(spec * 100).toFixed(1)}%` },
+        { k: isAr ? 'معامل F1' : 'F1-Score', v: f1.toFixed(3) },
+        { k: isAr ? 'الإجمالي' : 'Total Cases', v: `${tp + tn + fp + fn}` }
+      ];
+
+      document.getElementById('metrics-cards').innerHTML = items.map(m => `
+        <div class="p-2.5 rounded-lg bg-slatebg border border-slate-200">
+          <div class="text-[11px] font-semibold text-slate-500">${m.k}</div>
+          <div class="font-mono text-sm font-bold text-navy mt-0.5">${m.v}</div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== MODULE 4: IMAGE TRANSFORMATION LAB ====================
+    function setTrSubmode(sub) {
+      STATE.trSubmode = sub;
+      ['intensity', 'geometric', 'fourier'].forEach(k => {
+        document.getElementById(`tr-panel-${k}`).classList.toggle('hidden', k !== sub);
+        const btn = document.getElementById(`tr-sub-${k}`);
+        if (k === sub) {
+          btn.className = 'tr-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border bg-tealbrand text-white border-tealbrand transition';
+        } else {
+          btn.className = 'tr-subbtn px-3 py-1.5 rounded-lg text-xs font-semibold border bg-slatebg text-navy border-slate-200 hover:bg-slate-200 transition';
+        }
+      });
+
+      document.getElementById('cp-tr-intensity').classList.toggle('hidden', sub !== 'intensity');
+      document.getElementById('cp-tr-geometric').classList.toggle('hidden', sub !== 'geometric');
+      document.getElementById('cp-tr-fourier').classList.toggle('hidden', sub !== 'fourier');
+
+      renderTransformation();
+    }
+
+    function loadIntPreset(key) {
+      if (key === 'ex4') {
+        document.getElementById('tr-int-mode').value = 'gamma';
+        STATE.trGamma = 0.5;
+        STATE.trSampleR = 60;
+      } else {
+        document.getElementById('tr-int-mode').value = 'negative';
+        STATE.trSampleR = 90;
+      }
+      document.getElementById('tr-gamma-slider').value = STATE.trGamma;
+      document.getElementById('tr-sample-r').value = STATE.trSampleR;
+      renderTransformation();
+    }
+
+    function onTrParamChange() {
+      STATE.trGamma = parseFloat(document.getElementById('tr-gamma-slider').value);
+      STATE.trSampleR = parseInt(document.getElementById('tr-sample-r').value, 10);
+      renderTransformation();
+    }
+
+    function applyIntensityFunc(r, mode, gamma, minR, maxR, cdf) {
+      const L = 256;
+      if (mode === 'negative') return L - 1 - r;
+      if (mode === 'log') {
+        const c = (L - 1) / Math.log(1 + (L - 1));
+        return Math.min(255, Math.round(c * Math.log(1 + r)));
+      }
+      if (mode === 'gamma') {
+        const norm = r / 255;
+        return Math.min(255, Math.round(Math.pow(norm, gamma) * 255));
+      }
+      if (mode === 'stretch') {
+        const span = Math.max(1, maxR - minR);
+        return Math.max(0, Math.min(255, Math.round(((r - minR) * 255) / span)));
+      }
+      if (mode === 'histeq' && cdf) {
+        return Math.max(0, Math.min(255, Math.round(cdf[r] * 255)));
+      }
+      return r;
+    }
+
+    function renderTransformation() {
+      if (STATE.trSubmode === 'intensity') renderIntensityTransform();
+      else if (STATE.trSubmode === 'geometric') renderGeometricTransform();
+      else if (STATE.trSubmode === 'fourier') renderFourierTransform();
+    }
+
+    function renderIntensityTransform() {
+      const mode = document.getElementById('tr-int-mode').value;
+      document.getElementById('cp-gamma-val').textContent = STATE.trGamma.toFixed(2);
+      document.getElementById('cp-sample-r-val').textContent = STATE.trSampleR;
+
+      const size = 64;
+      const orig = new Uint8ClampedArray(size * size);
+      let minR = 255, maxR = 0;
+      const hist = new Array(256).fill(0);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = (x - 32) / 22;
+          const dy = (y - 32) / 22;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          // Low-contrast medical-like range [45..155]
+          let val = 55 + 30 * Math.exp(-dist * dist);
+          if (dist < 0.45) val += 55 * (1 - dist / 0.45);
+          val = Math.max(20, Math.min(220, Math.round(val)));
+          orig[y * size + x] = val;
+          if (val < minR) minR = val;
+          if (val > maxR) maxR = val;
+          hist[val]++;
+        }
+      }
+
+      const cdf = new Array(256).fill(0);
+      let acc = 0;
+      for (let i = 0; i < 256; i++) {
+        acc += hist[i] / (size * size);
+        cdf[i] = acc;
+      }
+
+      const out = new Uint8ClampedArray(size * size);
+      const outHist = new Array(256).fill(0);
+      for (let i = 0; i < orig.length; i++) {
+        const s = applyIntensityFunc(orig[i], mode, STATE.trGamma, minR, maxR, cdf);
+        out[i] = s;
+        outHist[s]++;
+      }
+
+      drawGrayCanvas('tr-canvas-orig', orig, size, size);
+      drawGrayCanvas('tr-canvas-out', out, size, size);
+      drawHistogram('tr-hist-orig', hist, '#172536');
+      drawHistogram('tr-hist-out', outHist, '#0d9488');
+
+      // Curve canvas
+      const curveC = document.getElementById('tr-curve-canvas');
+      const ctx = curveC.getContext('2d');
+      const w = curveC.width = 260, h = curveC.height = 170;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(24, 12, w - 36, h - 28);
+
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let r = 0; r <= 255; r += 4) {
+        const s = applyIntensityFunc(r, mode, STATE.trGamma, minR, maxR, cdf);
+        const px = 24 + (r / 255) * (w - 36);
+        const py = (h - 16) - (s / 255) * (h - 28);
+        if (r === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const sr = STATE.trSampleR;
+      const ss = applyIntensityFunc(sr, mode, STATE.trGamma, minR, maxR, cdf);
+      const sx = 24 + (sr / 255) * (w - 36);
+      const sy = (h - 16) - (ss / 255) * (h - 28);
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+
+      const negVal = 255 - sr;
+      const normR = sr / 255;
+      const gamNorm = Math.pow(normR, STATE.trGamma);
+      const gam8 = Math.round(gamNorm * 255);
+
+      document.getElementById('tr-intensity-calc').innerHTML = `
+        <div>r = ${sr} → Neg = ${negVal}</div>
+        <div>r/255 = ${normR.toFixed(3)}, γ=${STATE.trGamma.toFixed(2)} → s = ${gamNorm.toFixed(3)} (8-bit ≈ ${gam8})</div>
+        <div>Selected s(${sr}) = ${ss}</div>
+      `;
+    }
+
+    function drawGrayCanvas(id, arr, w, h) {
+      const c = document.getElementById(id);
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(w, h);
+      for (let i = 0; i < arr.length; i++) {
+        const v = arr[i];
+        img.data[i * 4] = v;
+        img.data[i * 4 + 1] = v;
+        img.data[i * 4 + 2] = v;
+        img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function drawHistogram(id, hist, color) {
+      const c = document.getElementById(id);
+      const w = c.width = 240, h = c.height = 60;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      const maxH = Math.max(1, ...hist);
+      ctx.fillStyle = color;
+      for (let i = 0; i < 256; i++) {
+        const bh = (hist[i] / maxH) * (h - 6);
+        const bx = (i / 255) * w;
+        ctx.fillRect(bx, h - bh, Math.max(1, w / 256), bh);
+      }
+    }
+
+    function loadGeoPreset(key) {
+      if (key === 'ex5') {
+        STATE.geo = { tx: 4, ty: -1, rot: 0, sx: 1.0, sy: 1.0, sh: 0.0, ptX: 3, ptY: 2 };
+      } else {
+        STATE.geo = { tx: 3, ty: -4, rot: 0, sx: 1.0, sy: 1.0, sh: 0.0, ptX: -2, ptY: 5 };
+      }
+      syncGeoSliders();
+      renderGeometricTransform();
+    }
+
+    function syncGeoSliders() {
+      document.getElementById('in-tx').value = STATE.geo.tx;
+      document.getElementById('in-ty').value = STATE.geo.ty;
+      document.getElementById('in-rot').value = STATE.geo.rot;
+      document.getElementById('in-sx').value = STATE.geo.sx;
+      document.getElementById('in-sy').value = STATE.geo.sy;
+      document.getElementById('in-sh').value = STATE.geo.sh;
+    }
+
+    function onGeoChange() {
+      STATE.geo.tx = parseFloat(document.getElementById('in-tx').value);
+      STATE.geo.ty = parseFloat(document.getElementById('in-ty').value);
+      STATE.geo.rot = parseFloat(document.getElementById('in-rot').value);
+      STATE.geo.sx = parseFloat(document.getElementById('in-sx').value);
+      STATE.geo.sy = parseFloat(document.getElementById('in-sy').value);
+      STATE.geo.sh = parseFloat(document.getElementById('in-sh').value);
+      renderGeometricTransform();
+    }
+
+    function renderGeometricTransform() {
+      const { tx, ty, rot, sx, sy, sh, ptX, ptY } = STATE.geo;
+      document.getElementById('lbl-tx').textContent = tx;
+      document.getElementById('lbl-ty').textContent = ty;
+      document.getElementById('lbl-rot').textContent = `${rot}°`;
+      document.getElementById('lbl-sx').textContent = sx.toFixed(1);
+      document.getElementById('lbl-sy').textContent = sy.toFixed(1);
+      document.getElementById('lbl-sh').textContent = sh.toFixed(1);
+
+      const rad = (rot * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      // Affine 2x2 block combining scale, rotation, shear
+      const a = sx * cos;
+      const b = sy * (-sin + sh * cos);
+      const c = sx * sin;
+      const d = sy * (cos + sh * sin);
+
+      document.getElementById('geo-matrix-display').innerHTML = `
+        <div class="p-1.5 bg-slatebg rounded">${a.toFixed(2)}</div>
+        <div class="p-1.5 bg-slatebg rounded">${b.toFixed(2)}</div>
+        <div class="p-1.5 bg-tealbrand/15 text-tealbrand-dark font-bold rounded">${tx.toFixed(1)}</div>
+        <div class="p-1.5 bg-slatebg rounded">${c.toFixed(2)}</div>
+        <div class="p-1.5 bg-slatebg rounded">${d.toFixed(2)}</div>
+        <div class="p-1.5 bg-tealbrand/15 text-tealbrand-dark font-bold rounded">${ty.toFixed(1)}</div>
+        <div class="p-1.5 text-slate-400">0</div>
+        <div class="p-1.5 text-slate-400">0</div>
+        <div class="p-1.5 text-slate-400">1</div>
+      `;
+
+      const outX = a * ptX + b * ptY + tx;
+      const outY = c * ptX + d * ptY + ty;
+      document.getElementById('geo-pt-readout').textContent =
+        `P(${ptX}, ${ptY}) → P'(${Number(outX.toFixed(2))}, ${Number(outY.toFixed(2))})`;
+
+      const canvas = document.getElementById('tr-geo-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = 320, h = canvas.height = 320;
+      ctx.clearRect(0, 0, w, h);
+
+      const originX = w * 0.5, originY = h * 0.5;
+      const scalePx = 18;
+
+      // Coordinate grid
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let g = -8; g <= 8; g++) {
+        ctx.beginPath();
+        ctx.moveTo(originX + g * scalePx, 0); ctx.lineTo(originX + g * scalePx, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, originY - g * scalePx); ctx.lineTo(w, originY - g * scalePx);
+        ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, originY); ctx.lineTo(w, originY);
+      ctx.moveTo(originX, 0); ctx.lineTo(originX, h);
+      ctx.stroke();
+
+      // Original unit square
+      const poly = [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]];
+      ctx.strokeStyle = '#64748b';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      poly.forEach(([x, y], i) => {
+        const px = originX + x * scalePx, py = originY - y * scalePx;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Transformed polygon
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.22)';
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      poly.forEach(([x, y], i) => {
+        const nx = a * x + b * y + tx;
+        const ny = c * x + d * y + ty;
+        const px = originX + nx * scalePx, py = originY - ny * scalePx;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Point P and P'
+      const px0 = originX + ptX * scalePx, py0 = originY - ptY * scalePx;
+      const px1 = originX + outX * scalePx, py1 = originY - outY * scalePx;
+
+      ctx.fillStyle = '#172536';
+      ctx.beginPath(); ctx.arc(px0, py0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(`P(${ptX},${ptY})`, px0 + 6, py0 - 6);
+
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.arc(px1, py1, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(`P'(${Number(outX.toFixed(1))},${Number(outY.toFixed(1))})`, px1 + 6, py1 - 6);
+    }
+
+    function onFftChange() {
+      STATE.fftCutoff = parseInt(document.getElementById('fft-cutoff').value, 10);
+      document.getElementById('lbl-cutoff-val').textContent = STATE.fftCutoff;
+      renderFourierTransform();
+    }
+
+    function renderFourierTransform() {
+      const filterType = document.getElementById('fft-filter-sel').value;
+      const cutoff = STATE.fftCutoff;
+      const N = 96;
+
+      // Spatial image with smooth structure + fine edges + periodic stripe
+      const spatial = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const dx = (x - N / 2) / 24;
+          const dy = (y - N / 2) / 24;
+          const blob = 130 * Math.exp(-(dx * dx + dy * dy));
+          const edge = (Math.abs(x - N / 2) < 2 || Math.abs(y - N / 2) < 2) ? 65 : 0;
+          const periodic = 24 * Math.sin(x * 0.85);
+          spatial[y * N + x] = blob + edge + periodic;
+        }
+      }
+
+      // Compute 2-D DFT magnitude spectrum & filtered spatial output
+      // Using separable 1-D DFT on N=96 for exact frequency filtering & DC display
+      const reRow = new Float32Array(N * N);
+      const imRow = new Float32Array(N * N);
+      for (let y = 0; y < N; y++) {
+        for (let u = 0; u < N; u++) {
+          let sr = 0, si = 0;
+          const ku = u - N / 2;
+          for (let x = 0; x < N; x++) {
+            const ang = (-2 * Math.PI * ku * (x - N / 2)) / N;
+            const v = spatial[y * N + x];
+            sr += v * Math.cos(ang);
+            si += v * Math.sin(ang);
+          }
+          reRow[y * N + u] = sr;
+          imRow[y * N + u] = si;
+        }
+      }
+
+      const specRe = new Float32Array(N * N);
+      const specIm = new Float32Array(N * N);
+      const filteredSpecRe = new Float32Array(N * N);
+      const filteredSpecIm = new Float32Array(N * N);
+
+      for (let v = 0; v < N; v++) {
+        const kv = v - N / 2;
+        for (let u = 0; u < N; u++) {
+          const ku = u - N / 2;
+          let sr = 0, si = 0;
+          for (let y = 0; y < N; y++) {
+            const ang = (-2 * Math.PI * kv * (y - N / 2)) / N;
+            const c = Math.cos(ang), s = Math.sin(ang);
+            const rr = reRow[y * N + u], ii = imRow[y * N + u];
+            sr += rr * c - ii * s;
+            si += rr * s + ii * c;
+          }
+          const idx = v * N + u;
+          specRe[idx] = sr;
+          specIm[idx] = si;
+
+          const dist = Math.sqrt(ku * ku + kv * kv);
+          // Notch target around periodic stripe frequency
+          const notchDist = Math.min(
+            Math.hypot(Math.abs(ku) - 13, kv),
+            Math.hypot(Math.abs(ku) - 13, kv)
+          );
+
+          let maskVal = 1.0;
+          if (filterType === 'lowpass') {
+            maskVal = dist <= cutoff ? 1.0 : 0.0;
+          } else if (filterType === 'highpass') {
+            maskVal = dist >= cutoff ? 1.0 : 0.0;
+          } else if (filterType === 'notch') {
+            maskVal = notchDist < 5.5 ? 0.0 : 1.0;
+          }
+
+          filteredSpecRe[idx] = sr * maskVal;
+          filteredSpecIm[idx] = si * maskVal;
+        }
+      }
+
+      // Inverse DFT for filtered spatial image
+      const outSpatial = new Uint8ClampedArray(N * N);
+      const specVis = new Uint8ClampedArray(N * N);
+      let maxMag = 1;
+      const mags = new Float32Array(N * N);
+      for (let i = 0; i < N * N; i++) {
+        mags[i] = Math.log(1 + Math.hypot(filteredSpecRe[i], filteredSpecIm[i]));
+        if (mags[i] > maxMag) maxMag = mags[i];
+      }
+      for (let i = 0; i < N * N; i++) {
+        specVis[i] = Math.min(255, Math.round((mags[i] / maxMag) * 255));
+      }
+
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          let sum = 0;
+          for (let v = 0; v < N; v++) {
+            const kv = v - N / 2;
+            for (let u = 0; u < N; u++) {
+              const ku = u - N / 2;
+              const ang = (2 * Math.PI * (ku * (x - N / 2) + kv * (y - N / 2))) / N;
+              const rr = filteredSpecRe[v * N + u], ii = filteredSpecIm[v * N + u];
+              sum += rr * Math.cos(ang) - ii * Math.sin(ang);
+            }
+          }
+          outSpatial[y * N + x] = Math.max(0, Math.min(255, Math.round(sum / (N * N))));
+        }
+      }
+
+      drawGrayCanvas('tr-fft-spatial', outSpatial, N, N);
+      drawGrayCanvas('tr-fft-spectrum', specVis, N, N);
+    }
+
+    // ==================== MODULE 5: SUMMARY & PRACTICE ====================
+    function renderPractice() {
+      const L = t();
+      const wrap = document.getElementById('sum-table-wrap');
+      wrap.innerHTML = `
+        <table class="w-full text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="bg-navy text-white">
+              ${L.sumCols.map(c => `<th class="p-2.5 border border-navy-light text-start font-semibold">${c}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${L.sumRows.map(row => `
+              <tr class="bg-slatebg/60">
+                ${row.map((cell, i) => `<td class="p-2.5 border border-slate-200 ${i === 0 ? 'font-bold text-navy' : 'text-slate-700'}">${cell}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const qList = document.getElementById('practice-questions-list');
+      let correctCount = 0;
+      const answeredCount = Object.keys(STATE.practiceAnswered).length;
+
+      qList.innerHTML = L.practiceQuestions.map(q => {
+        const chosen = STATE.practiceAnswered[q.id];
+        const hasChosen = chosen !== undefined;
+        const isCorrect = hasChosen && chosen === q.correct;
+        if (isCorrect) correctCount++;
+
+        return `
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-slatebg/50 space-y-2">
+            <div class="font-semibold text-xs sm:text-sm text-navy">${q.q}</div>
+            <div class="flex flex-wrap gap-2">
+              ${q.opts.map((opt, idx) => {
+                let cls = 'bg-white border-slate-200 text-navy hover:border-tealbrand';
+                if (hasChosen) {
+                  if (idx === q.correct) cls = 'bg-tealbrand text-white border-tealbrand font-semibold';
+                  else if (idx === chosen) cls = 'bg-rose-100 text-rose-800 border-rose-300';
+                }
+                return `<button type="button" onclick="answerPractice('${q.id}', ${idx})" class="px-3 py-1.5 rounded-lg border text-xs font-mono transition ${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${hasChosen ? `<div class="text-xs p-2 rounded bg-white border border-slate-200 text-slate-700">${q.exp}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('prac-score-badge').textContent =
+        `${correctCount} / ${answeredCount} (${L.practiceQuestions.length})`;
+    }
+
+    function answerPractice(qid, idx) {
+      STATE.practiceAnswered[qid] = idx;
+      renderPractice();
+    }
+
+    function resetPracticeAnswers() {
+      STATE.practiceAnswered = {};
+      renderPractice();
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('resize', () => {
+      resizeThreeRenderer();
+      if (STATE.module === 'classification') drawTaskMiniCanvases();
+    });
+
+    window.onload = function () {
+      applyTranslations();
+      setModule('workflow');
+      initThreeVolume();
+      animateThree();
+    };
+  </script>
+</body>
+</html>
