@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-950: #081226;
+      --navy-900: #0F2342;
+      --navy-800: #16325C;
+      --teal-600: #0D9488;
+      --teal-500: #14B8A6;
+      --teal-100: #CCFBF1;
+      --bg-soft: #F4F7FA;
+      --card-bg: #FFFFFF;
+      --border-soft: #E2E8F0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-soft);
+      color: #0F172A;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    html[dir="rtl"] body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .math-eq {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Range input styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #E2E8F0;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0D9488;
+      cursor: pointer;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .tab-pill {
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .tab-pill.active {
+      background-color: #0D9488;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.28);
+    }
+
+    .drawer-transition {
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Minimal Platform Header -->
+  <header class="bg-[#0B1E3B] text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
+      <!-- Exact Required Platform Branding -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#14B8A6]"></span>
+        <span class="font-bold tracking-tight text-sm sm:text-base text-white" dir="ltr">ZMS | BME Learning</span>
+      </div>
+
+      <!-- Topic Navigation Bar (Compact Scrollable Pills) -->
+      <nav id="moduleNav" class="hidden lg:flex items-center gap-1 overflow-x-auto py-1">
+        <!-- Populated dynamically -->
+      </nav>
+
+      <!-- Action Toggles: Hide/Show Control Panel + Language Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="toggleControlsBtn" onclick="toggleControlPanel()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#16325C] hover:bg-[#1E4278] text-teal-200 border border-teal-500/30 transition">
+          <svg id="panelIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+          </svg>
+          <span id="toggleControlsLabel">Hide Controls</span>
+        </button>
+
+        <button id="langToggleBtn" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0D9488] hover:bg-[#0F766E] text-white transition shadow-sm">
+          العربية
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Module Selector Strip -->
+    <div id="mobileModuleNav" class="flex lg:hidden items-center gap-1.5 overflow-x-auto px-3 py-1.5 bg-[#0F274A] border-t border-slate-800/80">
+      <!-- Populated dynamically -->
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-2.5 sm:p-4 flex flex-col lg:flex-row gap-3 sm:gap-4 relative">
+
+    <!-- Primary Interactive Visualization Stage (Expands when controls hidden) -->
+    <section id="visualStage" class="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden min-h-[540px] transition-all duration-300">
+      <!-- Stage Top Formula & Concept Strip -->
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="stageBadge" class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-md bg-teal-50 text-teal-700 border border-teal-200"></span>
+          <h2 id="stageHeading" class="text-sm sm:text-base font-bold text-[#0F2342]"></h2>
+        </div>
+        <div id="stageFormula" class="text-xs sm:text-sm font-semibold text-[#0F2342] bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-2xs math-eq"></div>
+      </div>
+
+      <!-- Dynamic Visualization Canvas / Interactive Workspace -->
+      <div id="stageContent" class="flex-1 p-3 sm:p-5 flex flex-col justify-between overflow-y-auto">
+        <!-- Rendered dynamically per active module -->
+      </div>
+
+      <!-- Scientific & Biomedical Insight Footer inside Stage -->
+      <div id="stageInsightBar" class="px-4 py-2.5 bg-[#F8FAFC] border-t border-slate-200 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-start sm:items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-teal-600 mt-1 sm:mt-0 shrink-0"></span>
+          <p id="stageInsightText" class="leading-relaxed"></p>
+        </div>
+        <div id="stageQuickCheckBtnContainer" class="shrink-0"></div>
+      </div>
+    </section>
+
+    <!-- Minimal, Hideable Control Panel -->
+    <aside id="controlDrawer" class="w-full lg:w-[340px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden drawer-transition">
+      <div class="px-4 py-2.5 bg-[#0F2342] text-white flex items-center justify-between">
+        <span id="controlDrawerTitle" class="text-xs font-bold uppercase tracking-wider text-teal-300">Parameters & Controls</span>
+        <button onclick="toggleControlPanel()" class="text-slate-300 hover:text-white p-1 rounded-md transition" title="Hide Panel">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="controlBody" class="p-4 flex-1 overflow-y-auto space-y-4 text-sm">
+        <!-- Module-specific controls rendered here -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Interactive Knowledge Check Modal (Clean, Non-blocking Overlay) -->
+  <div id="quizModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-4 py-3 bg-[#0F2342] text-white flex items-center justify-between">
+        <span id="quizModalTitle" class="text-sm font-bold">Concept Check</span>
+        <button onclick="closeQuizModal()" class="text-slate-300 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="quizModalBody" class="p-4 space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ZMS | BME Learning - Interactive Digital Image Processing Simulation
+ * Covers the complete lecture:
+ * 1. Image Formation f(x,y) = i(x,y) * r(x,y), Sampling & Quantization, Storage Size (M*N*k)
+ * 2. Digital Image Mathematical Representation A = [a(i,j)], Coordinate Conventions (0-based vs 1-based)
+ * 3. Pixel Relationships: N4, ND, N8, Adjacency (4, 8, m-adjacency), Connectivity & Digital Paths (S -> T)
+ * 4. Distance Measures: Euclidean (DE), City-Block (D4), Chessboard (D8)
+ * 5. Image File Formats & Compression: Lossless (PNG, TIFF, BMP) vs Lossy (JPEG) & Biomedical/DICOM Context
+ * 6. Histogram Processing: Histogram Equalization (CDF) & Histogram Matching / Specification (Inverse Target CDF)
+ */
+
+const state = {
+  lang: 'en',
+  controlsVisible: true,
+  activeModule: 0,
+
+  // Module 1: Image Formation, Sampling & Quantization
+  m1: {
+    viewMode: '2d', // '2d' or '3d'
+    illuminationBase: 150,
+    illuminationGradient: 0.25,
+    reflectanceScale: 0.40,
+    gridSize: 32, // M = N
+    bitDepth: 8,  // k bits -> L = 2^k
+    probeX: 16,
+    probeY: 16,
+    preset: 'custom'
+  },
+
+  // Module 2: Matrix Representation & Indexing
+  m2: {
+    preset: 'lec3x4', // 'lec4x4' or 'lec3x4'
+    indexBase: 0,      // 0 or 1
+    selectedR: 1,
+    selectedC: 2,
+    matrices: {
+      lec4x4: [
+        [18, 12, 25, 31],
+        [15, 29, 22, 35],
+        [20, 27, 33, 40],
+        [24, 30, 37, 45]
+      ],
+      lec3x4: [
+        [20, 10, 30, 40],
+        [50, 60, 70, 80],
+        [90, 100, 110, 120]
+      ]
+    }
+  },
+
+  // Module 3: Neighborhoods, Adjacency & Digital Paths
+  m3: {
+    subMode: 'neighborhood', // 'neighborhood' | 'connectivity' | 'path'
+    adjRule: '8',            // '4' | '8' | 'm'
+    centerR: 2,
+    centerC: 2,
+    connPreset: 'exA',       // 'exA' | 'exB' | 'custom'
+    connGridExA: [
+      [0, 1, 0],
+      [1, 0, 1],
+      [0, 1, 0]
+    ],
+    connGridExB: [
+      [1, 0, 1],
+      [1, 0, 0],
+      [1, 0, 1]
+    ],
+    pathGrid: [
+      [1, 1, 0, 0],
+      [0, 1, 1, 0],
+      [0, 0, 1, 1]
+    ],
+    startPos: [0, 0],
+    targetPos: [2, 3]
+  },
+
+  // Module 4: Distance Measures
+  m4: {
+    gridRows: 9,
+    gridCols: 9,
+    p: [2, 3], // (x, y) -> (col, row) or lecture (x=2, y=3)
+    q: [5, 7], // lecture (s=5, t=7)
+    activeDrag: null,
+    showRings: 'none' // 'none' | 'D4' | 'D8' | 'DE'
+  },
+
+  // Module 5: Image Files & Compression
+  m5: {
+    format: 'JPEG',      // 'PNG' | 'TIFF' | 'BMP' | 'JPEG'
+    jpegQuality: 25,     // 5 to 100
+    splitPercent: 50,
+    showDiffMap: false,
+    modality: 'xray'     // 'xray' | 'mri'
+  },
+
+  // Module 6: Histogram Equalization & Matching
+  m6: {
+    mode: 'equalization', // 'equalization' | 'matching'
+    dataset: 'lecture8',  // 'lecture8' | 'xray_low' | 'mri_dark'
+    lecInputCounts: [1, 2, 3, 4, 3, 2, 1, 0],
+    lecTargetCounts: [2, 2, 3, 3, 2, 2, 1, 1],
+    targetPreset: 'lecture_target' // 'lecture_target' | 'bright' | 'bimodal'
+  }
+};
+
+// Three.js references for Module 1 3D intensity surface
+let threeCtx = {
+  scene: null,
+  camera: null,
+  renderer: null,
+  mesh: null,
+  isDragging: false,
+  prevMouse: { x: 0, y: 0 },
+  rotX: -0.75,
+  rotZ: 0.65,
+  animId: null
+};
+
+// Bilingual Dictionary (Strict Arabic & English Separation)
+const i18n = {
+  en: {
+    hideControls: 'Hide Controls',
+    showControls: 'Show Controls',
+    controlsHeader: 'Interactive Parameters',
+    conceptCheck: 'Quick Concept Check',
+    close: 'Close',
+    modules: [
+      { short: '1. Image Formation', badge: 'Image Formation', title: 'Physical Scene to Digital Signal: f(x,y) = i(x,y) · r(x,y)' },
+      { short: '2. Matrix & Indexing', badge: 'Image Matrix', title: '2D Array Representation & Coordinate Conventions' },
+      { short: '3. Connectivity & Paths', badge: 'Pixel Relations', title: 'Neighborhoods (N4, ND, N8), Adjacency & Digital Paths' },
+      { short: '4. Distance Metrics', badge: 'Pixel Geometry', title: 'Euclidean (DE), City-Block (D4) & Chessboard (D8) Distances' },
+      { short: '5. Files & Compression', badge: 'Storage & Formats', title: 'Image Formats & Lossless vs. Lossy Compression' },
+      { short: '6. Histogram Processing', badge: 'Contrast Enhancement', title: 'Histogram Equalization & Histogram Matching (Specification)' }
+    ],
+    m1: {
+      view2D: '2D Intensity Map',
+      view3D: '3D Intensity Surface',
+      presets: 'Lecture & Biomedical Presets',
+      preset1: 'Ex 1: i=100, r=0.60 → f=60',
+      preset2: 'Ex 2: i=150, r=0.40 → f=60',
+      preset3: 'Ex 3: i=250, r=0.40 → f=100',
+      presetBio: 'Biomedical Phantom (Non-uniform Beam)',
+      illumLabel: 'Illumination i(x,y)',
+      gradLabel: 'Beam Non-Uniformity',
+      reflLabel: 'Tissue Reflectance r(x,y)',
+      samplingLabel: 'Spatial Sampling (M × N)',
+      quantLabel: 'Quantization Bit-Depth (k)',
+      probeTitle: 'Active Pixel Sensor Probe',
+      storageTitle: 'Digital Storage Requirement',
+      bitsUnit: 'bits',
+      bytesUnit: 'Bytes',
+      levelsUnit: 'gray levels',
+      insight: 'Measured intensity f(x,y) is the product of illumination i(x,y) and tissue reflectance r(x,y). Equal observed intensities can arise from different tissue reflectances when illumination varies. Sampling discretizes space (M×N), while quantization discretizes amplitude (L = 2^k).',
+      drag3DHint: 'Drag to rotate 3D surface • Elevation represents intensity f(x,y)',
+      click2DHint: 'Click anywhere on the sensor grid to inspect local i(x,y), r(x,y), and quantized f(x,y)'
+    },
+    m2: {
+      datasetLabel: 'Matrix Preset',
+      lec4x4: '4×4 Digital Image Matrix',
+      lec3x4: '3×4 Indexing Matrix A[r,c]',
+      convLabel: 'Indexing Convention',
+      zeroBased: '0-Based Indexing (0 to M-1)',
+      oneBased: '1-Based Indexing (1 to M)',
+      editHint: 'Click any cell to inspect coordinates; use +/- or type to modify intensity a(i,j).',
+      originNote: 'Origin (0,0) is at the upper-left corner.',
+      rowLabel: 'Row (i / r)',
+      colLabel: 'Col (j / c)',
+      valLabel: 'Intensity Value',
+      dimLabel: 'Dimensions (M × N)',
+      insight: 'A digital image is stored as an M×N matrix A=[a(i,j)] with the origin at the upper-left corner. Always state whether indexing starts at 0 or 1 before reading coordinates (e.g., A[1,2]=70 in 0-based indexing).'
+    },
+    m3: {
+      modeLabel: 'Analysis Mode',
+      modeN: 'Neighborhoods (N4, ND, N8)',
+      modeC: 'Adjacency & Connectivity',
+      modeP: 'Digital Path (S → T)',
+      adjRuleLabel: 'Adjacency Rule (V = {1})',
+      adj4: '4-Adjacency (N4)',
+      adj8: '8-Adjacency (N8)',
+      adjM: 'm-Adjacency (Mixed)',
+      connPresetLabel: 'Pattern Preset',
+      exA: 'Worked Ex A (Cross)',
+      exB: 'Worked Ex B (Diagonals)',
+      customToggle: 'Click Grid Cells to Toggle 0/1',
+      componentsFound: 'Connected Components',
+      pathStatus: 'Path Status (S → T)',
+      pathFound: 'Valid Path Found',
+      noPath: 'No Valid Path',
+      pathLength: 'Path Length (n steps)',
+      legendP: 'Center Pixel p(x,y)',
+      legendN4: 'N4 (Orthogonal)',
+      legendND: 'ND (Diagonal)',
+      insight: 'N4 includes 4 orthogonal neighbors, ND includes 4 diagonal neighbors, and N8 = N4 ∪ ND. m-adjacency eliminates ambiguous diagonal connections when a shared N4 neighbor already belongs to V={1}. A path valid under 8-adjacency may fail under 4- or m-adjacency.'
+    },
+    m4: {
+      pLabel: 'Pixel p = (x, y)',
+      qLabel: 'Pixel q = (s, t)',
+      resetLecture: 'Load Lecture Problem: p=(2,3), q=(5,7)',
+      ringsLabel: 'Show Distance Contour from p',
+      ringNone: 'None',
+      ringDE: 'Euclidean (DE)',
+      ringD4: 'City-Block (D4)',
+      ringD8: 'Chessboard (D8)',
+      dragHint: 'Click or drag P (Teal) and Q (Navy) on the grid to compute distances in real time.',
+      insight: 'For p=(2,3) and q=(5,7): DE = √((2-5)²+(3-7)²) = 5.00, D4 = |2-5|+|3-7| = 7, and D8 = max(3,4) = 4. Distance values depend on the movement model assumed by the image analysis algorithm.'
+    },
+    m5: {
+      modalityLabel: 'Biomedical Phantom',
+      xray: 'Chest Radiograph (X-Ray)',
+      mri: 'Brain T1 Slice (MRI)',
+      formatLabel: 'File Format',
+      qualityLabel: 'JPEG Quality Factor',
+      splitLabel: 'Before / After Split Line',
+      diffLabel: 'Show Pixel Error Map |Original - Compressed|',
+      origSide: 'Original Uncompressed',
+      compSide: 'Encoded Output',
+      compressionType: 'Compression',
+      lossless: 'Lossless (Exact Reconstruction)',
+      lossy: 'Lossy (Discards High-Frequency Detail)',
+      uncompressed: 'Uncompressed Raw Bitmap',
+      maxError: 'Max Pixel Error',
+      mseLabel: 'Mean Squared Error',
+      estSize: 'Relative File Size',
+      clinicalUse: 'Biomedical Suitability',
+      insight: 'Lossless formats (PNG, lossless TIFF) preserve exact pixel intensities required for quantitative measurement and segmentation. Lossy JPEG achieves small file sizes by discarding information, introducing block artifacts that can alter quantitative clinical analysis. Clinical workflows typically rely on DICOM.'
+    },
+    m6: {
+      techniqueLabel: 'Histogram Technique',
+      eqTab: 'Histogram Equalization',
+      matchTab: 'Histogram Matching',
+      datasetLabel: 'Input Image Source',
+      dsLecture: 'Lecture Worked Example (L=8, 16 px)',
+      dsXray: 'Low-Contrast Chest X-Ray (L=256)',
+      dsMri: 'Underexposed Brain MRI (L=256)',
+      targetLabel: 'Target Histogram Specification',
+      tLecture: 'Lecture Target [2,2,3,3,2,2,1,1]',
+      tBright: 'High-Key / Bright Shifted',
+      tBimodal: 'High-Contrast Bimodal',
+      inputHist: 'Input Histogram h(rk)',
+      outputHist: 'Processed Output Histogram',
+      targetHist: 'Target Histogram hz(zq)',
+      beforeImg: 'Original Image',
+      afterImg: 'Processed Image',
+      colRk: 'rk',
+      colCount: 'h(rk)',
+      colCum: 'Cum.',
+      colCDF: 'CDF',
+      colSk: 'sk',
+      colZq: 'Mapped zq',
+      insight: 'Histogram equalization maps gray levels via sk = round[(L-1)·CDF(rk)] to spread intensities across the dynamic range. Histogram matching maps sk to target levels zq whose G(zq) is closest. Note: Histogram processing improves visual contrast but does not create new anatomical information.'
+    },
+    quiz: {
+      button: 'Test Understanding',
+      q1: {
+        q: 'If illumination i(x,y) increases from 150 to 250 while tissue reflectance remains r(x,y) = 0.40, what happens to observed intensity f(x,y)?',
+        opts: ['Increases from 60 to 100', 'Remains constant at 60', 'Decreases from 100 to 60'],
+        ans: 0,
+        exp: 'f(x,y) = i(x,y) · r(x,y). Thus 250 × 0.40 = 100. Observed intensity depends on both illumination and reflectance.'
+      },
+      q2: {
+        q: 'Using 0-based row-column indexing A[r,c], where is element A[0,0] located in standard image display?',
+        opts: ['Bottom-left corner', 'Upper-left corner', 'Center of the image'],
+        ans: 1,
+        exp: 'In conventional digital image representation, the origin (0,0) is at the upper-left corner.'
+      },
+      q3: {
+        q: 'Why is m-adjacency (mixed adjacency) used instead of 8-adjacency?',
+        opts: ['To double image resolution', 'To eliminate ambiguous diagonal connections when shared N4 neighbors are in V', 'To compute Euclidean distance faster'],
+        ans: 1,
+        exp: 'm-adjacency prevents multiple/ambiguous paths by allowing a diagonal step only when no common N4 neighbor has a value in V.'
+      },
+      q4: {
+        q: 'For pixels p=(2,3) and q=(5,7), which distance metric yields the smallest numeric value?',
+        opts: ['City-block distance D4 = 7', 'Euclidean distance DE = 5', 'Chessboard distance D8 = 4'],
+        ans: 2,
+        exp: 'D8 = max(|2-5|, |3-7|) = max(3, 4) = 4, which is smaller than DE = 5 and D4 = 7.'
+      },
+      q5: {
+        q: 'Which format preserves exact pixel values through lossless compression suitable for segmentation masks?',
+        opts: ['Standard lossy JPEG', 'PNG', 'Low-bitrate web thumbnail'],
+        ans: 1,
+        exp: 'PNG uses lossless compression, reconstructing exact pixel values without quantization loss.'
+      },
+      q6: {
+        q: 'In an 8-level image (L=8), if CDF(r3) = 0.625, what is the equalized gray level s3 = round[(L-1)·CDF(r3)]?',
+        opts: ['s3 = 4', 's3 = 5', 's3 = 3'],
+        ans: 0,
+        exp: 's3 = round(7 × 0.625) = round(4.375) = 4.'
+      }
+    }
+  },
+
+  ar: {
+    hideControls: 'إخفاء التحكم',
+    showControls: 'إظهار التحكم',
+    controlsHeader: 'معاملات المحاكاة التفاعلية',
+    conceptCheck: 'اختبار سريع للفهم',
+    close: 'إغلاق',
+    modules: [
+      { short: '١. تكوين الصورة', badge: 'تكوين الصورة', title: 'تحويل المشهد الفيزيائي إلى إشارة رقمية: f(x,y) = i(x,y) · r(x,y)' },
+      { short: '٢. المصفوفة والفهرسة', badge: 'تمثيل الصورة', title: 'التمثيل المصفوفي للصورة الرقمية واتفاقيات الإحداثيات' },
+      { short: '٣. الجوار والمسارات', badge: 'علاقات البكسل', title: 'الجوار (N4, ND, N8)، التجاور، والمسارات الرقمية' },
+      { short: '٤. مقاييس المسافة', badge: 'هندسة البكسل', title: 'المسافة الإقليدية (DE)، ومسافة المدينة (D4)، والشطرنج (D8)' },
+      { short: '٥. الملفات والضغط', badge: 'التخزين والصيغ', title: 'صيغ ملفات الصور والضغط غير الفاقد مقابل الضغط الفاقد' },
+      { short: '٦. معالجة المدرج التكراري', badge: 'تحسين التباين', title: 'تسوية المدرج التكراري (Equalization) ومطابقته (Matching)' }
+    ],
+    m1: {
+      view2D: 'خريطة الشدة ثنائية الأبعاد (2D)',
+      view3D: 'سطح الشدة ثلاثي الأبعاد (3D)',
+      presets: 'أمثلة المحاضرة والنماذج الطبية',
+      preset1: 'مثال ١: i=100, r=0.60 ← f=60',
+      preset2: 'مثال ٢: i=150, r=0.40 ← f=60',
+      preset3: 'مثال ٣: i=250, r=0.40 ← f=100',
+      presetBio: 'نموذج نسيجي طبي (إضاءة غير منتظمة)',
+      illumLabel: 'شدة الإضاءة الساقطة i(x,y)',
+      gradLabel: 'تدرج عدم انتظام الإضاءة',
+      reflLabel: 'انعكاسية النسيج r(x,y)',
+      samplingLabel: 'الاعتيان المكاني (M × N)',
+      quantLabel: 'عمق التكميم اللوني (k بت)',
+      probeTitle: 'مسبار استشعار البكسل النشط',
+      storageTitle: 'متطلبات التخزين الرقمي',
+      bitsUnit: 'بت',
+      bytesUnit: 'بايت',
+      levelsUnit: 'مستوى رمادي',
+      insight: 'الشدة المقاسة f(x,y) هي حاصل ضرب الإضاءة i(x,y) في انعكاسية النسيج r(x,y). قد تعطي أنسجة مختلفة نفس الشدة المقاسة عند تغير الإضاءة. الاعتيان (Sampling) يقطع المكان إلى شبكة M×N، بينما التكميم (Quantization) يقطع الشدة إلى L = 2^k مستوى.',
+      drag3DHint: 'اسحب لتدوير السطح ثلاثي الأبعاد • الارتفاع يمثل شدة البكسل f(x,y)',
+      click2DHint: 'انقر في أي مكان على الشبكة لفحص قيم i(x,y) و r(x,y) والشدة المكمّمة f(x,y)'
+    },
+    m2: {
+      datasetLabel: 'نموذج المصفوفة',
+      lec4x4: 'مصفوفة صورة رقمية 4×4',
+      lec3x4: 'مصفوفة الفهرسة A[r,c] بأبعاد 3×4',
+      convLabel: 'نظام الفهرسة (Indexing)',
+      zeroBased: 'فهرسة تبدأ من الصفر (0 إلى M-1)',
+      oneBased: 'فهرسة تبدأ من الواحد (1 إلى M)',
+      editHint: 'انقر على أي خلية لفحص إحداثياتها؛ استخدم +/- لتعديل قيمة الشدة a(i,j).',
+      originNote: 'نقطة الأصل (0,0) تقع في الزاوية العلوية اليسرى.',
+      rowLabel: 'الصف (i / r)',
+      colLabel: 'العمود (j / c)',
+      valLabel: 'قيمة الشدة',
+      dimLabel: 'الأبعاد (M × N)',
+      insight: 'تُخزن الصورة الرقمية كمصفوفة ثنائية الأبعاد A=[a(i,j)] وتكون نقطة الأصل في الزاوية العلوية اليسرى. يجب دائماً تحديد ما إذا كانت الفهرسة تبدأ من 0 أو 1 قبل قراءة الإحداثيات (مثل A[1,2]=70 عند البدء من الصفر).'
+    },
+    m3: {
+      modeLabel: 'وضع التحليل',
+      modeN: 'الجوار (N4, ND, N8)',
+      modeC: 'التجاور والاتصالية',
+      modeP: 'المسار الرقمي (S ← T)',
+      adjRuleLabel: 'قاعدة التجاور (V = {1})',
+      adj4: 'تجاور رباعي (4-Adjacency)',
+      adj8: 'تجاور ثماني (8-Adjacency)',
+      adjM: 'تجاور مختلط (m-Adjacency)',
+      connPresetLabel: 'نمط الشبكة',
+      exA: 'مثال المحاضرة A (تقاطع)',
+      exB: 'مثال المحاضرة B (أقطار)',
+      customToggle: 'انقر على الخلايا لتبديل 0 و 1',
+      componentsFound: 'عدد المناطق المتصلة',
+      pathStatus: 'حالة المسار (S ← T)',
+      pathFound: 'تم إيجاد مسار صحيح',
+      noPath: 'لا يوجد مسار متصل',
+      pathLength: 'طول المسار (n خطوة)',
+      legendP: 'البكسل المركزي p(x,y)',
+      legendN4: 'جوار N4 (متعامد)',
+      legendND: 'جوار ND (قطري)',
+      insight: 'يشمل N4 الجيران المتعامدين الأربعة، ويشمل ND الجيران القطريين الأربعة، بينما N8 = N4 ∪ ND. يزيل التجاور المختلط (m-adjacency) الالتباس في الاتصال القطري عند وجود جار مشترك في N4 ينتمي إلى V={1}.'
+    },
+    m4: {
+      pLabel: 'البكسل p = (x, y)',
+      qLabel: 'البكسل q = (s, t)',
+      resetLecture: 'تحميل مسألة المحاضرة: p=(2,3), q=(5,7)',
+      ringsLabel: 'إظهار حلقات المسافة المتساوية حول p',
+      ringNone: 'بدون',
+      ringDE: 'الإقليدية (DE)',
+      ringD4: 'مسافة المدينة (D4)',
+      ringD8: 'مسافة الشطرنج (D8)',
+      dragHint: 'انقر أو اسحب النقطتين P و Q على الشبكة لحساب المسافات الثلاث آنياً.',
+      insight: 'للنقطتين p=(2,3) و q=(5,7): المسافة الإقليدية DE = 5، ومسافة المدينة D4 = 7، ومسافة الشطرنج D8 = 4. تعتمد قيمة المسافة على نموذج الحركة المفترض في خوارزمية المعالجة.'
+    },
+    m5: {
+      modalityLabel: 'النموذج الطبي',
+      xray: 'صورة أشعة سينية للصدر (X-Ray)',
+      mri: 'مقطع رنين مغناطيسي للدماغ (MRI)',
+      formatLabel: 'صيغة الملف',
+      qualityLabel: 'معامل جودة JPEG',
+      splitLabel: 'خط المقارنة (قبل / بعد)',
+      diffLabel: 'إظهار خريطة خطأ البكسل |الأصل - المضغوط|',
+      origSide: 'الأصل غير المضغوط',
+      compSide: 'الصورة المرمّزة',
+      compressionType: 'نوع الضغط',
+      lossless: 'ضغط غير فاقد (إعادة بناء مطابقة تماماً)',
+      lossy: 'ضغط فاقد (يُهمل التفاصيل عالية التردد)',
+      uncompressed: 'بيانات خام غير مضغوطة',
+      maxError: 'أقصى خطأ للبكسل',
+      mseLabel: 'متوسط مربع الخطأ (MSE)',
+      estSize: 'حجم الملف النسبي',
+      clinicalUse: 'الملاءمة الطبية الحيوية',
+      insight: 'تحافظ الصيغ غير الفاقدة (PNG و TIFF غير الفاقد) على القيم الدقيقة للبكسل الضرورية للقياس الكمي والتقطيع. بينما يحقق JPEG الفاقد حجماً صغيراً بحذف معلومات، مما قد يؤثر على التحليل الطبي الكمي. تعتمد الأنظمة السريرية غالباً معيار DICOM.'
+    },
+    m6: {
+      techniqueLabel: 'تقنية المدرج التكراري',
+      eqTab: 'تسوية المدرج (Equalization)',
+      matchTab: 'مطابقة المدرج (Matching)',
+      datasetLabel: 'مصدر الصورة المدخلة',
+      dsLecture: 'مثال المحاضرة المحلول (L=8, 16 بكسل)',
+      dsXray: 'أشعة صدر منخفضة التباين (L=256)',
+      dsMri: 'رنين مغناطيسي داكن للدماغ (L=256)',
+      targetLabel: 'تحديد المدرج المستهدف',
+      tLecture: 'هدف المحاضرة [2,2,3,3,2,2,1,1]',
+      tBright: 'توزيع ساطع (High-Key)',
+      tBimodal: 'توزيع ثنائي القمة عالي التباين',
+      inputHist: 'المدرج المدخل h(rk)',
+      outputHist: 'المدرج الناتج بعد المعالجة',
+      targetHist: 'المدرج المستهدف hz(zq)',
+      beforeImg: 'الصورة الأصلية',
+      afterImg: 'الصورة المعالجة',
+      colRk: 'rk',
+      colCount: 'h(rk)',
+      colCum: 'تراكمي',
+      colCDF: 'CDF',
+      colSk: 'sk',
+      colZq: 'المطابق zq',
+      insight: 'تقوم تسوية المدرج التكراري بتحويل المستويات الرمادية وفق sk = round[(L-1)·CDF(rk)] لتوزيع الشدة على كامل المدى. أما مطابقة المدرج فتربط sk بالمستوى المستهدف zq الأقرب في دالة التوزيع التراكمي. تنبيه طبي: تحسين التباين يغير المظهر البصري ولا يخلق معلومات تشريحية جديدة.'
+    },
+    quiz: {
+      button: 'اختبر فهمك',
+      q1: {
+        q: 'إذا زادت الإضاءة i(x,y) من 150 إلى 250 مع بقاء انعكاسية النسيج r(x,y) = 0.40، ماذا يحدث للشدة المقاسة f(x,y)؟',
+        opts: ['تزداد من 60 إلى 100', 'تبقى ثابتة عند 60', 'تنخفض من 100 إلى 60'],
+        ans: 0,
+        exp: 'بما أن f(x,y) = i(x,y) · r(x,y)، فإن 250 × 0.40 = 100. الشدة المقاسة تعتمد على الإضاءة والانعكاسية معاً.'
+      },
+      q2: {
+        q: 'في نظام الفهرسة الذي يبدأ من الصفر A[r,c]، أين يقع العنصر A[0,0] في العرض القياسي للصورة؟',
+        opts: ['الزاوية السفلية اليسرى', 'الزاوية العلوية اليسرى', 'مركز الصورة'],
+        ans: 1,
+        exp: 'في التمثيل التقليدي للصور الرقمية، تقع نقطة الأصل (0,0) في الزاوية العلوية اليسرى.'
+      },
+      q3: {
+        q: 'لماذا يُستخدم التجاور المختلط (m-adjacency) بدلاً من التجاور الثماني (8-adjacency)؟',
+        opts: ['لمضاعفة دقة الصورة', 'لإزالة المسارات القطرية الملتبسة عند وجود جار مشترك في N4 ينتمي إلى V', 'لحساب المسافة الإقليدية بسرعة أكبر'],
+        ans: 1,
+        exp: 'يمنع التجاور المختلط تعدد المسارات والالتباس بالسماح بالانتقال القطري فقط عند عدم وجود جار مشترك في N4 بقيمة ضمن V.'
+      },
+      q4: {
+        q: 'للنقطتين p=(2,3) و q=(5,7)، أي مقياس مسافة يعطي أصغر قيمة عددية؟',
+        opts: ['مسافة المدينة D4 = 7', 'المسافة الإقليدية DE = 5', 'مسافة الشطرنج D8 = 4'],
+        ans: 2,
+        exp: 'مسافة الشطرنج D8 = max(|2-5|, |3-7|) = 4، وهي أصغر من DE = 5 و D4 = 7.'
+      },
+      q5: {
+        q: 'أي صيغة ملفات تحافظ على القيم الدقيقة للبكسل عبر ضغط غير فاقد مناسب لأقنعة التقطيع الطبي؟',
+        opts: ['صيغة JPEG الفاقدة القياسية', 'صيغة PNG', 'الصور المصغرة عالية الضغط'],
+        ans: 1,
+        exp: 'تستخدم صيغة PNG ضغطاً غير فاقد يعيد بناء قيم البكسل الأصلية بدقة تامة.'
+      },
+      q6: {
+        q: 'في صورة ذات 8 مستويات رمادية (L=8)، إذا كانت CDF(r3) = 0.625، فما قيمة المستوى المسوّى s3 = round[(L-1)·CDF(r3)]؟',
+        opts: ['s3 = 4', 's3 = 5', 's3 = 3'],
+        ans: 0,
+        exp: 's3 = round(7 × 0.625) = round(4.375) = 4.'
+      }
+    }
+  }
+};
+
+function t() {
+  return i18n[state.lang];
+}
+
+// Toggle Arabic / English Language
+function toggleLanguage() {
+  state.lang = state.lang === 'en' ? 'ar' : 'en';
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('langToggleBtn').textContent = state.lang === 'en' ? 'العربية' : 'English';
+  renderApp();
+}
+
+// Toggle Hide/Show Control Panel
+function toggleControlPanel() {
+  state.controlsVisible = !state.controlsVisible;
+  const drawer = document.getElementById('controlDrawer');
+  const label = document.getElementById('toggleControlsLabel');
+
+  if (state.controlsVisible) {
+    drawer.classList.remove('hidden');
+    label.textContent = t().hideControls;
+  } else {
+    drawer.classList.add('hidden');
+    label.textContent = t().showControls;
+  }
+
+  // Trigger resize for canvases / Three.js
+  setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+    if (state.activeModule === 0 && state.m1.viewMode === '3d') {
+      resizeThreeJS();
+    }
+  }, 50);
+}
+
+// Switch Active Lecture Topic
+function selectModule(idx) {
+  if (threeCtx.animId) {
+    cancelAnimationFrame(threeCtx.animId);
+    threeCtx.animId = null;
+  }
+  state.activeModule = idx;
+  renderApp();
+}
+
+// Main Render Orchestrator
+function renderApp() {
+  const dict = t();
+  document.getElementById('toggleControlsLabel').textContent = state.controlsVisible ? dict.hideControls : dict.showControls;
+  document.getElementById('controlDrawerTitle').textContent = dict.controlsHeader;
+
+  // Render Desktop & Mobile Navigation Pills
+  const desktopNav = document.getElementById('moduleNav');
+  const mobileNav = document.getElementById('mobileModuleNav');
+  desktopNav.innerHTML = '';
+  mobileNav.innerHTML = '';
+
+  dict.modules.forEach((mod, idx) => {
+    const active = idx === state.activeModule;
+    const btnDesk = document.createElement('button');
+    btnDesk.className = `tab-pill px-2.5 py-1 rounded-lg text-xs font-semibold ${active ? 'active' : 'text-slate-300 hover:text-white hover:bg-slate-800/70'}`;
+    btnDesk.textContent = mod.short;
+    btnDesk.onclick = () => selectModule(idx);
+    desktopNav.appendChild(btnDesk);
+
+    const btnMob = document.createElement('button');
+    btnMob.className = `tab-pill px-2.5 py-1 rounded-lg text-xs font-semibold ${active ? 'active' : 'text-slate-300 hover:text-white bg-slate-900/40'}`;
+    btnMob.textContent = mod.short;
+    btnMob.onclick = () => selectModule(idx);
+    mobileNav.appendChild(btnMob);
+  });
+
+  // Update Stage Header
+  const currentMod = dict.modules[state.activeModule];
+  document.getElementById('stageBadge').textContent = currentMod.badge;
+  document.getElementById('stageHeading').textContent = currentMod.title;
+
+  // Render Quick Check Button
+  document.getElementById('stageQuickCheckBtnContainer').innerHTML = `
+    <button onclick="openQuizModal(${state.activeModule})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition shadow-2xs">
+      ${dict.quiz.button}
+    </button>
+  `;
+
+  // Render Module Specific Stage & Controls
+  switch (state.activeModule) {
+    case 0: renderModule1(); break;
+    case 1: renderModule2(); break;
+    case 2: renderModule3(); break;
+    case 3: renderModule4(); break;
+    case 4: renderModule5(); break;
+    case 5: renderModule6(); break;
+  }
+}
+
+/* ============================================================================
+   MODULE 1: IMAGE FORMATION f(x,y) = i(x,y) * r(x,y), SAMPLING & QUANTIZATION
+   ============================================================================ */
+function computeM1Field(M) {
+  const { illuminationBase, illuminationGradient, reflectanceScale, bitDepth } = state.m1;
+  const L = Math.pow(2, bitDepth);
+  const grid = [];
+
+  for (let r = 0; r < M; r++) {
+    const row = [];
+    for (let c = 0; c < M; c++) {
+      const nx = (c / (M - 1)) - 0.5;
+      const ny = (r / (M - 1)) - 0.5;
+
+      // Spatial illumination falloff from upper-left beam source
+      const beamFactor = 1 - illuminationGradient * ((c / (M - 1)) * 0.7 + (r / (M - 1)) * 0.5);
+      const iVal = Math.max(1, illuminationBase * beamFactor);
+
+      // Biomedical tissue phantom reflectance: background parenchyma + dense anatomical structure + small lesion
+      const distOrgan = Math.sqrt(nx * nx * 1.4 + ny * ny);
+      const distLesion = Math.sqrt((nx - 0.16) * (nx - 0.16) + (ny + 0.12) * (ny + 0.12));
+
+      let localReflRatio = 0.55;
+      if (distOrgan < 0.34) localReflRatio = 1.0;
+      if (distLesion < 0.08) localReflRatio = 1.35;
+
+      const rVal = Math.min(1.0, Math.max(0.0, reflectanceScale * localReflRatio));
+      const fContinuous = iVal * rVal;
+
+      // Quantization to L = 2^k gray levels (clamped to [0, 255] dynamic sensor range)
+      const normalized = Math.min(255, Math.max(0, fContinuous)) / 255;
+      const qLevel = Math.round(normalized * (L - 1));
+      const fQuantized = Math.round((qLevel / (L - 1)) * 255);
+
+      row.push({ iVal, rVal, fContinuous, qLevel, fQuantized });
+    }
+    grid.push(row);
+  }
+  return grid;
+}
+
+function renderModule1() {
+  const dict = t().m1;
+  const M = state.m1.gridSize;
+  const k = state.m1.bitDepth;
+  const L = Math.pow(2, k);
+  const totalBits = M * M * k;
+  const totalBytes = (totalBits / 8).toFixed(1);
+
+  document.getElementById('stageFormula').innerHTML = `f(x,y) = i(x,y) · r(x,y) &nbsp;|&nbsp; b = M × N × k = ${totalBits.toLocaleString()} bits`;
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  // Controls
+  document.getElementById('controlBody').innerHTML = `
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.presets}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="applyM1Preset('ex1')" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m1.preset==='ex1'?'bg-teal-50 border-teal-500 text-teal-900 font-semibold':'bg-slate-50 border-slate-200 hover:bg-slate-100'}">${dict.preset1}</button>
+        <button onclick="applyM1Preset('ex2')" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m1.preset==='ex2'?'bg-teal-50 border-teal-500 text-teal-900 font-semibold':'bg-slate-50 border-slate-200 hover:bg-slate-100'}">${dict.preset2}</button>
+        <button onclick="applyM1Preset('ex3')" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m1.preset==='ex3'?'bg-teal-50 border-teal-500 text-teal-900 font-semibold':'bg-slate-50 border-slate-200 hover:bg-slate-100'}">${dict.preset3}</button>
+        <button onclick="applyM1Preset('bio')" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m1.preset==='bio'?'bg-teal-50 border-teal-500 text-teal-900 font-semibold':'bg-slate-50 border-slate-200 hover:bg-slate-100'}">${dict.presetBio}</button>
+      </div>
+    </div>
+
+    <div class="space-y-3 pt-2 border-t border-slate-200">
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.illumLabel}</span>
+          <span class="font-mono-tech font-bold text-teal-700">${state.m1.illuminationBase}</span>
+        </div>
+        <input type="range" min="20" max="255" value="${state.m1.illuminationBase}" class="w-full" oninput="state.m1.illuminationBase=+this.value; state.m1.preset='custom'; renderModule1()">
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.gradLabel}</span>
+          <span class="font-mono-tech font-bold text-teal-700">${Math.round(state.m1.illuminationGradient*100)}%</span>
+        </div>
+        <input type="range" min="0" max="75" value="${Math.round(state.m1.illuminationGradient*100)}" class="w-full" oninput="state.m1.illuminationGradient=this.value/100; state.m1.preset='custom'; renderModule1()">
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.reflLabel}</span>
+          <span class="font-mono-tech font-bold text-teal-700">${state.m1.reflectanceScale.toFixed(2)}</span>
+        </div>
+        <input type="range" min="5" max="100" value="${Math.round(state.m1.reflectanceScale*100)}" class="w-full" oninput="state.m1.reflectanceScale=this.value/100; state.m1.preset='custom'; renderModule1()">
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.samplingLabel}</span>
+          <span class="font-mono-tech font-bold text-navy-900">${M} × ${M}</span>
+        </div>
+        <input type="range" min="8" max="64" step="8" value="${M}" class="w-full" oninput="state.m1.gridSize=+this.value; state.m1.probeX=Math.min(state.m1.probeX, this.value-1); state.m1.probeY=Math.min(state.m1.probeY, this.value-1); renderModule1()">
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.quantLabel}</span>
+          <span class="font-mono-tech font-bold text-navy-900">${k} bit (${L} ${dict.levelsUnit})</span>
+        </div>
+        <input type="range" min="1" max="8" step="1" value="${k}" class="w-full" oninput="state.m1.bitDepth=+this.value; renderModule1()">
+      </div>
+    </div>
+  `;
+
+  const field = computeM1Field(M);
+  const px = Math.min(M - 1, state.m1.probeX);
+  const py = Math.min(M - 1, state.m1.probeY);
+  const sample = field[py][px];
+
+  // Stage Content
+  document.getElementById('stageContent').innerHTML = `
+    <div class="flex flex-col gap-4 h-full">
+      <!-- Top Mode Toggle & Readout Cards -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <button onclick="state.m1.viewMode='2d'; renderModule1()" class="px-3 py-1 rounded-lg text-xs font-bold transition ${state.m1.viewMode==='2d'?'bg-[#0F2342] text-white shadow-xs':'text-slate-600 hover:text-slate-900'}">${dict.view2D}</button>
+          <button onclick="state.m1.viewMode='3d'; renderModule1()" class="px-3 py-1 rounded-lg text-xs font-bold transition ${state.m1.viewMode==='3d'?'bg-[#0F2342] text-white shadow-xs':'text-slate-600 hover:text-slate-900'}">${dict.view3D}</button>
+        </div>
+        <span class="text-xs text-slate-500 font-medium">${state.m1.viewMode === '2d' ? dict.click2DHint : dict.drag3DHint}</span>
+      </div>
+
+      <!-- Main Visual + Telemetry Split -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1 items-center">
+        <div class="md:col-span-7 flex flex-col items-center justify-center bg-slate-950 rounded-xl p-3 border border-slate-800 relative min-h-[320px]">
+          ${state.m1.viewMode === '2d'
+            ? `<canvas id="m1Canvas2D" class="w-full max-w-[360px] aspect-square rounded-lg cursor-crosshair"></canvas>`
+            : `<div id="m1Container3D" class="w-full h-[320px] rounded-lg overflow-hidden cursor-grab active:cursor-grabbing"></div>`
+          }
+        </div>
+
+        <div class="md:col-span-5 space-y-3">
+          <!-- Equation Breakdown Card -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#0F2342] uppercase tracking-wider">${dict.probeTitle}</span>
+              <span class="font-mono-tech text-xs px-2 py-0.5 bg-white border border-slate-200 rounded-md">(${px}, ${py})</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white p-2 rounded-lg border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold math-eq">i(x,y)</div>
+                <div class="font-mono-tech text-sm font-bold text-amber-600">${sample.iVal.toFixed(1)}</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold math-eq">r(x,y)</div>
+                <div class="font-mono-tech text-sm font-bold text-teal-600">${sample.rVal.toFixed(2)}</div>
+              </div>
+              <div class="bg-white p-2 rounded-lg border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold math-eq">f(x,y)</div>
+                <div class="font-mono-tech text-sm font-bold text-[#0F2342]">${sample.fContinuous.toFixed(1)}</div>
+              </div>
+            </div>
+
+            <div class="bg-[#0F2342] text-white p-2.5 rounded-lg text-xs flex items-center justify-between">
+              <span>Quantized Level (<span class="math-eq">L=${L}</span>):</span>
+              <span class="font-mono-tech font-bold text-teal-300">${sample.qLevel} / ${L-1} (${sample.fQuantized})</span>
+            </div>
+          </div>
+
+          <!-- Storage Requirement Card -->
+          <div class="bg-teal-50/60 rounded-xl p-3.5 border border-teal-200/80 space-y-1.5">
+            <div class="text-xs font-bold text-teal-900 uppercase tracking-wider">${dict.storageTitle}</div>
+            <div class="font-mono-tech text-sm font-bold text-[#0F2342]">
+              b = ${M} × ${M} × ${k} = ${totalBits.toLocaleString()} ${dict.bitsUnit}
+            </div>
+            <div class="text-xs text-teal-800 font-medium">
+              ≈ <span class="font-mono-tech font-bold">${totalBytes}</span> ${dict.bytesUnit} (${(totalBytes/1024).toFixed(2)} KB)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (state.m1.viewMode === '2d') {
+    drawM1Canvas2D(field, M, px, py);
+  } else {
+    initM1ThreeJS(field, M);
+  }
+}
+
+function applyM1Preset(type) {
+  state.m1.preset = type;
+  if (type === 'ex1') {
+    state.m1.illuminationBase = 100;
+    state.m1.illuminationGradient = 0;
+    state.m1.reflectanceScale = 0.60;
+    state.m1.probeX = Math.floor(state.m1.gridSize / 2);
+    state.m1.probeY = Math.floor(state.m1.gridSize / 2);
+  } else if (type === 'ex2') {
+    state.m1.illuminationBase = 150;
+    state.m1.illuminationGradient = 0;
+    state.m1.reflectanceScale = 0.40;
+    state.m1.probeX = Math.floor(state.m1.gridSize / 2);
+    state.m1.probeY = Math.floor(state.m1.gridSize / 2);
+  } else if (type === 'ex3') {
+    state.m1.illuminationBase = 250;
+    state.m1.illuminationGradient = 0;
+    state.m1.reflectanceScale = 0.40;
+    state.m1.probeX = Math.floor(state.m1.gridSize / 2);
+    state.m1.probeY = Math.floor(state.m1.gridSize / 2);
+  } else if (type === 'bio') {
+    state.m1.illuminationBase = 210;
+    state.m1.illuminationGradient = 0.35;
+    state.m1.reflectanceScale = 0.72;
+  }
+  renderModule1();
+}
+
+function drawM1Canvas2D(field, M, px, py) {
+  const canvas = document.getElementById('m1Canvas2D');
+  if (!canvas) return;
+  const size = 360;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cellW = size / M;
+
+  for (let r = 0; r < M; r++) {
+    for (let c = 0; c < M; c++) {
+      const val = field[r][c].fQuantized;
+      ctx.fillStyle = `rgb(${val},${val},${val})`;
+      ctx.fillRect(c * cellW, r * cellW, Math.ceil(cellW), Math.ceil(cellW));
+      if (M <= 24) {
+        ctx.strokeStyle = 'rgba(20, 184, 166, 0.18)';
+        ctx.strokeRect(c * cellW, r * cellW, cellW, cellW);
+      }
+    }
+  }
+
+  // Highlight probe pixel
+  ctx.strokeStyle = '#14B8A6';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(px * cellW, py * cellW, cellW, cellW);
+
+  canvas.onclick = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const col = Math.floor(((e.clientX - rect.left) * scaleX) / cellW);
+    const row = Math.floor(((e.clientY - rect.top) * scaleY) / cellW);
+    if (col >= 0 && col < M && row >= 0 && row < M) {
+      state.m1.probeX = col;
+      state.m1.probeY = row;
+      renderModule1();
+    }
+  };
+}
+
+function initM1ThreeJS(field, M) {
+  const container = document.getElementById('m1Container3D');
+  if (!container || typeof THREE === 'undefined') return;
+  container.innerHTML = '';
+
+  const width = container.clientWidth || 400;
+  const height = container.clientHeight || 320;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060D1A);
+
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
+  camera.position.set(0, -14, 12);
+  camera.lookAt(0, 0, 1.5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(width, height);
+  container.appendChild(renderer.domElement);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0x14B8A6, 0.9);
+  dirLight.position.set(8, -10, 15);
+  scene.add(dirLight);
+
+  // Build 3D Surface Geometry from quantized intensity f(x,y)
+  const geom = new THREE.PlaneGeometry(10, 10, M - 1, M - 1);
+  const posAttr = geom.attributes.position;
+  const colors = [];
+
+  for (let i = 0; i < posAttr.count; i++) {
+    const col = i % M;
+    const row = Math.floor(i / M);
+    const val = field[row][col].fQuantized;
+    const zHeight = (val / 255) * 4.2;
+    posAttr.setZ(i, zHeight);
+
+    // Color map: Deep navy to medical teal to bright white
+    const norm = val / 255;
+    colors.push(0.08 + norm * 0.85, 0.25 + norm * 0.72, 0.45 + norm * 0.55);
+  }
+
+  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.45,
+    metalness: 0.1,
+    wireframe: M <= 16
+  });
+
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.rotation.x = threeCtx.rotX;
+  mesh.rotation.z = threeCtx.rotZ;
+  scene.add(mesh);
+
+  const gridHelper = new THREE.GridHelper(11, 11, 0x1E3A5F, 0x0F2342);
+  gridHelper.rotation.x = Math.PI / 2;
+  mesh.add(gridHelper);
+
+  threeCtx = { ...threeCtx, scene, camera, renderer, mesh };
+
+  // Pointer orbit controls
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', (e) => {
+    threeCtx.isDragging = true;
+    threeCtx.prevMouse = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('pointerup', () => { threeCtx.isDragging = false; });
+  dom.addEventListener('pointermove', (e) => {
+    if (!threeCtx.isDragging) return;
+    const dx = e.clientX - threeCtx.prevMouse.x;
+    const dy = e.clientY - threeCtx.prevMouse.y;
+    threeCtx.prevMouse = { x: e.clientX, y: e.clientY };
+    threeCtx.rotZ += dx * 0.01;
+    threeCtx.rotX = Math.max(-1.4, Math.min(0.2, threeCtx.rotX + dy * 0.01));
+    mesh.rotation.z = threeCtx.rotZ;
+    mesh.rotation.x = threeCtx.rotX;
+  });
+
+  function animate() {
+    threeCtx.animId = requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+function resizeThreeJS() {
+  const container = document.getElementById('m1Container3D');
+  if (!container || !threeCtx.renderer || !threeCtx.camera) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w > 0 && h > 0) {
+    threeCtx.camera.aspect = w / h;
+    threeCtx.camera.updateProjectionMatrix();
+    threeCtx.renderer.setSize(w, h);
+  }
+}
+
+/* ============================================================================
+   MODULE 2: MATHEMATICAL MATRIX REPRESENTATION & COORDINATE INDEXING
+   ============================================================================ */
+function renderModule2() {
+  const dict = t().m2;
+  const mat = state.m2.matrices[state.m2.preset];
+  const M = mat.length;
+  const N = mat[0].length;
+  const base = state.m2.indexBase;
+
+  const r = Math.min(M - 1, state.m2.selectedR);
+  const c = Math.min(N - 1, state.m2.selectedC);
+  const val = mat[r][c];
+
+  document.getElementById('stageFormula').innerHTML = `A = [a(i,j)], &nbsp; ${base} ≤ i < ${M + base}, &nbsp; ${base} ≤ j < ${N + base} &nbsp;⇒&nbsp; A[${r + base}, ${c + base}] = ${val}`;
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  document.getElementById('controlBody').innerHTML = `
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.datasetLabel}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="state.m2.preset='lec3x4'; state.m2.selectedR=1; state.m2.selectedC=2; renderModule2()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${state.m2.preset==='lec3x4'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.lec3x4}</button>
+        <button onclick="state.m2.preset='lec4x4'; state.m2.selectedR=0; state.m2.selectedC=0; renderModule2()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${state.m2.preset==='lec4x4'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.lec4x4}</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200">
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.convLabel}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="state.m2.indexBase=0; renderModule2()" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${base===0?'bg-[#0F2342] text-white border-[#0F2342]':'bg-slate-50 border-slate-200'}">${dict.zeroBased}</button>
+        <button onclick="state.m2.indexBase=1; renderModule2()" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${base===1?'bg-[#0F2342] text-white border-[#0F2342]':'bg-slate-50 border-slate-200'}">${dict.oneBased}</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200 space-y-2">
+      <div class="text-xs font-bold text-slate-700">${dict.valLabel}: <span class="font-mono-tech text-teal-700">A[${r+base},${c+base}] = ${val}</span></div>
+      <div class="flex items-center gap-2">
+        <button onclick="updateM2Cell(-5)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">-5</button>
+        <input type="range" min="0" max="255" value="${val}" class="flex-1" oninput="state.m2.matrices[state.m2.preset][${r}][${c}]=+this.value; renderModule2()">
+        <button onclick="updateM2Cell(5)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">+5</button>
+      </div>
+      <p class="text-[11px] text-slate-500">${dict.editHint}</p>
+    </div>
+  `;
+
+  // Render Interactive Matrix + Visual Grayscale Pixel Array Side-by-Side
+  let colHeaders = `<th class="p-2 text-[11px] font-mono-tech text-slate-400">r \\ c</th>`;
+  for (let j = 0; j < N; j++) {
+    colHeaders += `<th class="p-2 text-xs font-mono-tech ${j===c ? 'text-teal-700 font-bold bg-teal-50/70 rounded-t-md' : 'text-slate-500'}">${j + base}</th>`;
+  }
+
+  let rowsHtml = '';
+  for (let i = 0; i < M; i++) {
+    let cells = `<td class="p-2 text-xs font-mono-tech text-center ${i===r ? 'text-teal-700 font-bold bg-teal-50/70 rounded-s-md' : 'text-slate-500'}">${i + base}</td>`;
+    for (let j = 0; j < N; j++) {
+      const cellVal = mat[i][j];
+      const isSelected = i === r && j === c;
+      const isCrosshair = i === r || j === c;
+      cells += `
+        <td onclick="state.m2.selectedR=${i}; state.m2.selectedC=${j}; renderModule2()"
+            class="cursor-pointer border transition-all text-center font-mono-tech text-sm sm:text-base font-bold p-3 sm:p-4 rounded-lg
+            ${isSelected ? 'bg-[#0D9488] text-white border-[#0F2342] ring-2 ring-teal-300 scale-[1.03]' : isCrosshair ? 'bg-teal-50/60 border-teal-200 text-[#0F2342]' : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'}">
+          ${cellVal}
+        </td>
+      `;
+    }
+    rowsHtml += `<tr>${cells}</tr>`;
+  }
+
+  // Visual Rendered Pixel Grid
+  let pixelCells = '';
+  for (let i = 0; i < M; i++) {
+    for (let j = 0; j < N; j++) {
+      const v = Math.min(255, Math.max(0, Math.round((mat[i][j] / 120) * 235)));
+      const isSel = i === r && j === c;
+      pixelCells += `
+        <div onclick="state.m2.selectedR=${i}; state.m2.selectedC=${j}; renderModule2()"
+             style="background-color: rgb(${v},${v},${v});"
+             class="aspect-square flex items-center justify-center cursor-pointer transition border ${isSel ? 'border-teal-400 ring-2 ring-teal-400 z-10' : 'border-slate-700/40'}">
+          <span class="font-mono-tech text-[11px] font-bold px-1 rounded ${v > 125 ? 'text-slate-900 bg-white/60' : 'text-white bg-black/40'}">
+            (${i+base},${j+base})
+          </span>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+      <!-- Mathematical Matrix Representation -->
+      <div class="lg:col-span-7 flex flex-col items-center">
+        <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-teal-800 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
+          <span>↖</span>
+          <span>${dict.originNote}</span>
+        </div>
+        <div class="overflow-x-auto max-w-full p-2 bg-slate-50 rounded-2xl border border-slate-200">
+          <table class="border-separate border-spacing-1.5" dir="ltr">
+            <thead><tr>${colHeaders}</tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Visual Pixel Grid & Coordinate Inspector -->
+      <div class="lg:col-span-5 space-y-3">
+        <div class="bg-slate-900 p-3 rounded-2xl border border-slate-800">
+          <div class="grid gap-0.5 rounded-lg overflow-hidden" style="grid-template-columns: repeat(${N}, minmax(0, 1fr));" dir="ltr">
+            ${pixelCells}
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <span class="text-slate-500 block">${dict.dimLabel}</span>
+            <span class="font-mono-tech font-bold text-[#0F2342]">${M} × ${N}</span>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <span class="text-slate-500 block">${dict.valLabel}</span>
+            <span class="font-mono-tech font-bold text-teal-700">A[${r+base},${c+base}] = ${val}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateM2Cell(delta) {
+  const mat = state.m2.matrices[state.m2.preset];
+  const r = state.m2.selectedR;
+  const c = state.m2.selectedC;
+  mat[r][c] = Math.min(255, Math.max(0, mat[r][c] + delta));
+  renderModule2();
+}
+
+/* ============================================================================
+   MODULE 3: PIXEL NEIGHBORHOODS (N4, ND, N8), ADJACENCY & DIGITAL PATHS
+   ============================================================================ */
+function renderModule3() {
+  const dict = t().m3;
+  const mode = state.m3.subMode;
+
+  document.getElementById('stageFormula').innerHTML =
+    mode === 'neighborhood' ? `N8(p) = N4(p) ∪ ND(p)` :
+    mode === 'connectivity' ? `V = {1} &nbsp;|&nbsp; ${state.m3.adjRule}-adjacency` :
+    `Path: p = p₀, p₁, ..., pₙ = q &nbsp;|&nbsp; Length = n`;
+
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  // Controls
+  let extraControls = '';
+  if (mode === 'connectivity') {
+    extraControls = `
+      <div class="pt-2 border-t border-slate-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.connPresetLabel}</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="state.m3.connPreset='exA'; renderModule3()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.connPreset==='exA'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.exA}</button>
+          <button onclick="state.m3.connPreset='exB'; renderModule3()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.connPreset==='exB'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.exB}</button>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.adjRuleLabel}</label>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="state.m3.adjRule='4'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='4'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adj4}</button>
+          <button onclick="state.m3.adjRule='8'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='8'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adj8}</button>
+          <button onclick="state.m3.adjRule='m'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='m'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adjM}</button>
+        </div>
+      </div>
+    `;
+  } else if (mode === 'path') {
+    extraControls = `
+      <div class="pt-2 border-t border-slate-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.adjRuleLabel}</label>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="state.m3.adjRule='4'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='4'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adj4}</button>
+          <button onclick="state.m3.adjRule='8'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='8'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adj8}</button>
+          <button onclick="state.m3.adjRule='m'; renderModule3()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${state.m3.adjRule==='m'?'bg-[#0F2342] text-white':'bg-slate-50 border-slate-200'}">${dict.adjM}</button>
+        </div>
+      </div>
+      <button onclick="resetM3PathGrid()" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">Reset Worked Example (S → T)</button>
+    `;
+  }
+
+  document.getElementById('controlBody').innerHTML = `
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.modeLabel}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="state.m3.subMode='neighborhood'; renderModule3()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${mode==='neighborhood'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.modeN}</button>
+        <button onclick="state.m3.subMode='connectivity'; renderModule3()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${mode==='connectivity'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.modeC}</button>
+        <button onclick="state.m3.subMode='path'; renderModule3()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${mode==='path'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.modeP}</button>
+      </div>
+    </div>
+    ${extraControls}
+  `;
+
+  if (mode === 'neighborhood') {
+    renderM3Neighborhood(dict);
+  } else if (mode === 'connectivity') {
+    renderM3Connectivity(dict);
+  } else {
+    renderM3Path(dict);
+  }
+}
+
+function renderM3Neighborhood(dict) {
+  const N = 5;
+  const cr = state.m3.centerR;
+  const cc = state.m3.centerC;
+
+  let gridHtml = '';
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const dr = Math.abs(r - cr);
+      const dc = Math.abs(c - cc);
+      let cls = 'bg-white border-slate-200 text-slate-500';
+      let tag = '';
+      if (dr === 0 && dc === 0) {
+        cls = 'bg-[#0F2342] text-white border-[#0F2342] ring-2 ring-teal-400';
+        tag = 'P';
+      } else if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+        cls = 'bg-teal-500 text-white border-teal-600';
+        tag = 'N4';
+      } else if (dr === 1 && dc === 1) {
+        cls = 'bg-amber-100 text-amber-900 border-amber-400';
+        tag = 'ND';
+      }
+
+      gridHtml += `
+        <div onclick="state.m3.centerR=${r}; state.m3.centerC=${c}; renderModule3()"
+             class="aspect-square rounded-xl border flex flex-col items-center justify-center cursor-pointer transition hover:scale-[1.03] ${cls}">
+          <span class="text-xs sm:text-sm font-bold">${tag || '·'}</span>
+          <span class="font-mono-tech text-[10px] opacity-80">(${r},${c})</span>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
+      <div class="md:col-span-6 flex justify-center">
+        <div class="grid grid-cols-5 gap-2 w-full max-w-[330px] p-3 bg-slate-50 rounded-2xl border border-slate-200" dir="ltr">
+          ${gridHtml}
+        </div>
+      </div>
+
+      <div class="md:col-span-6 space-y-3 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-[#0F2342] text-white font-semibold">${dict.legendP}: (${cr},${cc})</span>
+          <span class="px-2.5 py-1 rounded-lg bg-teal-500 text-white font-semibold">${dict.legendN4}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-400 font-semibold">${dict.legendND}</span>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 font-mono-tech">
+          <div><strong class="text-teal-700">N4(p)</strong> = { (${cr-1},${cc}), (${cr+1},${cc}), (${cr},${cc-1}), (${cr},${cc+1}) }</div>
+          <div><strong class="text-amber-700">ND(p)</strong> = { (${cr-1},${cc-1}), (${cr-1},${cc+1}), (${cr+1},${cc-1}), (${cr+1},${cc+1}) }</div>
+          <div><strong class="text-[#0F2342]">N8(p)</strong> = N4(p) ∪ ND(p) (8 neighbors)</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function arePixelsAdjacent(grid, r1, c1, r2, c2, rule) {
+  if (grid[r1][c1] !== 1 || grid[r2][c2] !== 1) return false;
+  const dr = Math.abs(r1 - r2);
+  const dc = Math.abs(c1 - c2);
+  if (dr === 0 && dc === 0) return false;
+  if (dr + dc === 1) return true; // 4-adjacent satisfies 4, 8, and m
+  if (dr === 1 && dc === 1) {
+    if (rule === '8') return true;
+    if (rule === 'm') {
+      // Shared N4 neighbors of (r1,c1) and (r2,c2) are (r1,c2) and (r2,c1)
+      return grid[r1][c2] === 0 && grid[r2][c1] === 0;
+    }
+  }
+  return false;
+}
+
+function renderM3Connectivity(dict) {
+  const grid = state.m3.connPreset === 'exA' ? state.m3.connGridExA : state.m3.connGridExB;
+  const R = grid.length;
+  const C = grid[0].length;
+  const rule = state.m3.adjRule;
+
+  // Connected Components via BFS
+  const visited = Array.from({ length: R }, () => Array(C).fill(0));
+  let compId = 0;
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      if (grid[r][c] === 1 && visited[r][c] === 0) {
+        compId++;
+        const q = [[r, c]];
+        visited[r][c] = compId;
+        while (q.length > 0) {
+          const [cr, cc] = q.shift();
+          for (let nr = 0; nr < R; nr++) {
+            for (let nc = 0; nc < C; nc++) {
+              if (visited[nr][nc] === 0 && arePixelsAdjacent(grid, cr, cc, nr, nc, rule)) {
+                visited[nr][nc] = compId;
+                q.push([nr, nc]);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const palette = ['bg-white text-slate-400', 'bg-teal-600 text-white', 'bg-amber-500 text-white', 'bg-indigo-600 text-white', 'bg-rose-600 text-white'];
+
+  let cellsHtml = '';
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const cid = visited[r][c];
+      const colorCls = cid === 0 ? 'bg-slate-100 text-slate-400 border-slate-200' : `${palette[(cid - 1) % (palette.length - 1) + 1]} border-slate-900/20 shadow-xs`;
+      cellsHtml += `
+        <div onclick="toggleConnCell(${r},${c})"
+             class="aspect-square rounded-xl border flex flex-col items-center justify-center cursor-pointer transition hover:scale-[1.03] ${colorCls}">
+          <span class="text-lg font-mono-tech font-bold">${grid[r][c]}</span>
+          ${cid > 0 ? `<span class="text-[10px] font-semibold">Region #${cid}</span>` : ''}
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
+      <div class="md:col-span-6 flex flex-col items-center">
+        <div class="grid grid-cols-3 gap-2.5 w-full max-w-[270px] p-3 bg-slate-50 rounded-2xl border border-slate-200" dir="ltr">
+          ${cellsHtml}
+        </div>
+        <span class="text-[11px] text-slate-500 mt-2">${dict.customToggle}</span>
+      </div>
+
+      <div class="md:col-span-6 space-y-3">
+        <div class="bg-[#0F2342] text-white p-4 rounded-2xl flex items-center justify-between">
+          <div>
+            <div class="text-xs text-teal-300 font-semibold">${dict.componentsFound} (${rule}-adjacency)</div>
+            <div class="text-2xl font-mono-tech font-bold mt-0.5">${compId}</div>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-white/10 font-mono-tech text-xs">V = {1}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleConnCell(r, c) {
+  const grid = state.m3.connPreset === 'exA' ? state.m3.connGridExA : state.m3.connGridExB;
+  grid[r][c] = grid[r][c] === 1 ? 0 : 1;
+  renderModule3();
+}
+
+function resetM3PathGrid() {
+  state.m3.pathGrid = [
+    [1, 1, 0, 0],
+    [0, 1, 1, 0],
+    [0, 0, 1, 1]
+  ];
+  renderModule3();
+}
+
+function renderM3Path(dict) {
+  const grid = state.m3.pathGrid;
+  const R = grid.length;
+  const C = grid[0].length;
+  const rule = state.m3.adjRule;
+  const [sr, sc] = state.m3.startPos;
+  const [tr, tc] = state.m3.targetPos;
+
+  // Shortest Path BFS
+  const parent = Array.from({ length: R }, () => Array(C).fill(null));
+  const visited = Array.from({ length: R }, () => Array(C).fill(false));
+  const q = [[sr, sc]];
+  visited[sr][sc] = true;
+  let found = false;
+
+  while (q.length > 0) {
+    const [cr, cc] = q.shift();
+    if (cr === tr && cc === tc) {
+      found = true;
+      break;
+    }
+    for (let nr = 0; nr < R; nr++) {
+      for (let nc = 0; nc < C; nc++) {
+        if (!visited[nr][nc] && arePixelsAdjacent(grid, cr, cc, nr, nc, rule)) {
+          visited[nr][nc] = true;
+          parent[nr][nc] = [cr, cc];
+          q.push([nr, nc]);
+        }
+      }
+    }
+  }
+
+  const pathCoords = [];
+  if (found) {
+    let curr = [tr, tc];
+    while (curr) {
+      pathCoords.unshift(curr);
+      curr = parent[curr[0]][curr[1]];
+    }
+  }
+
+  const inPath = (r, c) => pathCoords.findIndex(([pr, pc]) => pr === r && pc === c);
+
+  let cellsHtml = '';
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const pIdx = inPath(r, c);
+      const isS = r === sr && c === sc;
+      const isT = r === tr && c === tc;
+      let cls = grid[r][c] === 1 ? 'bg-white border-slate-300 text-slate-800' : 'bg-slate-100 border-slate-200 text-slate-400';
+      if (pIdx !== -1) {
+        cls = 'bg-teal-600 text-white border-teal-800 shadow-xs';
+      }
+      if (isS || isT) {
+        cls = 'bg-[#0F2342] text-white border-teal-400 ring-2 ring-teal-400';
+      }
+
+      cellsHtml += `
+        <div onclick="togglePathCell(${r},${c})"
+             class="aspect-square rounded-xl border flex flex-col items-center justify-center cursor-pointer transition ${cls}">
+          <span class="font-mono-tech text-sm font-bold">${isS ? 'S=1' : isT ? 'T=1' : grid[r][c]}</span>
+          <span class="font-mono-tech text-[10px] opacity-80">(${r},${c})</span>
+        </div>
+      `;
+    }
+  }
+
+  const pathSeqStr = found ? pathCoords.map(([pr, pc]) => `(${pr},${pc})`).join(' → ') : '—';
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-auto">
+      <div class="md:col-span-6 flex flex-col items-center">
+        <div class="grid grid-cols-4 gap-2 w-full max-w-[330px] p-3 bg-slate-50 rounded-2xl border border-slate-200" dir="ltr">
+          ${cellsHtml}
+        </div>
+        <span class="text-[11px] text-slate-500 mt-2">${dict.customToggle}</span>
+      </div>
+
+      <div class="md:col-span-6 space-y-3 text-xs">
+        <div class="p-3.5 rounded-xl border ${found ? 'bg-teal-50 border-teal-300 text-teal-950' : 'bg-rose-50 border-rose-200 text-rose-900'}">
+          <div class="font-bold text-sm mb-1">${found ? dict.pathFound : dict.noPath} (${rule}-path)</div>
+          <div>${dict.pathLength}: <span class="font-mono-tech font-bold text-base">${found ? pathCoords.length - 1 : '∞'}</span></div>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 font-mono-tech text-xs break-all">
+          ${pathSeqStr}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function togglePathCell(r, c) {
+  if ((r === 0 && c === 0) || (r === 2 && c === 3)) return;
+  state.m3.pathGrid[r][c] = state.m3.pathGrid[r][c] === 1 ? 0 : 1;
+  renderModule3();
+}
+
+/* ============================================================================
+   MODULE 4: DISTANCE MEASURES BETWEEN PIXELS (DE, D4, D8)
+   ============================================================================ */
+function renderModule4() {
+  const dict = t().m4;
+  const [px, py] = state.m4.p;
+  const [qx, qy] = state.m4.q;
+
+  const dx = Math.abs(px - qx);
+  const dy = Math.abs(py - qy);
+  const dE = Math.sqrt(dx * dx + dy * dy);
+  const d4 = dx + dy;
+  const d8 = Math.max(dx, dy);
+
+  document.getElementById('stageFormula').innerHTML =
+    `DE = ${dE.toFixed(2)} &nbsp;|&nbsp; D4 = ${d4} &nbsp;|&nbsp; D8 = ${d8}`;
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  document.getElementById('controlBody').innerHTML = `
+    <button onclick="state.m4.p=[2,3]; state.m4.q=[5,7]; renderModule4()" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 transition">
+      ${dict.resetLecture}
+    </button>
+
+    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-xs">
+      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        <div class="font-bold text-teal-700 mb-1">${dict.pLabel}</div>
+        <div class="flex items-center gap-1.5 font-mono-tech">
+          x:<input type="number" min="0" max="8" value="${px}" class="w-11 px-1 py-0.5 border rounded" onchange="state.m4.p[0]=Math.min(8,Math.max(0,+this.value)); renderModule4()">
+          y:<input type="number" min="0" max="8" value="${py}" class="w-11 px-1 py-0.5 border rounded" onchange="state.m4.p[1]=Math.min(8,Math.max(0,+this.value)); renderModule4()">
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        <div class="font-bold text-[#0F2342] mb-1">${dict.qLabel}</div>
+        <div class="flex items-center gap-1.5 font-mono-tech">
+          s:<input type="number" min="0" max="8" value="${qx}" class="w-11 px-1 py-0.5 border rounded" onchange="state.m4.q[0]=Math.min(8,Math.max(0,+this.value)); renderModule4()">
+          t:<input type="number" min="0" max="8" value="${qy}" class="w-11 px-1 py-0.5 border rounded" onchange="state.m4.q[1]=Math.min(8,Math.max(0,+this.value)); renderModule4()">
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200">
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.ringsLabel}</label>
+      <div class="grid grid-cols-2 gap-1.5 text-xs">
+        <button onclick="state.m4.showRings='none'; renderModule4()" class="py-1.5 px-2 rounded-lg border font-semibold ${state.m4.showRings==='none'?'bg-[#0F2342] text-white':'bg-slate-50'}">${dict.ringNone}</button>
+        <button onclick="state.m4.showRings='DE'; renderModule4()" class="py-1.5 px-2 rounded-lg border font-semibold ${state.m4.showRings==='DE'?'bg-[#0F2342] text-white':'bg-slate-50'}">${dict.ringDE}</button>
+        <button onclick="state.m4.showRings='D4'; renderModule4()" class="py-1.5 px-2 rounded-lg border font-semibold ${state.m4.showRings==='D4'?'bg-[#0F2342] text-white':'bg-slate-50'}">${dict.ringD4}</button>
+        <button onclick="state.m4.showRings='D8'; renderModule4()" class="py-1.5 px-2 rounded-lg border font-semibold ${state.m4.showRings==='D8'?'bg-[#0F2342] text-white':'bg-slate-50'}">${dict.ringD8}</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center my-auto">
+      <div class="md:col-span-6 flex flex-col items-center">
+        <canvas id="m4Canvas" class="w-full max-w-[360px] aspect-square rounded-2xl border border-slate-200 bg-white shadow-2xs cursor-pointer"></canvas>
+        <span class="text-[11px] text-slate-500 mt-2 text-center">${dict.dragHint}</span>
+      </div>
+
+      <div class="md:col-span-6 space-y-3">
+        <!-- Euclidean Card -->
+        <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-rose-900">Euclidean Distance (DE)</span>
+            <span class="font-mono-tech text-lg font-bold text-rose-700">${dE.toFixed(2)}</span>
+          </div>
+          <div class="font-mono-tech text-xs text-rose-800 mt-1">
+            DE = √[(${px}-${qx})² + (${py}-${qy})²] = √(${dx*dx + dy*dy})
+          </div>
+        </div>
+
+        <!-- City-Block Card -->
+        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-amber-900">City-Block Distance (D4)</span>
+            <span class="font-mono-tech text-lg font-bold text-amber-700">${d4}</span>
+          </div>
+          <div class="font-mono-tech text-xs text-amber-800 mt-1">
+            D4 = |${px}-${qx}| + |${py}-${qy}| = ${dx} + ${dy} = ${d4}
+          </div>
+        </div>
+
+        <!-- Chessboard Card -->
+        <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-teal-900">Chessboard Distance (D8)</span>
+            <span class="font-mono-tech text-lg font-bold text-teal-700">${d8}</span>
+          </div>
+          <div class="font-mono-tech text-xs text-teal-800 mt-1">
+            D8 = max(|${px}-${qx}|, |${py}-${qy}|) = max(${dx}, ${dy}) = ${d8}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  drawM4Canvas();
+}
+
+function drawM4Canvas() {
+  const canvas = document.getElementById('m4Canvas');
+  if (!canvas) return;
+  const size = 360;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const N = 9;
+  const cell = size / N;
+  const [px, py] = state.m4.p;
+  const [qx, qy] = state.m4.q;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Draw optional distance contour heatmap around p
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (state.m4.showRings !== 'none') {
+        const dx = Math.abs(c - px);
+        const dy = Math.abs(r - py);
+        const dist = state.m4.showRings === 'D4' ? dx + dy : state.m4.showRings === 'D8' ? Math.max(dx, dy) : Math.round(Math.sqrt(dx*dx + dy*dy));
+        const alpha = Math.max(0.05, 0.38 - dist * 0.05);
+        ctx.fillStyle = `rgba(13, 148, 136, ${alpha})`;
+        ctx.fillRect(c * cell, r * cell, cell, cell);
+      }
+
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(c * cell, r * cell, cell, cell);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px JetBrains Mono';
+      ctx.fillText(`${c},${r}`, c * cell + 4, r * cell + 12);
+    }
+  }
+
+  const center = (coord) => coord * cell + cell / 2;
+
+  // 1. Draw D4 Manhattan Path (Amber dashed)
+  ctx.save();
+  ctx.strokeStyle = '#D97706';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(center(px), center(py));
+  ctx.lineTo(center(qx), center(py));
+  ctx.lineTo(center(qx), center(qy));
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Draw D8 Chessboard Path (Teal solid)
+  ctx.save();
+  ctx.strokeStyle = '#0D9488';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  let cx = px, cy = py;
+  ctx.moveTo(center(cx), center(cy));
+  while (cx !== qx || cy !== qy) {
+    if (cx < qx) cx++; else if (cx > qx) cx--;
+    if (cy < qy) cy++; else if (cy > qy) cy--;
+    ctx.lineTo(center(cx), center(cy));
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Draw DE Straight Line (Rose solid)
+  ctx.save();
+  ctx.strokeStyle = '#E11D48';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(center(px), center(py));
+  ctx.lineTo(center(qx), center(qy));
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw P and Q markers
+  const drawNode = (x, y, label, bg) => {
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(center(x), center(y), 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 12px JetBrains Mono';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, center(x), center(y));
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  };
+
+  drawNode(px, py, 'P', '#0D9488');
+  drawNode(qx, qy, 'Q', '#0F2342');
+
+  // Interactive Pointer Dragging
+  const getGridPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.min(8, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * N)));
+    const gy = Math.min(8, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * N)));
+    return [gx, gy];
+  };
+
+  canvas.onpointerdown = (e) => {
+    const [gx, gy] = getGridPos(e);
+    if (gx === px && gy === py) state.m4.activeDrag = 'p';
+    else if (gx === qx && gy === qy) state.m4.activeDrag = 'q';
+    else {
+      // Move nearest node
+      const distP = Math.hypot(gx - px, gy - py);
+      const distQ = Math.hypot(gx - qx, gy - qy);
+      if (distP <= distQ) state.m4.p = [gx, gy];
+      else state.m4.q = [gx, gy];
+      renderModule4();
+    }
+  };
+
+  canvas.onpointermove = (e) => {
+    if (!state.m4.activeDrag) return;
+    const [gx, gy] = getGridPos(e);
+    if (state.m4.activeDrag === 'p') state.m4.p = [gx, gy];
+    else state.m4.q = [gx, gy];
+    renderModule4();
+  };
+
+  canvas.onpointerup = () => { state.m4.activeDrag = null; };
+}
+
+/* ============================================================================
+   MODULE 5: IMAGE FILES & LOSSY VS LOSSLESS COMPRESSION
+   ============================================================================ */
+function generateBiomedicalPhantom(size, modality) {
+  const data = new Uint8Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (x / size) - 0.5;
+      const ny = (y / size) - 0.5;
+      let val = 20;
+
+      if (modality === 'xray') {
+        // Synthetic Chest X-ray phantom (ribcage + lung fields + cardiac silhouette + fine nodule)
+        const thorax = (nx * nx) / 0.17 + (ny * ny) / 0.21;
+        if (thorax < 1.0) {
+          val = 85;
+          const leftLung = ((nx + 0.16) ** 2) / 0.024 + (ny ** 2) / 0.09;
+          const rightLung = ((nx - 0.16) ** 2) / 0.024 + (ny ** 2) / 0.09;
+          if (leftLung < 1.0 || rightLung < 1.0) {
+            val = 38 + Math.sin(ny * 42) * 14; // Ribs & lung parenchyma
+          }
+          // Spine & heart
+          if (Math.abs(nx) < 0.045) val = 195;
+          if (((nx + 0.06) ** 2) / 0.015 + ((ny - 0.06) ** 2) / 0.022 < 1.0) val = 175;
+          // Subtle diagnostic micro-calcification
+          if (Math.hypot(nx - 0.15, ny + 0.05) < 0.022) val = 148;
+        }
+      } else {
+        // Synthetic Brain MRI T1 slice (skull + cortex + ventricles + lesion)
+        const skull = (nx * nx) / 0.14 + (ny * ny) / 0.18;
+        if (skull < 1.0) {
+          val = 215; // Bright bone/fat
+          if (skull < 0.84) val = 128; // Gray matter
+          if (skull < 0.68) val = 158; // White matter
+          // Lateral ventricles
+          if (((Math.abs(nx) - 0.06) ** 2) / 0.002 + (ny ** 2) / 0.018 < 1.0) val = 32;
+          // Subtle focal lesion
+          if (Math.hypot(nx - 0.14, ny - 0.08) < 0.028) val = 92;
+        }
+      }
+      data[y * size + x] = Math.min(255, Math.max(0, Math.round(val)));
+    }
+  }
+  return data;
+}
+
+function simulateCompression(orig, size, format, quality) {
+  const out = new Uint8Array(orig.length);
+  if (format !== 'JPEG') {
+    out.set(orig);
+    return out;
+  }
+
+  // Simulate 8x8 block quantization artifacts characteristic of lossy JPEG
+  const blockSize = 8;
+  const qStep = Math.max(2, Math.round((105 - quality) * 0.65));
+
+  for (let by = 0; by < size; by += blockSize) {
+    for (let bx = 0; bx < size; bx += blockSize) {
+      let sum = 0;
+      let count = 0;
+      for (let y = by; y < Math.min(size, by + blockSize); y++) {
+        for (let x = bx; x < Math.min(size, bx + blockSize); x++) {
+          sum += orig[y * size + x];
+          count++;
+        }
+      }
+      const mean = sum / count;
+      const blend = Math.max(0, (100 - quality) / 115);
+
+      for (let y = by; y < Math.min(size, by + blockSize); y++) {
+        for (let x = bx; x < Math.min(size, bx + blockSize); x++) {
+          const raw = orig[y * size + x];
+          const coarse = Math.round(raw / qStep) * qStep;
+          const blocky = coarse * (1 - blend * 0.55) + mean * (blend * 0.55);
+          out[y * size + x] = Math.min(255, Math.max(0, Math.round(blocky)));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function renderModule5() {
+  const dict = t().m5;
+  const fmt = state.m5.format;
+  const size = 128;
+  const orig = generateBiomedicalPhantom(size, state.m5.modality);
+  const comp = simulateCompression(orig, size, fmt, state.m5.jpegQuality);
+
+  let maxErr = 0;
+  let sqErrSum = 0;
+  for (let i = 0; i < orig.length; i++) {
+    const diff = Math.abs(orig[i] - comp[i]);
+    if (diff > maxErr) maxErr = diff;
+    sqErrSum += diff * diff;
+  }
+  const mse = (sqErrSum / orig.length).toFixed(2);
+
+  const rawBytes = size * size;
+  const estBytes =
+    fmt === 'BMP' ? rawBytes + 54 :
+    fmt === 'PNG' ? Math.round(rawBytes * 0.48) :
+    fmt === 'TIFF' ? Math.round(rawBytes * 0.55) :
+    Math.round(rawBytes * (0.04 + (state.m5.jpegQuality / 100) * 0.22));
+
+  const compLabel =
+    fmt === 'JPEG' ? dict.lossy :
+    fmt === 'BMP' ? dict.uncompressed :
+    dict.lossless;
+
+  document.getElementById('stageFormula').innerHTML = `${fmt} &nbsp;|&nbsp; MSE = ${mse} &nbsp;|&nbsp; Max |ΔI| = ${maxErr}`;
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  document.getElementById('controlBody').innerHTML = `
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.modalityLabel}</label>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="state.m5.modality='xray'; renderModule5()" class="py-1.5 px-2 rounded-lg text-xs font-semibold border ${state.m5.modality==='xray'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50'}">${dict.xray}</button>
+        <button onclick="state.m5.modality='mri'; renderModule5()" class="py-1.5 px-2 rounded-lg text-xs font-semibold border ${state.m5.modality==='mri'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50'}">${dict.mri}</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200">
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.formatLabel}</label>
+      <div class="grid grid-cols-4 gap-1.5 font-mono-tech">
+        ${['PNG', 'TIFF', 'BMP', 'JPEG'].map(f => `
+          <button onclick="state.m5.format='${f}'; renderModule5()" class="py-1.5 rounded-lg text-xs font-bold border ${fmt===f?'bg-[#0F2342] text-white border-[#0F2342]':'bg-slate-50 text-slate-700'}">${f}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    ${fmt === 'JPEG' ? `
+      <div class="pt-2 border-t border-slate-200">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-700">${dict.qualityLabel}</span>
+          <span class="font-mono-tech font-bold text-rose-600">${state.m5.jpegQuality}%</span>
+        </div>
+        <input type="range" min="5" max="95" value="${state.m5.jpegQuality}" class="w-full" oninput="state.m5.jpegQuality=+this.value; renderModule5()">
+      </div>
+    ` : ''}
+
+    <div class="pt-2 border-t border-slate-200">
+      <div class="flex justify-between text-xs mb-1">
+        <span class="font-semibold text-slate-700">${dict.splitLabel}</span>
+        <span class="font-mono-tech font-bold text-teal-700">${state.m5.splitPercent}%</span>
+      </div>
+      <input type="range" min="0" max="100" value="${state.m5.splitPercent}" class="w-full" oninput="state.m5.splitPercent=+this.value; renderModule5()">
+    </div>
+
+    <label class="flex items-center gap-2 pt-2 border-t border-slate-200 cursor-pointer text-xs font-semibold text-slate-700">
+      <input type="checkbox" ${state.m5.showDiffMap ? 'checked' : ''} onchange="state.m5.showDiffMap=this.checked; renderModule5()" class="rounded text-teal-600">
+      <span>${dict.diffLabel}</span>
+    </label>
+  `;
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center my-auto">
+      <div class="md:col-span-6 flex flex-col items-center">
+        <div class="relative w-full max-w-[330px] aspect-square rounded-2xl overflow-hidden border border-slate-800 bg-black shadow-sm">
+          <canvas id="m5Canvas" class="w-full h-full block"></canvas>
+          <div class="absolute top-2 left-2 bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded">${dict.origSide}</div>
+          <div class="absolute top-2 right-2 bg-teal-700/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded">${fmt}</div>
+        </div>
+      </div>
+
+      <div class="md:col-span-6 space-y-3 text-xs">
+        <div class="p-3.5 rounded-xl border ${fmt === 'JPEG' ? 'bg-amber-50/80 border-amber-300' : 'bg-teal-50/80 border-teal-300'}">
+          <div class="text-[11px] uppercase font-bold tracking-wider opacity-75">${dict.compressionType}</div>
+          <div class="text-sm font-bold mt-0.5 ${fmt === 'JPEG' ? 'text-amber-950' : 'text-teal-950'}">${compLabel}</div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">${dict.estSize}</div>
+            <div class="font-mono-tech font-bold text-sm text-[#0F2342] mt-0.5">${(estBytes/1024).toFixed(1)} KB</div>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">${dict.mseLabel}</div>
+            <div class="font-mono-tech font-bold text-sm ${mse > 0 ? 'text-rose-600' : 'text-teal-700'} mt-0.5">${mse}</div>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div class="text-[11px] text-slate-500">${dict.maxError}</div>
+            <div class="font-mono-tech font-bold text-sm ${maxErr > 0 ? 'text-rose-600' : 'text-teal-700'} mt-0.5">${maxErr}</div>
+          </div>
+        </div>
+
+        <!-- Compact Comparison Reference Table -->
+        <div class="overflow-hidden rounded-xl border border-slate-200">
+          <table class="w-full text-left text-[11px]" dir="ltr">
+            <thead class="bg-[#0F2342] text-white">
+              <tr><th class="p-2">Format</th><th class="p-2">Compression</th><th class="p-2">Biomedical Use</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              <tr class="${fmt==='PNG'?'bg-teal-50 font-semibold':''}"><td class="p-1.5 font-mono-tech font-bold">PNG</td><td class="p-1.5">Lossless</td><td class="p-1.5">Masks, diagrams, exact pixels</td></tr>
+              <tr class="${fmt==='TIFF'?'bg-teal-50 font-semibold':''}"><td class="p-1.5 font-mono-tech font-bold">TIFF</td><td class="p-1.5">Lossless / Lossy</td><td class="p-1.5">Microscopy, scientific workflows</td></tr>
+              <tr class="${fmt==='BMP'?'bg-teal-50 font-semibold':''}"><td class="p-1.5 font-mono-tech font-bold">BMP</td><td class="p-1.5">Uncompressed</td><td class="p-1.5">Raw uncompressed bitmap</td></tr>
+              <tr class="${fmt==='JPEG'?'bg-amber-50 font-semibold':''}"><td class="p-1.5 font-mono-tech font-bold">JPEG</td><td class="p-1.5">Lossy</td><td class="p-1.5">Web / non-quantitative display</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  drawM5Canvas(orig, comp, size);
+}
+
+function drawM5Canvas(orig, comp, size) {
+  const canvas = document.getElementById('m5Canvas');
+  if (!canvas) return;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.createImageData(size, size);
+  const splitX = Math.round((state.m5.splitPercent / 100) * size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      const p = idx * 4;
+      if (state.m5.showDiffMap) {
+        const err = Math.min(255, Math.abs(orig[idx] - comp[idx]) * 8);
+        imgData.data[p] = err;
+        imgData.data[p + 1] = Math.round(err * 0.25);
+        imgData.data[p + 2] = 40;
+        imgData.data[p + 3] = 255;
+      } else {
+        const val = x < splitX ? orig[idx] : comp[idx];
+        imgData.data[p] = val;
+        imgData.data[p + 1] = val;
+        imgData.data[p + 2] = val;
+        imgData.data[p + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  if (!state.m5.showDiffMap) {
+    ctx.strokeStyle = '#14B8A6';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(splitX, 0);
+    ctx.lineTo(splitX, size);
+    ctx.stroke();
+  }
+}
+
+/* ============================================================================
+   MODULE 6: HISTOGRAM EQUALIZATION & HISTOGRAM MATCHING (SPECIFICATION)
+   ============================================================================ */
+function computeHistogramTable(counts, L) {
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
+  let cum = 0;
+  return counts.map((cnt, rk) => {
+    cum += cnt;
+    const pdf = cnt / total;
+    const cdf = cum / total;
+    const sk = Math.round((L - 1) * cdf);
+    return { rk, cnt, cum, pdf, cdf, sk };
+  });
+}
+
+function generateLowContrastScan(size, type) {
+  const pixels = new Uint8Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (x / size) - 0.5;
+      const ny = (y / size) - 0.5;
+      let base = 42;
+      if (type === 'xray_low') {
+        // Compressed narrow mid-gray contrast [45..105]
+        const chest = (nx * nx) / 0.18 + (ny * ny) / 0.22 < 1.0;
+        if (chest) {
+          base = 68;
+          if (Math.abs(nx) < 0.05) base = 98;
+          if (Math.hypot(nx - 0.14, ny) < 0.09) base = 52;
+          if (Math.hypot(nx + 0.14, ny) < 0.09) base = 54;
+        }
+      } else {
+        // Underexposed dark MRI [12..68]
+        const brain = (nx * nx) / 0.15 + (ny * ny) / 0.19 < 1.0;
+        if (brain) {
+          base = 38;
+          if ((nx * nx) / 0.10 + (ny * ny) / 0.13 < 1.0) base = 56;
+          if (Math.hypot(nx, ny) < 0.05) base = 18;
+        }
+      }
+      pixels[y * size + x] = Math.min(255, Math.max(0, base));
+    }
+  }
+  return pixels;
+}
+
+function renderModule6() {
+  const dict = t().m6;
+  const isMatch = state.m6.mode === 'matching';
+  const ds = state.m6.dataset;
+
+  document.getElementById('stageFormula').innerHTML = isMatch
+    ? `s = T(r) = round[(L-1)·CDFr(r)], &nbsp; z = G⁻¹(s)`
+    : `sₖ = round[(L - 1) × CDF(rₖ)]`;
+  document.getElementById('stageInsightText').textContent = dict.insight;
+
+  document.getElementById('controlBody').innerHTML = `
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.techniqueLabel}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="state.m6.mode='equalization'; renderModule6()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${!isMatch?'bg-[#0F2342] text-white border-[#0F2342]':'bg-slate-50 border-slate-200'}">${dict.eqTab}</button>
+        <button onclick="state.m6.mode='matching'; renderModule6()" class="text-start px-3 py-2 rounded-lg text-xs font-semibold border ${isMatch?'bg-[#0F2342] text-white border-[#0F2342]':'bg-slate-50 border-slate-200'}">${dict.matchTab}</button>
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200">
+      <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.datasetLabel}</label>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button onclick="state.m6.dataset='lecture8'; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${ds==='lecture8'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.dsLecture}</button>
+        <button onclick="state.m6.dataset='xray_low'; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${ds==='xray_low'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.dsXray}</button>
+        <button onclick="state.m6.dataset='mri_dark'; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-semibold border ${ds==='mri_dark'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50 border-slate-200'}">${dict.dsMri}</button>
+      </div>
+    </div>
+
+    ${isMatch ? `
+      <div class="pt-2 border-t border-slate-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">${dict.targetLabel}</label>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="state.m6.targetPreset='lecture_target'; state.m6.lecTargetCounts=[2,2,3,3,2,2,1,1]; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m6.targetPreset==='lecture_target'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50'}">${dict.tLecture}</button>
+          <button onclick="state.m6.targetPreset='bright'; state.m6.lecTargetCounts=[0,0,1,2,3,4,3,3]; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m6.targetPreset==='bright'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50'}">${dict.tBright}</button>
+          <button onclick="state.m6.targetPreset='bimodal'; state.m6.lecTargetCounts=[4,3,1,0,0,1,3,4]; renderModule6()" class="text-start px-3 py-1.5 rounded-lg text-xs font-medium border ${state.m6.targetPreset==='bimodal'?'bg-teal-50 border-teal-500 text-teal-900':'bg-slate-50'}">${dict.tBimodal}</button>
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  if (ds === 'lecture8') {
+    renderM6LectureWorkedExample(dict, isMatch);
+  } else {
+    renderM6BiomedicalScan(dict, isMatch, ds);
+  }
+}
+
+function renderM6LectureWorkedExample(dict, isMatch) {
+  const L = 8;
+  const inTable = computeHistogramTable(state.m6.lecInputCounts, L);
+  const targetTable = computeHistogramTable(state.m6.lecTargetCounts, L);
+
+  // Map sk -> closest G(zq) if matching
+  const mappings = inTable.map(row => {
+    if (!isMatch) return row.sk;
+    let bestZq = 0;
+    let minDiff = Infinity;
+    for (let zq = 0; zq < L; zq++) {
+      const diff = Math.abs(targetTable[zq].sk - row.sk);
+      if (diff < minDiff) {
+        minDiff = diff;
+        bestZq = zq;
+      }
+    }
+    return bestZq;
+  });
+
+  // Compute resulting output histogram counts
+  const outCounts = Array(L).fill(0);
+  inTable.forEach((row, idx) => {
+    outCounts[mappings[idx]] += row.cnt;
+  });
+
+  // Build numerical table rows
+  const rowsHtml = inTable.map((row, idx) => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-1.5 font-mono-tech font-bold text-[#0F2342]">${row.rk}</td>
+      <td class="p-1.5 font-mono-tech">
+        <input type="number" min="0" max="20" value="${row.cnt}" class="w-12 text-center border border-slate-300 rounded py-0.5 text-xs"
+               onchange="state.m6.lecInputCounts[${idx}]=Math.max(0,+this.value); renderModule6()">
+      </td>
+      <td class="p-1.5 font-mono-tech text-slate-600">${row.cum}</td>
+      <td class="p-1.5 font-mono-tech text-slate-700">${row.cdf.toFixed(4)}</td>
+      <td class="p-1.5 font-mono-tech font-bold text-teal-700">${row.sk}</td>
+      ${isMatch ? `<td class="p-1.5 font-mono-tech font-bold text-amber-700 bg-amber-50/60">${mappings[idx]} (G=${targetTable[mappings[idx]].sk})</td>` : ''}
+    </tr>
+  `).join('');
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start my-auto">
+      <!-- Numerical CDF & Mapping Table -->
+      <div class="lg:col-span-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table class="w-full text-center text-xs" dir="ltr">
+          <thead class="bg-[#0F2342] text-white font-mono-tech">
+            <tr>
+              <th class="p-2">${dict.colRk}</th>
+              <th class="p-2">${dict.colCount}</th>
+              <th class="p-2">${dict.colCum}</th>
+              <th class="p-2">${dict.colCDF}</th>
+              <th class="p-2">${dict.colSk}</th>
+              ${isMatch ? `<th class="p-2 bg-amber-700">${dict.colZq}</th>` : ''}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">${rowsHtml}</tbody>
+        </table>
+      </div>
+
+      <!-- Bar Histograms Comparison -->
+      <div class="lg:col-span-6 space-y-3">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-1.5">${dict.inputHist}</div>
+          <canvas id="m6HistIn" class="w-full h-[110px]"></canvas>
+        </div>
+
+        ${isMatch ? `
+          <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200">
+            <div class="text-xs font-bold text-amber-900 mb-1.5">${dict.targetHist}</div>
+            <canvas id="m6HistTarget" class="w-full h-[95px]"></canvas>
+          </div>
+        ` : ''}
+
+        <div class="bg-teal-50/50 p-3 rounded-xl border border-teal-200">
+          <div class="text-xs font-bold text-teal-900 mb-1.5">${dict.outputHist}</div>
+          <canvas id="m6HistOut" class="w-full h-[110px]"></canvas>
+        </div>
+      </div>
+    </div>
+  `;
+
+  drawBarChart('m6HistIn', state.m6.lecInputCounts, '#0F2342');
+  if (isMatch) drawBarChart('m6HistTarget', state.m6.lecTargetCounts, '#D97706');
+  drawBarChart('m6HistOut', outCounts, '#0D9488');
+}
+
+function renderM6BiomedicalScan(dict, isMatch, ds) {
+  const size = 112;
+  const orig = generateLowContrastScan(size, ds);
+  const L = 256;
+
+  // Input histogram
+  const histIn = Array(L).fill(0);
+  for (let i = 0; i < orig.length; i++) histIn[orig[i]]++;
+  const tableIn = computeHistogramTable(histIn, L);
+
+  // Target histogram for 256-level matching
+  const histTarget = Array(L).fill(0);
+  for (let z = 0; z < L; z++) {
+    if (state.m6.targetPreset === 'bright') histTarget[z] = Math.pow(z / 255, 1.8) * 100 + 5;
+    else if (state.m6.targetPreset === 'bimodal') histTarget[z] = Math.exp(-((z - 45) ** 2) / 500) * 100 + Math.exp(-((z - 210) ** 2) / 500) * 100;
+    else histTarget[z] = 50 + Math.sin((z / 255) * Math.PI) * 60;
+  }
+  const tableTarget = computeHistogramTable(histTarget, L);
+
+  const lut = new Uint8Array(L);
+  for (let r = 0; r < L; r++) {
+    const s = tableIn[r].sk;
+    if (!isMatch) {
+      lut[r] = s;
+    } else {
+      let bestZ = 0;
+      let minD = Infinity;
+      for (let z = 0; z < L; z++) {
+        const d = Math.abs(tableTarget[z].sk - s);
+        if (d < minD) { minD = d; bestZ = z; }
+      }
+      lut[r] = bestZ;
+    }
+  }
+
+  const proc = new Uint8Array(orig.length);
+  const histOut = Array(L).fill(0);
+  for (let i = 0; i < orig.length; i++) {
+    const v = lut[orig[i]];
+    proc[i] = v;
+    histOut[v]++;
+  }
+
+  // Downsample histograms to 32 bins for crisp display
+  const bin32 = (arr) => {
+    const out = Array(32).fill(0);
+    for (let i = 0; i < 256; i++) out[Math.floor(i / 8)] += arr[i];
+    return out;
+  };
+
+  document.getElementById('stageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center my-auto">
+      <div class="md:col-span-6 grid grid-cols-2 gap-3">
+        <div class="bg-slate-900 p-2 rounded-xl border border-slate-800 text-center">
+          <canvas id="m6ScanOrig" class="w-full aspect-square rounded-lg"></canvas>
+          <span class="text-[11px] text-slate-300 font-semibold mt-1 block">${dict.beforeImg}</span>
+        </div>
+        <div class="bg-slate-900 p-2 rounded-xl border border-teal-700 text-center">
+          <canvas id="m6ScanProc" class="w-full aspect-square rounded-lg"></canvas>
+          <span class="text-[11px] text-teal-300 font-semibold mt-1 block">${dict.afterImg}</span>
+        </div>
+      </div>
+
+      <div class="md:col-span-6 space-y-3">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-1">${dict.inputHist}</div>
+          <canvas id="m6ScanHistIn" class="w-full h-[105px]"></canvas>
+        </div>
+        <div class="bg-teal-50/60 p-3 rounded-xl border border-teal-200">
+          <div class="text-xs font-bold text-teal-900 mb-1">${dict.outputHist}</div>
+          <canvas id="m6ScanHistOut" class="w-full h-[105px]"></canvas>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderGrayCanvas('m6ScanOrig', orig, size);
+  renderGrayCanvas('m6ScanProc', proc, size);
+  drawBarChart('m6ScanHistIn', bin32(histIn), '#0F2342', false);
+  drawBarChart('m6ScanHistOut', bin32(histOut), '#0D9488', false);
+}
+
+function renderGrayCanvas(id, data, size) {
+  const c = document.getElementById(id);
+  if (!c) return;
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i];
+    img.data[i*4] = v;
+    img.data[i*4+1] = v;
+    img.data[i*4+2] = v;
+    img.data[i*4+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function drawBarChart(id, values, color, showLabels = true) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const w = canvas.clientWidth || 320;
+  const h = canvas.clientHeight || 110;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const maxVal = Math.max(...values, 1);
+  const padBottom = showLabels ? 18 : 6;
+  const padTop = 14;
+  const chartH = h - padBottom - padTop;
+  const barW = (w - 16) / values.length;
+
+  values.forEach((v, idx) => {
+    const bh = (v / maxVal) * chartH;
+    const x = 8 + idx * barW + 2;
+    const y = padTop + (chartH - bh);
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, Math.max(2, barW - 4), bh, 3);
+    ctx.fill();
+
+    if (showLabels) {
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText(idx, x + (barW - 4) / 2, h - 4);
+      if (v > 0) {
+        ctx.fillText(v, x + (barW - 4) / 2, y - 3);
+      }
+    }
+  });
+}
+
+/* ============================================================================
+   INTERACTIVE CONCEPT CHECK MODAL
+   ============================================================================ */
+function openQuizModal(modIdx) {
+  const dict = t().quiz;
+  const item = dict[`q${modIdx + 1}`];
+  document.getElementById('quizModalTitle').textContent = dict.button;
+
+  const optsHtml = item.opts.map((opt, idx) => `
+    <button onclick="checkQuizAnswer(${modIdx}, ${idx})" id="qOpt_${idx}" class="w-full text-start p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 font-medium text-xs transition">
+      ${opt}
+    </button>
+  `).join('');
+
+  document.getElementById('quizModalBody').innerHTML = `
+    <p class="font-semibold text-[#0F2342] leading-relaxed">${item.q}</p>
+    <div class="space-y-2">${optsHtml}</div>
+    <div id="quizFeedback" class="hidden p-3 rounded-xl text-xs leading-relaxed"></div>
+  `;
+
+  const modal = document.getElementById('quizModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function checkQuizAnswer(modIdx, chosen) {
+  const item = t().quiz[`q${modIdx + 1}`];
+  const fb = document.getElementById('quizFeedback');
+  fb.classList.remove('hidden');
+
+  item.opts.forEach((_, idx) => {
+    const btn = document.getElementById(`qOpt_${idx}`);
+    btn.disabled = true;
+    if (idx === item.ans) {
+      btn.className = 'w-full text-start p-2.5 rounded-xl border border-teal-600 bg-teal-50 text-teal-950 font-bold text-xs';
+    } else if (idx === chosen) {
+      btn.className = 'w-full text-start p-2.5 rounded-xl border border-rose-500 bg-rose-50 text-rose-950 font-semibold text-xs';
+    }
+  });
+
+  if (chosen === item.ans) {
+    fb.className = 'p-3 rounded-xl text-xs leading-relaxed bg-teal-50 border border-teal-200 text-teal-900';
+  } else {
+    fb.className = 'p-3 rounded-xl text-xs leading-relaxed bg-amber-50 border border-amber-200 text-amber-900';
+  }
+  fb.textContent = item.exp;
+}
+
+function closeQuizModal() {
+  const modal = document.getElementById('quizModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+// Initialize Simulation on Window Load
+window.onload = () => {
+  renderApp();
+  window.addEventListener('resize', () => {
+    if (state.activeModule === 0 && state.m1.viewMode === '3d') resizeThreeJS();
+    if (state.activeModule === 5) renderModule6();
+  });
+};
+</script>
+</body>
+</html>
