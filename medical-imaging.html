@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Imaging | ZMS</title>
+
+  <style>
+    :root {
+      --navy: #10283f;
+      --teal: #26b8aa;
+      --light: #f2f8f8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      font-family: Arial, sans-serif;
+      background: var(--light);
+      color: var(--navy);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    .back {
+      color: var(--teal);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 35px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #657786;
+      margin-bottom: 35px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 22px;
+    }
+
+    .item {
+      background: white;
+      border-radius: 16px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(16,40,63,0.08);
+      transition: 0.3s;
+      height: 100%;
+    }
+
+    .item:hover {
+      transform: translateY(-5px);
+    }
+
+    .symbol {
+      font-size: 38px;
+      margin-bottom: 15px;
+    }
+
+    .item h3 {
+      color: var(--navy);
+    }
+
+    .item p {
+      color: #657786;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <a class="back" href="index.html">← Back to Home</a>
+
+    <h1 data-en="Medical Imaging" data-ar="التصوير الطبي">Medical Imaging</h1>
+
+    <p class="subtitle"
+       data-en="Explore medical imaging technologies and interactive learning."
+       data-ar="استكشفي تقنيات التصوير الطبي والتعلم التفاعلي.">
+       Explore medical imaging technologies and interactive learning.
+    </p>
+
+    <div class="grid">
+
+      <a href="image-processing.html" style="text-decoration:none;color:inherit;">
+        <div class="item">
+          <div class="symbol">🖥️</div>
+          <h3 data-en="Image Processing" data-ar="معالجة الصور">Image Processing</h3>
+          <p data-en="Explore image processing techniques through interactive simulations."
+             data-ar="استكشفي تقنيات معالجة الصور من خلال المحاكاة التفاعلية.">
+             Explore image processing techniques through interactive simulations.
+          </p>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</body>
+</html>
