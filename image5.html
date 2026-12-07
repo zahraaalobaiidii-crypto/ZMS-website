@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #0b192c;
+      --navy-mid: #13294b;
+      --teal-core: #0d9488;
+      --teal-light: #14b8a6;
+      --surface-bg: #f4f7fa;
+      --surface-card: #ffffff;
+      --border-subtle: #dbe4ee;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    html[dir="ltr"] body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html[dir="rtl"] body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    body {
+      background-color: var(--surface-bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #edf2f7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    .canvas-stage {
+      background-color: #081220;
+      background-image:
+        linear-gradient(to right, rgba(20, 184, 166, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 184, 166, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .split-divider {
+      cursor: ew-resize;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-teal-600 selection:text-white">
+
+  <!-- Top Platform Header: Strictly ZMS | BME Learning + Language Toggle + Panel Toggle -->
+  <header class="bg-[#0b192c] text-white border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-full px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
+      <!-- Platform Name Only -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-block w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
+        <span class="font-semibold tracking-wide text-sm sm:text-base text-white truncate">
+          ZMS | BME Learning
+        </span>
+      </div>
+
+      <!-- Compact Action Controls: Language Switcher + Control Drawer Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="langToggleBtn"
+          type="button"
+          class="px-2.5 py-1 rounded-md text-xs font-medium bg-[#13294b] hover:bg-[#1c3b6b] text-teal-200 border border-teal-700/60 transition cursor-pointer"
+          aria-label="Toggle Language"
+        >
+          العربية
+        </button>
+
+        <button
+          id="panelToggleBtn"
+          type="button"
+          class="px-2.5 py-1 rounded-md text-xs font-medium bg-teal-600 hover:bg-teal-500 text-white transition flex items-center gap-1.5 cursor-pointer"
+          aria-expanded="true"
+          aria-controls="controlDrawer"
+        >
+          <svg id="panelIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span id="panelToggleLabel">Controls</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Primary Navigation Strip Across Core Topics -->
+  <nav class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto" aria-label="Module Navigation">
+    <button
+      data-tab="spec"
+      class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-[#0b192c] text-white"
+    >
+      1. Image Specification & 3D Relief
+    </button>
+    <button
+      data-tab="enhance"
+      class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+    >
+      2. Image Enhancement
+    </button>
+    <button
+      data-tab="restore"
+      class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+    >
+      3. Restoration vs. Enhancement
+    </button>
+    <button
+      data-tab="quiz"
+      class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+    >
+      4. Knowledge Check
+    </button>
+  </nav>
+
+  <!-- Main Workspace Area -->
+  <div class="flex-1 flex flex-col lg:flex-row relative min-h-0">
+
+    <!-- Main Visualization & Interactive Stage -->
+    <main id="mainStage" class="flex-1 p-3 sm:p-5 space-y-4 min-w-0">
+
+      <!-- ==================== TAB 1: IMAGE SPECIFICATION & 3D RELIEF ==================== -->
+      <section id="tab-spec" class="tab-panel space-y-4">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <!-- 2D Medical Phantom + Zoom/Pan/Pixel Inspector -->
+          <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+                <h2 id="spec2dTitle" class="text-sm font-semibold text-[#0b192c]">Medical Image & Pixel Inspector</h2>
+              </div>
+              <div id="pixelReadout" class="font-mono-math text-xs bg-[#0b192c] text-teal-300 px-2.5 py-1 rounded-md">
+                (x: --, y: --) | I: --
+              </div>
+            </div>
+
+            <div class="relative canvas-stage flex-1 min-h-[290px] sm:min-h-[340px] flex items-center justify-center overflow-hidden select-none">
+              <canvas id="specCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+              <!-- Floating Zoom Controls inside Canvas -->
+              <div class="absolute bottom-3 inset-x-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div class="flex items-center gap-1.5 pointer-events-auto bg-[#0b192c]/90 border border-slate-700 rounded-lg p-1 text-white text-xs">
+                  <button id="zoomOutBtn" type="button" class="px-2 py-1 hover:bg-slate-800 rounded cursor-pointer" title="Zoom Out">−</button>
+                  <span id="zoomLabel" class="font-mono-math px-1.5">1.0x</span>
+                  <button id="zoomInBtn" type="button" class="px-2 py-1 hover:bg-slate-800 rounded cursor-pointer" title="Zoom In">+</button>
+                  <button id="zoomResetBtn" type="button" class="px-2 py-1 hover:bg-slate-800 rounded text-teal-300 cursor-pointer" id="resetViewBtn">Reset</button>
+                </div>
+                <div id="specMetaBadge" class="bg-[#0b192c]/90 border border-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg font-mono-math">
+                  512×512 | 12-bit (0..4095)
+                </div>
+              </div>
+            </div>
+
+            <!-- Quantitative Metrics Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse divide-slate-200 border-t border-slate-200 bg-white text-center">
+              <div class="p-2.5">
+                <div id="lblTotalPixels" class="text-[11px] text-slate-500">Total Pixels (M×N)</div>
+                <div id="valTotalPixels" class="font-mono-math text-sm font-semibold text-[#0b192c] mt-0.5">262,144</div>
+              </div>
+              <div class="p-2.5">
+                <div id="lblGrayLevels" class="text-[11px] text-slate-500">Intensity Codes (2^k)</div>
+                <div id="valGrayLevels" class="font-mono-math text-sm font-semibold text-teal-700 mt-0.5">4,096</div>
+              </div>
+              <div class="p-2.5">
+                <div id="lblDynamicRange" class="text-[11px] text-slate-500">Dynamic Range</div>
+                <div id="valDynamicRange" class="font-mono-math text-sm font-semibold text-[#0b192c] mt-0.5">[0, 4095]</div>
+              </div>
+              <div class="p-2.5">
+                <div id="lblPixelSpacing" class="text-[11px] text-slate-500">Pixel Spacing & FOV</div>
+                <div id="valPixelSpacing" class="font-mono-math text-sm font-semibold text-teal-700 mt-0.5">0.49 mm | 250 mm</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Intensity Surface / Voxel Relief Visualization -->
+          <div class="xl:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#0b192c]"></span>
+                <h2 id="relief3dTitle" class="text-sm font-semibold text-[#0b192c]">3D Intensity Relief (X, Y → Z)</h2>
+              </div>
+              <button
+                id="reset3dCamBtn"
+                type="button"
+                class="text-xs px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer"
+              >
+                Reset Angle
+              </button>
+            </div>
+
+            <div class="relative canvas-stage flex-1 min-h-[290px] sm:min-h-[340px] select-none">
+              <canvas id="relief3dCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+              <div id="relief3dHint" class="absolute top-2.5 inset-x-3 flex justify-between items-center pointer-events-none">
+                <span class="bg-[#0b192c]/85 text-teal-200 border border-slate-700 text-[11px] px-2 py-0.5 rounded">
+                  Z = Intensity I(x, y)
+                </span>
+                <span id="dragRotateBadge" class="bg-[#0b192c]/85 text-slate-300 border border-slate-700 text-[11px] px-2 py-0.5 rounded">
+                  Drag to Orbit
+                </span>
+              </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <strong id="reliefWhyHeading" class="text-[#0b192c]">Why 3D Intensity Relief Matters:</strong>
+              <span id="reliefWhyText">
+                Mapping spatial coordinates (X, Y) to elevation (Z) turns gray-level brightness into physical topography—revealing high-attenuation bone peaks, soft-tissue plateaus, and dynamic-range clipping at a glance.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Intensity Histogram & Clinical Specification Note -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 id="histTitleSpec" class="text-sm font-semibold text-[#0b192c]">Intensity Histogram p(r_k)</h3>
+              <span id="histStatsSpec" class="font-mono-math text-xs text-slate-500">Min: -- | Max: -- | Mean: --</span>
+            </div>
+            <div class="h-40 w-full bg-slate-50 rounded-lg border border-slate-200 p-2">
+              <canvas id="specHistCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between space-y-2">
+            <div>
+              <h3 id="specClinicalTitle" class="text-sm font-semibold text-[#0b192c] mb-1.5">Biomedical Specification & Metadata</h3>
+              <p id="specClinicalBody" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                A 512×512, 12-bit medical image contains 262,144 pixels and up to 4,096 discrete intensity codes. Spatial resolution governs how small anatomical structures are resolved, while dynamic range determines whether subtle tissue contrast is preserved or clipped.
+              </p>
+            </div>
+            <div id="specMetadataTags" class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-mono-math">Modality: CT Axial</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-mono-math">Matrix: 512×512</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-mono-math">Depth: 12-bit</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: IMAGE ENHANCEMENT ==================== -->
+      <section id="tab-enhance" class="tab-panel hidden space-y-4">
+        <!-- Before / After Interactive Comparison Stage -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+              <h2 id="enhanceStageTitle" class="text-sm font-semibold text-[#0b192c]">Spatial Enhancement: Original vs. Processed</h2>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="badgeOriginal" class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-medium">Original f(x,y)</span>
+              <span class="text-slate-400">↔</span>
+              <span id="badgeEnhanced" class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-medium">Enhanced g(x,y)</span>
+            </div>
+          </div>
+
+          <!-- Split Comparison Canvas -->
+          <div id="enhanceContainer" class="relative canvas-stage h-[310px] sm:h-[370px] w-full overflow-hidden select-none">
+            <canvas id="enhanceCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+            <!-- Draggable Split Line -->
+            <div id="splitHandle" class="split-divider absolute inset-y-0 w-0.5 bg-teal-400 z-10" style="left: 50%;">
+              <div class="w-7 h-7 rounded-full bg-[#0b192c] border-2 border-teal-400 text-teal-300 flex items-center justify-center text-xs font-bold shadow-md -ml-3.5 mt-36">
+                ⇄
+              </div>
+            </div>
+
+            <!-- Corner Labels -->
+            <div id="cornerOrigLabel" class="absolute top-3 start-3 bg-[#0b192c]/85 text-white text-[11px] px-2.5 py-1 rounded pointer-events-none">
+              Original
+            </div>
+            <div id="cornerProcLabel" class="absolute top-3 end-3 bg-teal-900/90 text-teal-100 border border-teal-500/40 text-[11px] px-2.5 py-1 rounded pointer-events-none">
+              Processed
+            </div>
+          </div>
+
+          <!-- Interactive 3x3 Neighborhood & Formula Readout Bar -->
+          <div class="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/50 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-7 space-y-1.5">
+              <div id="enhanceMethodHeading" class="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                Active Operation & Mathematical Model
+              </div>
+              <div id="enhanceFormulaBox" class="font-mono-math text-xs sm:text-sm bg-[#0b192c] text-teal-200 px-3 py-2 rounded-lg overflow-x-auto">
+                s = (r - r_min) * (L - 1) / (r_max - r_min)
+              </div>
+              <p id="enhanceExplanation" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Linear contrast stretching maps a narrow gray-level interval [r_min, r_max] across the full display range [0, L-1].
+              </p>
+            </div>
+
+            <!-- Live 3x3 Neighborhood Grid / Point Calculation -->
+            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span id="kernelGridTitle" class="text-xs font-semibold text-[#0b192c]">3×3 Pixel Neighborhood</span>
+                <span id="kernelCalcSummary" class="font-mono-math text-xs text-teal-700 font-semibold">Center: --</span>
+              </div>
+              <div id="kernelGrid3x3" class="grid grid-cols-3 gap-1 max-w-[180px] mx-auto font-mono-math text-xs text-center">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Enhancement Histogram & Lecture Worked Examples -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <h3 id="histTitleEnhance" class="text-sm font-semibold text-[#0b192c] mb-2">Output Histogram Comparison</h3>
+            <div class="h-44 w-full bg-slate-50 rounded-lg border border-slate-200 p-2">
+              <canvas id="enhanceHistCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="flex items-center gap-4 mt-2 text-[11px] text-slate-600">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 bg-slate-400 inline-block rounded"></span><span id="legendOrigHist">Original</span></span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 bg-teal-500 inline-block rounded"></span><span id="legendProcHist">Enhanced</span></span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="workedExamplesTitle" class="text-sm font-semibold text-[#0b192c]">Lecture Worked Examples & Practice Problem</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-preset="stretch_ex" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 cursor-pointer">
+                  Stretch Ex (50–150, r=100)
+                </button>
+                <button data-preset="stretch_prac" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 cursor-pointer">
+                  Practice (40–180, r=110)
+                </button>
+                <button data-preset="mean_ex" type="button" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 cursor-pointer">
+                  3×3 Mean (8×10, center 100)
+                </button>
+              </div>
+            </div>
+
+            <div id="workedExampleDetail" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs sm:text-sm text-slate-700 space-y-1.5">
+              <div class="font-semibold text-[#0b192c]" id="exHeading">8-bit Contrast Stretching Worked Example</div>
+              <div class="font-mono-math text-xs text-teal-800" id="exMath">
+                s = (100 - 50) × 255 / (150 - 50) = 50 × 255 / 100 = 127.5 ≈ 128
+              </div>
+              <p id="exNote" class="text-xs text-slate-600">
+                Clinical caution: A single extreme outlier pixel can distort r_min or r_max, compressing useful tissue contrast unless clipped or percentile-bounded.
+              </p>
+            </div>
+
+            <div id="clinicalCautionBar" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <strong id="cautionPrefix">Clinical Caution:</strong>
+              <span id="cautionText">
+                Enhancement does not recover information never captured, and a visually sharper image is not automatically more diagnostically accurate (halos, edge blur, or amplified noise can mislead interpretation).
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: RESTORATION VS. ENHANCEMENT ==================== -->
+      <section id="tab-restore" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+              <h2 id="restoreStageTitle" class="text-sm font-semibold text-[#0b192c]">Degradation Model & Restoration Simulator</h2>
+            </div>
+            <div id="restoreEquationBadge" class="font-mono-math text-xs bg-[#0b192c] text-teal-300 px-2.5 py-1 rounded">
+              g(x,y) = h(x,y) * f(x,y) + η(x,y)
+            </div>
+          </div>
+
+          <!-- 3-Panel Pipeline View: Original f(x,y) | Degraded g(x,y) | Restored f̂(x,y) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 sm:p-4 bg-[#081220]">
+            <div class="bg-[#0b192c] rounded-lg border border-slate-800 overflow-hidden flex flex-col">
+              <div class="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between text-xs">
+                <span id="lblOrigModel" class="text-slate-200 font-medium">True / Reference f(x,y)</span>
+                <span class="font-mono-math text-[11px] text-teal-400">Reference</span>
+              </div>
+              <canvas id="restoreOrigCanvas" class="w-full h-48 sm:h-56 block"></canvas>
+            </div>
+
+            <div class="bg-[#0b192c] rounded-lg border border-slate-800 overflow-hidden flex flex-col">
+              <div class="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between text-xs">
+                <span id="lblDegModel" class="text-amber-200 font-medium">Degraded g(x,y)</span>
+                <span class="font-mono-math text-[11px] text-amber-400">h*f + η</span>
+              </div>
+              <canvas id="restoreDegCanvas" class="w-full h-48 sm:h-56 block"></canvas>
+            </div>
+
+            <div class="bg-[#0b192c] rounded-lg border border-slate-800 overflow-hidden flex flex-col">
+              <div class="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between text-xs">
+                <span id="lblRestModel" class="text-teal-200 font-medium">Restored Estimate f̂(x,y)</span>
+                <span id="metricPSNR" class="font-mono-math text-[11px] text-teal-300">MSE: --</span>
+              </div>
+              <canvas id="restoreOutCanvas" class="w-full h-48 sm:h-56 block"></canvas>
+            </div>
+          </div>
+
+          <div class="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p id="restoreActiveDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              Select a degradation mechanism and restoration filter in the control panel to observe how model assumptions affect f̂(x,y).
+            </p>
+            <div id="restoreModelAssump" class="font-mono-math text-xs bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-[#0b192c] shrink-0">
+              Model: Motion / Blur + Noise
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Comparison: Enhancement vs. Restoration -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 id="cmpEnhTitle" class="text-sm font-bold text-[#0b192c]">Image Enhancement</h3>
+              <span id="cmpEnhTag" class="text-[11px] px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 font-medium">Visual / Task Emphasis</span>
+            </div>
+            <ul id="cmpEnhList" class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li>Goal: Improve visibility or emphasize selected features for a visual or diagnostic task.</li>
+              <li>Does not necessarily model the physical cause of image degradation.</li>
+              <li>Examples: Contrast stretching, histogram equalization, smoothing, Laplacian sharpening.</li>
+              <li>Risk: May amplify noise, create halos, or alter appearance without restoring true signal.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 id="cmpResTitle" class="text-sm font-bold text-[#0b192c]">Image Restoration</h3>
+              <span id="cmpResTag" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 font-medium">Model-Based Recovery</span>
+            </div>
+            <ul id="cmpResList" class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li>Goal: Estimate the original image f(x,y) from degraded g(x,y) using blur and noise models.</li>
+              <li>Relies on mathematical/statistical modeling of degradation h(x,y) and noise η(x,y).</li>
+              <li>Examples: Wiener filtering, deconvolution, median filtering (impulse), notch/band-reject (periodic).</li>
+              <li>Risk: Model-dependent—incorrect blur or noise assumptions can introduce artifacts or instability.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: KNOWLEDGE CHECK ==================== -->
+      <section id="tab-quiz" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-4xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <h2 id="quizTitle" class="text-base font-bold text-[#0b192c]">Interactive Diagnostic Knowledge Check</h2>
+              <p id="quizSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Test your grasp of image specification, spatial enhancement, and restoration principles.
+              </p>
+            </div>
+            <div id="quizScoreBadge" class="font-mono-math text-xs sm:text-sm bg-[#0b192c] text-teal-300 px-3 py-1.5 rounded-lg">
+              Score: 0 / 4
+            </div>
+          </div>
+
+          <div id="quizContainer" class="mt-4 space-y-5">
+            <!-- Populated by JavaScript -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimal, Hideable Control Panel (Collapsible Drawer) -->
+    <aside
+      id="controlDrawer"
+      class="w-full lg:w-80 xl:w-84 bg-white border-t lg:border-t-0 lg:border-s border-slate-200 p-4 space-y-4 shrink-0 transition-all"
+    >
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h2 id="drawerHeader" class="text-xs font-bold uppercase tracking-wider text-[#0b192c]">
+          Simulation Controls
+        </h2>
+        <button
+          id="closeDrawerBtn"
+          type="button"
+          class="text-xs text-slate-500 hover:text-[#0b192c] px-1.5 py-0.5 rounded hover:bg-slate-100 cursor-pointer"
+          aria-label="Hide Controls"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Shared Biomedical Modality Selector -->
+      <div class="space-y-1.5">
+        <label id="lblModality" for="modalitySelect" class="block text-xs font-semibold text-slate-700">
+          Medical Phantom Modality
+        </label>
+        <select
+          id="modalitySelect"
+          class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-[#0b192c] focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <option value="ct">CT Axial Head / Brain Phantom</option>
+          <option value="xray">X-Ray Bone & Soft-Tissue Phantom</option>
+          <option value="mri">MRI Brain & Lesion Phantom</option>
+        </select>
+      </div>
+
+      <!-- Controls specific to Tab 1: Specification & 3D Relief -->
+      <div id="controls-spec" class="control-group space-y-3.5">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblMatrixSize" for="matrixSlider" class="font-medium text-slate-700">Spatial Matrix (N×N)</label>
+            <span id="valMatrixSlider" class="font-mono-math text-teal-700 font-semibold">512×512</span>
+          </div>
+          <input id="matrixSlider" type="range" min="0" max="3" step="1" value="3" class="w-full accent-teal-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] font-mono-math text-slate-400 mt-0.5">
+            <span>64</span><span>128</span><span>256</span><span>512</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblBitDepth" for="bitDepthSlider" class="font-medium text-slate-700">Gray-Level Bit Depth (k)</label>
+            <span id="valBitDepthSlider" class="font-mono-math text-teal-700 font-semibold">12-bit (4,096)</span>
+          </div>
+          <input id="bitDepthSlider" type="range" min="2" max="12" step="1" value="12" class="w-full accent-teal-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] font-mono-math text-slate-400 mt-0.5">
+            <span>2-bit (4)</span><span>8-bit (256)</span><span>12-bit (4096)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblDynRange" for="dynRangeSlider" class="font-medium text-slate-700">Dynamic Range Window (%)</label>
+            <span id="valDynRangeSlider" class="font-mono-math text-teal-700 font-semibold">100%</span>
+          </div>
+          <input id="dynRangeSlider" type="range" min="20" max="100" step="5" value="100" class="w-full accent-teal-600 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblReliefScale" for="reliefScaleSlider" class="font-medium text-slate-700">3D Z-Relief Gain</label>
+            <span id="valReliefScaleSlider" class="font-mono-math text-teal-700 font-semibold">1.0×</span>
+          </div>
+          <input id="reliefScaleSlider" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="w-full accent-teal-600 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Controls specific to Tab 2: Enhancement -->
+      <div id="controls-enhance" class="control-group hidden space-y-3.5">
+        <div>
+          <label id="lblEnhMethod" for="enhMethodSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+            Enhancement Technique
+          </label>
+          <select
+            id="enhMethodSelect"
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-[#0b192c] focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="stretch">Linear Contrast Stretching</option>
+            <option value="histeq">Histogram Equalization</option>
+            <option value="mean">Mean Smoothing Filter (3×3)</option>
+            <option value="median">Median Filter (Impulse / Salt & Pepper)</option>
+            <option value="laplacian">Laplacian Sharpening</option>
+          </select>
+        </div>
+
+        <!-- Contrast Stretching Controls -->
+        <div id="subctrl-stretch" class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="rMinSlider" class="font-medium text-slate-700">r_min</label>
+              <span id="valRMin" class="font-mono-math text-teal-700 font-semibold">50</span>
+            </div>
+            <input id="rMinSlider" type="range" min="0" max="230" step="1" value="50" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="rMaxSlider" class="font-medium text-slate-700">r_max</label>
+              <span id="valRMax" class="font-mono-math text-teal-700 font-semibold">150</span>
+            </div>
+            <input id="rMaxSlider" type="range" min="20" max="255" step="1" value="150" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lblSampleR" for="sampleRSlider" class="font-medium text-slate-700">Sample Input Pixel (r)</label>
+              <span id="valSampleR" class="font-mono-math text-[#0b192c] font-semibold">100 → s = 128</span>
+            </div>
+            <input id="sampleRSlider" type="range" min="0" max="255" step="1" value="100" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
+            <input id="outlierToggle" type="checkbox" class="rounded accent-teal-600" />
+            <span id="lblOutlierToggle">Inject Extreme Outlier (r_min=0, r_max=255)</span>
+          </label>
+        </div>
+
+        <!-- Spatial Filter Controls -->
+        <div id="subctrl-spatial" class="hidden space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lblSaltPepper" for="impulseSlider" class="font-medium text-slate-700">Impulse Noise (Salt & Pepper)</label>
+              <span id="valImpulse" class="font-mono-math text-teal-700 font-semibold">6%</span>
+            </div>
+            <input id="impulseSlider" type="range" min="0" max="25" step="1" value="6" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lblGaussEnhNoise" for="gaussEnhSlider" class="font-medium text-slate-700">Random Gaussian Fluctuation</label>
+              <span id="valGaussEnh" class="font-mono-math text-teal-700 font-semibold">8</span>
+            </div>
+            <input id="gaussEnhSlider" type="range" min="0" max="30" step="1" value="8" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label id="lblSharpGain" for="sharpGainSlider" class="font-medium text-slate-700">Sharpening Weight (c)</label>
+              <span id="valSharpGain" class="font-mono-math text-teal-700 font-semibold">1.0</span>
+            </div>
+            <input id="sharpGainSlider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="w-full accent-teal-600 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls specific to Tab 3: Restoration -->
+      <div id="controls-restore" class="control-group hidden space-y-3.5">
+        <div>
+          <label id="lblDegType" for="degTypeSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+            Degradation Mechanism
+          </label>
+          <select
+            id="degTypeSelect"
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-[#0b192c] focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="motion_gauss">Motion / Optical Blur + Noise</option>
+            <option value="gaussian_noise">Gaussian Noise</option>
+            <option value="impulse_noise">Impulse Noise (Salt & Pepper)</option>
+            <option value="periodic">Periodic Interference</option>
+          </select>
+        </div>
+
+        <div>
+          <label id="lblRestMethod" for="restMethodSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+            Restoration Approach
+          </label>
+          <select
+            id="restMethodSelect"
+            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-[#0b192c] focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="wiener">Wiener / Deconvolution</option>
+            <option value="gaussian_smooth">Smoothing Filter</option>
+            <option value="median_rest">Median Filter</option>
+            <option value="notch">Notch / Band-Reject Filter</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblDegSeverity" for="degSeveritySlider" class="font-medium text-slate-700">Degradation Severity</label>
+            <span id="valDegSeverity" class="font-mono-math text-teal-700 font-semibold">50%</span>
+          </div>
+          <input id="degSeveritySlider" type="range" min="10" max="100" step="5" value="50" class="w-full accent-teal-600 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="lblModelMismatch" for="modelMismatchSlider" class="font-medium text-slate-700">Model Mismatch / K-Factor</label>
+            <span id="valModelMismatch" class="font-mono-math text-teal-700 font-semibold">0.15</span>
+          </div>
+          <input id="modelMismatchSlider" type="range" min="0.01" max="0.80" step="0.01" value="0.15" class="w-full accent-teal-600 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Controls specific to Tab 4: Quiz -->
+      <div id="controls-quiz" class="control-group hidden space-y-2.5">
+        <p id="quizSideHint" class="text-xs text-slate-600 leading-relaxed">
+          Select an answer for each question to receive immediate diagnostic feedback and review the governing concept.
+        </p>
+        <button
+          id="resetQuizBtn"
+          type="button"
+          class="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-[#0b192c] hover:bg-[#13294b] text-white transition cursor-pointer"
+        >
+          Reset Quiz Attempts
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * ZMS | BME Learning - Biomedical Image Processing Interactive Simulation
+     * Self-contained simulation covering Image Specification (including 3D intensity relief),
+     * Image Enhancement (contrast stretching, histogram equalization, mean/median/Laplacian),
+     * Image Restoration vs. Enhancement (degradation model & restoration methods), and Knowledge Check.
+     */
+
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (EN / AR)
+    // =========================================================================
+    const I18N = {
+      en: {
+        langBtn: "العربية",
+        controlsBtn: "Controls",
+        drawerHeader: "Simulation Controls",
+        tabs: [
+          "1. Image Specification & 3D Relief",
+          "2. Image Enhancement",
+          "3. Restoration vs. Enhancement",
+          "4. Knowledge Check"
+        ],
+        modalityLabel: "Medical Phantom Modality",
+        modalities: {
+          ct: "CT Axial Head / Brain Phantom",
+          xray: "X-Ray Bone & Soft-Tissue Phantom",
+          mri: "MRI Brain & Lesion Phantom"
+        },
+        spec2dTitle: "Medical Image & Pixel Inspector",
+        zoomReset: "Reset",
+        lblTotalPixels: "Total Pixels (M×N)",
+        lblGrayLevels: "Intensity Codes (2^k)",
+        lblDynamicRange: "Dynamic Range",
+        lblPixelSpacing: "Pixel Spacing & FOV",
+        relief3dTitle: "3D Intensity Relief (X, Y → Z)",
+        reset3dCam: "Reset Angle",
+        dragRotateBadge: "Drag to Orbit",
+        reliefWhyHeading: "Why 3D Intensity Relief Matters:",
+        reliefWhyText: "Mapping spatial coordinates (X, Y) to elevation (Z) turns gray-level brightness into physical topography—revealing high-attenuation bone peaks, soft-tissue plateaus, and dynamic-range clipping at a glance.",
+        histTitleSpec: "Intensity Histogram p(r_k)",
+        specClinicalTitle: "Biomedical Specification & Metadata",
+        specClinicalBody: "A 512×512, 12-bit medical image contains 262,144 pixels and up to 4,096 discrete intensity codes. Spatial resolution governs how small anatomical structures are resolved, while dynamic range determines whether subtle tissue contrast is preserved or clipped.",
+        lblMatrixSize: "Spatial Matrix (N×N)",
+        lblBitDepth: "Gray-Level Bit Depth (k)",
+        lblDynRange: "Dynamic Range Window (%)",
+        lblReliefScale: "3D Z-Relief Gain",
+
+        enhanceStageTitle: "Spatial Enhancement: Original vs. Processed",
+        badgeOriginal: "Original f(x,y)",
+        badgeEnhanced: "Enhanced g(x,y)",
+        cornerOrigLabel: "Original",
+        cornerProcLabel: "Processed",
+        enhanceMethodHeading: "Active Operation & Mathematical Model",
+        kernelGridTitle: "3×3 Pixel Neighborhood",
+        histTitleEnhance: "Output Histogram Comparison",
+        legendOrigHist: "Original",
+        legendProcHist: "Enhanced",
+        workedExamplesTitle: "Lecture Worked Examples & Practice Problem",
+        cautionPrefix: "Clinical Caution:",
+        cautionText: "Enhancement does not recover information never captured, and a visually sharper image is not automatically more diagnostically accurate (halos, edge blur, or amplified noise can mislead interpretation).",
+        lblEnhMethod: "Enhancement Technique",
+        enhMethods: {
+          stretch: "Linear Contrast Stretching",
+          histeq: "Histogram Equalization",
+          mean: "Mean Smoothing Filter (3×3)",
+          median: "Median Filter (Impulse / Salt & Pepper)",
+          laplacian: "Laplacian Sharpening"
+        },
+        lblSampleR: "Sample Input Pixel (r)",
+        lblOutlierToggle: "Inject Extreme Outlier (r_min=0, r_max=255)",
+        lblSaltPepper: "Impulse Noise (Salt & Pepper)",
+        lblGaussEnhNoise: "Random Gaussian Fluctuation",
+        lblSharpGain: "Sharpening Weight (c)",
+
+        enhDescriptions: {
+          stretch: "Linearly maps intensity values from [r_min, r_max] across [0, L-1]. Values below r_min clamp to 0; values above r_max clamp to L-1.",
+          histeq: "Redistributes gray levels using the cumulative distribution function (CDF) to flatten the histogram and reveal low-contrast soft-tissue detail.",
+          mean: "Replaces each pixel with the arithmetic average of its 3×3 neighborhood, smoothing random noise while trading off edge sharpness.",
+          median: "Replaces each pixel with the median of its 3×3 neighborhood, effectively removing isolated salt-and-pepper spikes while preserving sharp edges better than mean filtering.",
+          laplacian: "Computes g(x,y) = f(x,y) − ∇²f(x,y) to accentuate rapid intensity transitions (edges and fine details), while risking halo artifacts and noise amplification."
+        },
+        enhFormulas: {
+          stretch: "s = (r − r_min) · (L − 1) / (r_max − r_min)",
+          histeq: "s_k = T(r_k) = (L − 1) Σ p_r(r_j),   j = 0..k",
+          mean: "g(x,y) = (1/9) Σ f(x+i, y+j),   i,j ∈ {-1, 0, 1}",
+          median: "g(x,y) = median{ f(x+i, y+j) : i,j ∈ {-1, 0, 1} }",
+          laplacian: "g(x,y) = f(x,y) − ∇²f(x,y),   ∇²f = f_xx + f_yy"
+        },
+        workedPresets: {
+          stretch_ex: {
+            heading: "8-bit Contrast Stretching Worked Example",
+            math: "s = (100 − 50) × 255 / (150 − 50) = 50 × 255 / 100 = 127.5 ≈ 128",
+            note: "Mapping [50, 150] to [0, 255] expands mid-range contrast. Watch out for outliers: a single extreme pixel can stretch [r_min, r_max] to [0, 255] and crush contrast."
+          },
+          stretch_prac: {
+            heading: "Lecture Practice Problem Solution",
+            math: "s = (110 − 40) × 255 / (180 − 40) = 70 × 255 / 140 = 127.5 ≈ 128",
+            note: "For useful intensities between 40 and 180 in an 8-bit image (L−1 = 255), input pixel r = 110 maps cleanly to 127.5 ≈ 128."
+          },
+          mean_ex: {
+            heading: "3×3 Mean Filter Worked Example",
+            math: "Mean = (8 × 10 + 100) / 9 = 180 / 9 = 20",
+            note: "A central spike of 100 surrounded by eight 10s is averaged down to 20 by a 3×3 mean filter—illustrating both spike suppression and neighborhood averaging."
+          }
+        },
+
+        restoreStageTitle: "Degradation Model & Restoration Simulator",
+        lblOrigModel: "Original / Reference f(x,y)",
+        lblDegModel: "Degraded g(x,y)",
+        lblRestModel: "Restored Estimate f̂(x,y)",
+        lblDegType: "Degradation Mechanism",
+        degTypes: {
+          motion_gauss: "Motion / Optical Blur + Noise",
+          gaussian_noise: "Gaussian Noise",
+          impulse_noise: "Impulse Noise (Salt & Pepper)",
+          periodic: "Periodic Interference"
+        },
+        lblRestMethod: "Restoration Approach",
+        restMethods: {
+          wiener: "Wiener / Deconvolution",
+          gaussian_smooth: "Smoothing Filter",
+          median_rest: "Median Filter",
+          notch: "Notch / Band-Reject Filter"
+        },
+        lblDegSeverity: "Degradation Severity",
+        lblModelMismatch: "Model Mismatch / K-Factor",
+        restoreDescriptions: {
+          motion_gauss: "g(x,y) = h(x,y)*f(x,y) + η(x,y) combines linear motion/optical blur with additive noise. Deconvolution / Wiener filtering estimates f̂(x,y) using the blur PSF and noise-to-signal ratio.",
+          gaussian_noise: "Additive Gaussian fluctuations affect pixels across the image. Smoothing or Wiener filtering reduces variance, though excessive smoothing blurs fine anatomical borders.",
+          impulse_noise: "Isolated extreme salt-and-pepper pixels corrupt local values. Median filtering removes impulse spikes effectively without averaging across sharp edges like a mean filter.",
+          periodic: "Coherent spatial/frequency interference creates striped or wave-like patterns across the image; notch or band-reject filtering targets the offending periodic components."
+        },
+        cmpEnhTitle: "Image Enhancement",
+        cmpEnhTag: "Visual / Task Emphasis",
+        cmpEnhList: [
+          "Goal: Improve visibility or emphasize selected features for a visual or diagnostic task.",
+          "Does not necessarily model the physical cause of image degradation.",
+          "Examples: Contrast stretching, histogram equalization, smoothing, Laplacian sharpening.",
+          "Risk: May amplify noise, create halos, or alter appearance without restoring true signal."
+        ],
+        cmpResTitle: "Image Restoration",
+        cmpResTag: "Model-Based Recovery",
+        cmpResList: [
+          "Goal: Estimate the original image f(x,y) from degraded g(x,y) using blur and noise models.",
+          "Relies on mathematical/statistical modeling of degradation h(x,y) and noise η(x,y).",
+          "Examples: Wiener filtering, deconvolution, median filtering (impulse), notch/band-reject (periodic).",
+          "Risk: Model-dependent—incorrect blur or noise assumptions can introduce artifacts or instability."
+        ],
+
+        quizTitle: "Interactive Diagnostic Knowledge Check",
+        quizSubtitle: "Test your grasp of image specification, spatial enhancement, and restoration principles.",
+        quizSideHint: "Select an answer for each question to receive immediate diagnostic feedback and review the governing concept.",
+        resetQuizBtn: "Reset Quiz Attempts",
+        questions: [
+          {
+            q: "1. A 512×512, 12-bit medical image has how many pixels and maximum intensity codes?",
+            options: [
+              "262,144 pixels and up to 4,096 intensity codes",
+              "512,000 pixels and up to 256 intensity codes",
+              "65,536 pixels and up to 4,096 intensity codes",
+              "262,144 pixels and up to 65,536 intensity codes"
+            ],
+            correct: 0,
+            explain: "512 × 512 = 262,144 pixels, and a 12-bit representation provides 2^12 = 4,096 intensity levels (0 to 4,095)."
+          },
+          {
+            q: "2. In an 8-bit image with range [40, 180] mapped linearly to [0, 255], what is s for r = 110?",
+            options: [
+              "s = 100",
+              "s = 127.5 ≈ 128",
+              "s = 160",
+              "s = 64"
+            ],
+            correct: 1,
+            explain: "s = (110 − 40) × 255 / (180 − 40) = 70 × 255 / 140 = 127.5 ≈ 128."
+          },
+          {
+            q: "3. Which filter is best suited for impulse (salt-and-pepper) noise while preserving edges better than a mean filter?",
+            options: [
+              "Median filter",
+              "Laplacian sharpening operator",
+              "Linear contrast stretching",
+              "High-pass derivative mask"
+            ],
+            correct: 0,
+            explain: "The median filter replaces each pixel with the neighborhood median, eliminating isolated extreme spikes without averaging across edges."
+          },
+          {
+            q: "4. How does Image Restoration differ fundamentally from Image Enhancement?",
+            options: [
+              "Restoration only works on color images while enhancement works on grayscale",
+              "Enhancement always removes physical blur using inverse Fourier transforms",
+              "Restoration estimates the original image using a degradation/noise model, whereas enhancement emphasizes task-relevant features",
+              "There is no difference between them in biomedical imaging"
+            ],
+            correct: 2,
+            explain: "Restoration models degradation g(x,y) = h(x,y)*f(x,y) + η(x,y) to estimate f(x,y), whereas enhancement improves visual/task visibility without necessarily modeling the physical degradation."
+          }
+        ]
+      },
+
+      ar: {
+        langBtn: "English",
+        controlsBtn: "التحكم",
+        drawerHeader: "لوحة تحكم المحاكاة",
+        tabs: [
+          "1. توصيف الصورة والتضاريس ثلاثية الأبعاد",
+          "2. تحسين الصورة",
+          "3. الاستعادة مقابل التحسين",
+          "4. اختبار المعرفة"
+        ],
+        modalityLabel: "نمط التصوير الطبي (الفانتوم)",
+        modalities: {
+          ct: "تصوير طبقي محوري CT للدماغ / الرأس",
+          xray: "أشعة سينية X-Ray للعظام والأنسجة الرخوة",
+          mri: "رنين مغناطيسي MRI للدماغ والآفات"
+        },
+        spec2dTitle: "الصورة الطبية وفاحص البكسل",
+        zoomReset: "إعادة ضبط",
+        lblTotalPixels: "إجمالي البكسلات (M×N)",
+        lblGrayLevels: "رموز الشدة (2^k)",
+        lblDynamicRange: "المدى الديناميكي",
+        lblPixelSpacing: "تباعد البكسل والمجال",
+        relief3dTitle: "التضاريس ثلاثية الأبعاد للشدة (X, Y → Z)",
+        reset3dCam: "ضبط الزاوية",
+        dragRotateBadge: "اسحب للدوران",
+        reliefWhyHeading: "لماذا يهم تمثيل الشدة ثلاثي الأبعاد؟",
+        reliefWhyText: "تحويل الإحداثيات المكانية (X, Y) إلى ارتفاع (Z) يجعل مستويات الرمادية تضاريس واضحة؛ مما يُظهر قمم العظام عالية التوهين، وهضاب الأنسجة الرخوة، واقتطاع المدى الديناميكي مباشرة.",
+        histTitleSpec: "مدرج التوزيع التكراري للشدة p(r_k)",
+        specClinicalTitle: "المواصفات الطبية الحيوية والبيانات الوصفية",
+        specClinicalBody: "تحتوي الصورة الطبية بدقة 512×512 وعمق 12-بت على 262,144 بكسل وما يصل إلى 4,096 مستوى شدة. تحكم الدقة المكانية إظهار التراكيب الدقيقة، بينما يحدد المدى الديناميكي حفظ التباين الدقيق للأنسجة أو اقتطاعه.",
+        lblMatrixSize: "المصفوفة المكانية (N×N)",
+        lblBitDepth: "عمق البت لمستويات الرمادية (k)",
+        lblDynRange: "نافذة المدى الديناميكي (%)",
+        lblReliefScale: "معامل ارتفاع المحور Z ثلاثي الأبعاد",
+
+        enhanceStageTitle: "التحسين المكاني: الصورة الأصلية مقابل المعالجة",
+        badgeOriginal: "الأصلية f(x,y)",
+        badgeEnhanced: "المحسّنة g(x,y)",
+        cornerOrigLabel: "الأصلية",
+        cornerProcLabel: "المعالجة",
+        enhanceMethodHeading: "العملية النشطة والنموذج الرياضي",
+        kernelGridTitle: "جوار البكسل 3×3",
+        histTitleEnhance: "مقارنة المدرج التكراري للخرج",
+        legendOrigHist: "الأصلية",
+        legendProcHist: "المحسّنة",
+        workedExamplesTitle: "أمثلة المحاضرة المحلولة ومسألة التدريب",
+        cautionPrefix: "تنبيه سريري:",
+        cautionText: "لا يستعيد التحسين معلومات لم تُلتقط أصلاً، كما أن الصورة الأكثر حدة بصرياً ليست بالضرورة أكثر دقة تشخيصياً (فالهالات أو طمس الحواف أو تضخيم الضوضاء قد يضلّل التفسير).",
+        lblEnhMethod: "أسلوب التحسين",
+        enhMethods: {
+          stretch: "مط التباين الخطي (Contrast Stretching)",
+          histeq: "معادلة المدرج التكراري (Histogram Equalization)",
+          mean: "مرشح التنعيم بالمتوسط (3×3 Mean)",
+          median: "مرشح الوسيط (ضوضاء الملح والفلفل)",
+          laplacian: "الشحذ باللابلاسيان (Laplacian Sharpening)"
+        },
+        lblSampleR: "بكسل الإدخال النموذجي (r)",
+        lblOutlierToggle: "إدخال قيمة شاذة متطرفة (r_min=0, r_max=255)",
+        lblSaltPepper: "ضوضاء اندفاعية (ملح وفلفل)",
+        lblGaussEnhNoise: "تذبذب عشوائي غاوسي",
+        lblSharpGain: "معامل الشحذ (c)",
+
+        enhDescriptions: {
+          stretch: "يرسم قيم الشدة خطياً من المجال [r_min, r_max] إلى كامل مدى العرض [0, L-1]. تُقتطع القيم الأقل من r_min إلى 0 والأعلى من r_max إلى L-1.",
+          histeq: "يعيد توزيع مستويات الرمادية باستخدام دالة التوزيع التراكمي (CDF) لتسطيح المدرج التكراري وإبراز تفاصيل الأنسجة منخفضة التباين.",
+          mean: "يستبدل كل بكسل بالمتوسط الحسابي لجواره 3×3 لتقليل الضوضاء العشوائية مقابل قدر من طمس الحواف.",
+          median: "يستبدل كل بكسل بوسيط جواره 3×3، مما يزيل قيم الملح والفلفل الشاذة بفاعلية مع الحفاظ على الحواف أفضل من مرشح المتوسط.",
+          laplacian: "يحسب g(x,y) = f(x,y) − ∇²f(x,y) لإبراز الانتقالات السريعة في الشدة (الحواف والتفاصيل الدقيقة)، مع احتمال ظهور هالات أو تضخيم الضوضاء."
+        },
+        enhFormulas: {
+          stretch: "s = (r − r_min) · (L − 1) / (r_max − r_min)",
+          histeq: "s_k = T(r_k) = (L − 1) Σ p_r(r_j),   j = 0..k",
+          mean: "g(x,y) = (1/9) Σ f(x+i, y+j),   i,j ∈ {-1, 0, 1}",
+          median: "g(x,y) = median{ f(x+i, y+j) : i,j ∈ {-1, 0, 1} }",
+          laplacian: "g(x,y) = f(x,y) − ∇²f(x,y),   ∇²f = f_xx + f_yy"
+        },
+        workedPresets: {
+          stretch_ex: {
+            heading: "مثال محلول: مط التباين لصورة 8-بت",
+            math: "s = (100 − 50) × 255 / (150 − 50) = 50 × 255 / 100 = 127.5 ≈ 128",
+            note: "توسيع المجال [50, 150] إلى [0, 255] يزيد تباين المدى المتوسط. احذر من القيم الشاذة التي توسّع المدى وتضغط تباين الأنسجة المفيد."
+          },
+          stretch_prac: {
+            heading: "حل مسألة التدريب من المحاضرة",
+            math: "s = (110 − 40) × 255 / (180 − 40) = 70 × 255 / 140 = 127.5 ≈ 128",
+            note: "للقيم المفيدة بين 40 و180 في صورة 8-بت (L−1 = 255)، يناظر البكسل r = 110 القيمة 127.5 ≈ 128."
+          },
+          mean_ex: {
+            heading: "مثال مرشح المتوسط 3×3 من المحاضرة",
+            math: "Mean = (8 × 10 + 100) / 9 = 180 / 9 = 20",
+            note: "بكسل مركزي بقيمة 100 محاط بثمانية بكسلات بقيمة 10 يصبح متوسطه 20؛ مما يوضح أثر المتوسط الحسابي في الجوار."
+          }
+        },
+
+        restoreStageTitle: "نموذج التدهور ومحاكي الاستعادة",
+        lblOrigModel: "الأصلية / المرجع f(x,y)",
+        lblDegModel: "المتدهورة g(x,y)",
+        lblRestModel: "التقدير المستعاد f̂(x,y)",
+        lblDegType: "آلية التدهور",
+        degTypes: {
+          motion_gauss: "ضبابية حركة / بصرية + ضوضاء",
+          gaussian_noise: "ضوضاء غاوسية",
+          impulse_noise: "ضوضاء اندفاعية (ملح وفلفل)",
+          periodic: "تداخل دوري (Periodic Interference)"
+        },
+        lblRestMethod: "أسلوب الاستعادة",
+        restMethods: {
+          wiener: "مرشح وينر / فك الالتفاف",
+          gaussian_smooth: "مرشح تنعيم",
+          median_rest: "مرشح الوسيط",
+          notch: "مرشح ثلمي / رافض للنطاق"
+        },
+        lblDegSeverity: "شدة التدهور",
+        lblModelMismatch: "عدم تطابق النموذج / معامل K",
+        restoreDescriptions: {
+          motion_gauss: "يمثل النموذج g(x,y) = h(x,y)*f(x,y) + η(x,y) ضبابية الحركة أو البصريات مع ضوضاء مضافة؛ ويقدّر مرشح وينر/فك الالتفاف f̂(x,y) اعتماداً على نموذج الضبابية ونسبة الضوضاء إلى الإشارة.",
+          gaussian_noise: "تؤثر التذبذبات الغاوسية المضافة على البكسلات؛ ويساعد التنعيم أو مرشح وينر في خفضها بينما قد يطمس التنعيم المفرط الحدود الدقيقة.",
+          impulse_noise: "تظهر قيم متطرفة معزولة (ملح وفلفل)، ويعالجها مرشح الوسيط بفاعلية دون طمس الحواف الحادة كما يفعل مرشح المتوسط.",
+          periodic: "ينتج التداخل الدوري أنماطاً متكررة أو موجية عبر الصورة، وتُعالج بمرشحات الثلم (Notch) أو رفض النطاق (Band-reject)."
+        },
+        cmpEnhTitle: "تحسين الصورة (Image Enhancement)",
+        cmpEnhTag: "إبراز بصري أو وظيفي",
+        cmpEnhList: [
+          "الهدف: تحسين وضوح أو إبراز سمات مختارة لخدمة مهمة بصرية أو تشخيصية.",
+          "لا يشترط أن ينمذج السبب الفيزيائي لتدهور الصورة.",
+          "أمثلة: مط التباين، معادلة المدرج التكراري، التنعيم، الشحذ باللابلاسيان.",
+          "المخاطر: قد يضخّم الضوضاء أو يولّد هالات أو يغيّر المظهر دون استعادة الإشارة الحقيقية."
+        ],
+        cmpResTitle: "استعادة الصورة (Image Restoration)",
+        cmpResTag: "استعادة قائمة على النموذج",
+        cmpResList: [
+          "الهدف: تقدير الصورة الأصلية f(x,y) من الصورة المتدهورة g(x,y) باستخدام نماذج الضبابية والضوضاء.",
+          "تعتمد على نمذجة رياضية/إحصائية للتدهور h(x,y) والضوضاء η(x,y).",
+          "أمثلة: مرشح وينر، فك الالتفاف، مرشح الوسيط (للملح والفلفل)، مرشح الثلم (للتداخل الدوري).",
+          "المخاطر: تعتمد على دقة النموذج؛ فالافتراضات الخاطئة قد تسبب تشوهات أو عدم استقرار."
+        ],
+
+        quizTitle: "اختبار تشخيصي تفاعلي للمعرفة",
+        quizSubtitle: "اختبر فهمك لتوصيف الصور، والتحسين المكاني، ومبادئ الاستعادة.",
+        quizSideHint: "اختر إجابة لكل سؤال للحصول على تغذية راجعة فورية ومراجعة المفهوم العلمي.",
+        resetQuizBtn: "إعادة ضبط محاولات الاختبار",
+        questions: [
+          {
+            q: "1. كم يبلغ عدد البكسلات وأقصى عدد لرموز الشدة في صورة طبية 512×512 بعمق 12-بت؟",
+            options: [
+              "262,144 بكسل وما يصل إلى 4,096 رمز شدة",
+              "512,000 بكسل وما يصل إلى 256 رمز شدة",
+              "65,536 بكسل وما يصل إلى 4,096 رمز شدة",
+              "262,144 بكسل وما يصل إلى 65,536 رمز شدة"
+            ],
+            correct: 0,
+            explain: "512 × 512 = 262,144 بكسل، وعمق 12-بت يوفر 2^12 = 4,096 مستوى شدة (من 0 إلى 4,095)."
+          },
+          {
+            q: "2. في صورة 8-بت ذات مدى [40, 180] مُمدّد خطياً إلى [0, 255]، ما قيمة s عند r = 110؟",
+            options: [
+              "s = 100",
+              "s = 127.5 ≈ 128",
+              "s = 160",
+              "s = 64"
+            ],
+            correct: 1,
+            explain: "s = (110 − 40) × 255 / (180 − 40) = 70 × 255 / 140 = 127.5 ≈ 128."
+          },
+          {
+            q: "3. أي مرشح يُعد الأنسب لضوضاء الملح والفلفل (Impulse) مع الحفاظ على الحواف أفضل من مرشح المتوسط؟",
+            options: [
+              "مرشح الوسيط (Median filter)",
+              "مؤثر الشحذ باللابلاسيان (Laplacian)",
+              "مط التباين الخطي",
+              "قناع المشتقة عالي التمرير"
+            ],
+            correct: 0,
+            explain: "يستبدل مرشح الوسيط قيمة البكسل بوسيط الجوار، فيزيل القيم المتطرفة دون متوسطتها عبر الحواف."
+          },
+          {
+            q: "4. ما الفرق الجوهري بين استعادة الصورة وتحسين الصورة؟",
+            options: [
+              "الاستعادة تعمل على الصور الملونة فقط والتحسين على الرمادية",
+              "التحسين يزيل الضبابية الفيزيائية دائماً بتحويل فورييه العكسي",
+              "الاستعادة تقدّر الصورة الأصلية عبر نموذج للتدهور والضوضاء بينما يبرز التحسين السمات المفيدة للمهمة",
+              "لا يوجد فرق بينهما في التصوير الطبي الحيوي"
+            ],
+            correct: 2,
+            explain: "تعتمد الاستعادة على نموذج التدهور g(x,y) = h(x,y)*f(x,y) + η(x,y) لتقدير f(x,y)، بينما يركّز التحسين على تحسين وضوح السمات للمهمة البصرية أو التشخيصية."
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: "en",
+      activeTab: "spec",
+      drawerOpen: true,
+      modality: "ct",
+
+      // Tab 1: Specification & 3D Relief
+      matrixIdx: 3, // 0:64, 1:128, 2:256, 3:512
+      bitDepth: 12,
+      dynRangePct: 100,
+      reliefGain: 1.0,
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      isPanning: false,
+      panStart: { x: 0, y: 0 },
+      hoverPixel: null,
+      camYaw: 0.65,
+      camPitch: 0.58,
+      isOrbiting3d: false,
+      orbitStart: { x: 0, y: 0 },
+
+      // Tab 2: Enhancement
+      enhMethod: "stretch",
+      rMin: 50,
+      rMax: 150,
+      sampleR: 100,
+      injectOutlier: false,
+      impulsePct: 6,
+      gaussEnhStd: 8,
+      sharpGain: 1.0,
+      splitPos: 0.5,
+      isDraggingSplit: false,
+      inspectCoord: { x: 0.52, y: 0.45 },
+
+      // Tab 3: Restoration
+      degType: "motion_gauss",
+      restMethod: "wiener",
+      degSeverity: 50,
+      modelMismatch: 0.15,
+
+      // Tab 4: Quiz
+      quizAnswers: {}
+    };
+
+    const MATRIX_SIZES = [64, 128, 256, 512];
+    const SIM_GRID = 96; // High-speed working resolution for real-time spatial processing
+
+    // Deterministic seeded PRNG for reproducible noise
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function gaussianRandom(rng) {
+      let u = 0, v = 0;
+      while (u === 0) u = rng();
+      while (v === 0) v = rng();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    // =========================================================================
+    // 3. BIOMEDICAL PHANTOM GENERATOR (CT, X-RAY, MRI)
+    // =========================================================================
+    function generatePhantom(modality, size = SIM_GRID) {
+      const data = new Float32Array(size * size);
+      for (let y = 0; y < size; y++) {
+        const ny = (y / (size - 1)) * 2 - 1; // [-1, 1]
+        for (let x = 0; x < size; x++) {
+          const nx = (x / (size - 1)) * 2 - 1;
+          const r2 = nx * nx + ny * ny;
+          let val = 20;
+
+          if (modality === "ct") {
+            // CT Axial Head: dark background, skull ring, brain parenchyma, ventricles, subtle lesion
+            const outerSkull = Math.exp(-Math.pow((Math.sqrt(r2) - 0.74) / 0.055, 2));
+            const innerBrain = r2 < 0.68 ? 1 : 0;
+            const dL = (nx + 0.24) * (nx + 0.24) + (ny + 0.12) * (ny + 0.12);
+            const dR = (nx - 0.24) * (nx - 0.24) + (ny + 0.12) * (ny + 0.12);
+            const ventricle = (dL < 0.022 || dR < 0.022) ? 1 : 0;
+            const lesionDist = (nx - 0.34) * (nx - 0.34) + (ny - 0.22) * (ny - 0.22);
+            const lesion = lesionDist < 0.012 ? 1 : 0;
+
+            val = 12;
+            if (innerBrain) val = 112;
+            if (ventricle) val = 42;
+            if (lesion) val = 152;
+            val += outerSkull * 128;
+          } else if (modality === "xray") {
+            // X-Ray AP Forearm / Bone & Soft Tissue Phantom
+            const softTissue = Math.exp(-Math.pow(nx / 0.78, 2)) * (r2 < 1.15 ? 1 : 0.35);
+            const radiusBone = Math.exp(-Math.pow((nx + 0.22 - 0.06 * ny) / 0.11, 2));
+            const ulnaBone = Math.exp(-Math.pow((nx - 0.22 + 0.05 * ny) / 0.12, 2));
+            const trabecular = 0.06 * Math.sin(nx * 36) * Math.cos(ny * 36);
+            val = 28 + softTissue * 88 + (radiusBone + ulnaBone) * (115 + trabecular * 60);
+          } else {
+            // MRI Brain T2/FLAIR-like Phantom with bright focal lesion
+            const scalp = Math.exp(-Math.pow((Math.sqrt(r2) - 0.76) / 0.045, 2));
+            const brain = r2 < 0.71 ? 1 : 0;
+            const csf = ((nx * nx) / 0.025 + ((ny + 0.05) * (ny + 0.05)) / 0.055) < 1 ? 1 : 0;
+            const whiteMatter = brain && !csf ? 0.85 + 0.15 * Math.cos(nx * 14) * Math.cos(ny * 14) : 0;
+            const hyperLesion = Math.exp(-((nx + 0.28) ** 2 + (ny - 0.24) ** 2) / 0.014);
+
+            val = 16;
+            if (brain) val = 85 * whiteMatter;
+            if (csf) val = 178;
+            val += scalp * 65 + hyperLesion * 115;
+          }
+
+          data[y * size + x] = Math.max(0, Math.min(255, val));
+        }
+      }
+      return data;
+    }
+
+    // =========================================================================
+    // 4. SPATIAL IMAGE PROCESSING OPERATORS (0..255 DOMAIN)
+    // =========================================================================
+    function applyContrastStretch(src, rMin, rMax, Lminus1 = 255) {
+      const out = new Float32Array(src.length);
+      const denom = Math.max(1e-5, rMax - rMin);
+      for (let i = 0; i < src.length; i++) {
+        const r = src[i];
+        let s = ((r - rMin) * Lminus1) / denom;
+        if (s < 0) s = 0;
+        if (s > Lminus1) s = Lminus1;
+        out[i] = s;
+      }
+      return out;
+    }
+
+    function applyHistogramEqualization(src, levels = 256) {
+      const hist = new Int32Array(levels);
+      for (let i = 0; i < src.length; i++) {
+        const idx = Math.max(0, Math.min(levels - 1, Math.round(src[i])));
+        hist[idx]++;
+      }
+      const cdf = new Float32Array(levels);
+      let acc = 0;
+      const total = src.length;
+      for (let k = 0; k < levels; k++) {
+        acc += hist[k];
+        cdf[k] = acc / total;
+      }
+      const out = new Float32Array(src.length);
+      for (let i = 0; i < src.length; i++) {
+        const idx = Math.max(0, Math.min(levels - 1, Math.round(src[i])));
+        out[i] = cdf[idx] * (levels - 1);
+      }
+      return out;
+    }
+
+    function addSpatialNoise(src, impulsePct, gaussStd, seed = 42) {
+      const rng = mulberry32(seed);
+      const out = new Float32Array(src.length);
+      const pImp = impulsePct / 100;
+      for (let i = 0; i < src.length; i++) {
+        let v = src[i] + gaussianRandom(rng) * gaussStd;
+        if (pImp > 0) {
+          const u = rng();
+          if (u < pImp * 0.5) v = 0;
+          else if (u < pImp) v = 255;
+        }
+        out[i] = Math.max(0, Math.min(255, v));
+      }
+      return out;
+    }
+
+    function applyMean3x3(src, size) {
+      const out = new Float32Array(src.length);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let sum = 0;
+          let count = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = Math.min(size - 1, Math.max(0, y + dy));
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = Math.min(size - 1, Math.max(0, x + dx));
+              sum += src[yy * size + xx];
+              count++;
+            }
+          }
+          out[y * size + x] = sum / count;
+        }
+      }
+      return out;
+    }
+
+    function applyMedian3x3(src, size) {
+      const out = new Float32Array(src.length);
+      const win = new Float32Array(9);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let k = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const yy = Math.min(size - 1, Math.max(0, y + dy));
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = Math.min(size - 1, Math.max(0, x + dx));
+              win[k++] = src[yy * size + xx];
+            }
+          }
+          // Insertion sort on 9 elements
+          for (let i = 1; i < 9; i++) {
+            const tmp = win[i];
+            let j = i - 1;
+            while (j >= 0 && win[j] > tmp) {
+              win[j + 1] = win[j];
+              j--;
+            }
+            win[j + 1] = tmp;
+          }
+          out[y * size + x] = win[4];
+        }
+      }
+      return out;
+    }
+
+    // Laplacian sharpening: g(x,y) = f(x,y) - c * nabla^2 f(x,y) with 4-neighbor Laplacian
+    function applyLaplacianSharpen(src, size, gain = 1.0) {
+      const out = new Float32Array(src.length);
+      for (let y = 0; y < size; y++) {
+        const ym = Math.max(0, y - 1);
+        const yp = Math.min(size - 1, y + 1);
+        for (let x = 0; x < size; x++) {
+          const xm = Math.max(0, x - 1);
+          const xp = Math.min(size - 1, x + 1);
+          const center = src[y * size + x];
+          const lap =
+            src[ym * size + x] +
+            src[yp * size + x] +
+            src[y * size + xm] +
+            src[y * size + xp] -
+            4 * center;
+          const sharpened = center - gain * lap;
+          out[y * size + x] = Math.max(0, Math.min(255, sharpened));
+        }
+      }
+      return out;
+    }
+
+    // Horizontal motion blur h(x,y)
+    function applyMotionBlur(src, size, kernelLen) {
+      const out = new Float32Array(src.length);
+      const half = Math.max(1, Math.floor(kernelLen / 2));
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let sum = 0;
+          let count = 0;
+          for (let k = -half; k <= half; k++) {
+            const xx = Math.min(size - 1, Math.max(0, x + k));
+            sum += src[y * size + xx];
+            count++;
+          }
+          out[y * size + x] = sum / count;
+        }
+      }
+      return out;
+    }
+
+    // Periodic interference eta_p(x,y)
+    function addPeriodicInterference(src, size, amp) {
+      const out = new Float32Array(src.length);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const wave = amp * Math.sin((x * 2 * Math.PI * 6) / size + (y * 2 * Math.PI * 3) / size);
+          out[y * size + x] = Math.max(0, Math.min(255, src[y * size + x] + wave));
+        }
+      }
+      return out;
+    }
+
+    // Iterative regularized / Wiener-like deconvolution along horizontal blur + noise suppression
+    function applyWienerDeconv(degraded, size, kernelLen, kFactor) {
+      const half = Math.max(1, Math.floor(kernelLen / 2));
+      const taps = half * 2 + 1;
+      const hVal = 1 / taps;
+      // Landweber / Tikhonov-regularized restoration step: f_{t+1} = f_t + alpha * [ H^T (g - H f_t) - k * (f_t - mean) ]
+      let est = new Float32Array(degraded);
+      let meanVal = 0;
+      for (let i = 0; i < degraded.length; i++) meanVal += degraded[i];
+      meanVal /= degraded.length;
+
+      const iters = 14;
+      const alpha = 0.75;
+      const tmp = new Float32Array(degraded.length);
+
+      for (let iter = 0; iter < iters; iter++) {
+        // Compute residual r = g - H * est
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            let sum = 0;
+            for (let k = -half; k <= half; k++) {
+              const xx = Math.min(size - 1, Math.max(0, x + k));
+              sum += est[y * size + xx] * hVal;
+            }
+            tmp[y * size + x] = degraded[y * size + x] - sum;
+          }
+        }
+        // Adjoint H^T * r + regularization
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            let adj = 0;
+            for (let k = -half; k <= half; k++) {
+              const xx = Math.min(size - 1, Math.max(0, x - k));
+              if (xx >= 0 && xx < size) adj += tmp[y * size + xx] * hVal;
+            }
+            const reg = kFactor * (est[y * size + x] - meanVal);
+            const nextVal = est[y * size + x] + alpha * (adj - reg);
+            est[y * size + x] = Math.max(0, Math.min(255, nextVal));
+          }
+        }
+      }
+      return est;
+    }
+
+    // Notch / spatial band-reject approximation for periodic interference
+    function applyNotchFilter(degraded, size) {
+      // Suppress coherent wave component via local spatial average subtraction of high-contrast stripes
+      const smooth = applyMean3x3(applyMean3x3(degraded, size), size);
+      const residual = new Float32Array(degraded.length);
+      for (let i = 0; i < degraded.length; i++) {
+        residual[i] = degraded[i] - smooth[i];
+      }
+      // Attenuate oscillatory component while keeping structural edges
+      const atten = applyMean3x3(residual, size);
+      const out = new Float32Array(degraded.length);
+      for (let i = 0; i < degraded.length; i++) {
+        out[i] = Math.max(0, Math.min(255, smooth[i] + 0.35 * atten[i]));
+      }
+      return out;
+    }
+
+    function computeMSE(a, b) {
+      let err = 0;
+      for (let i = 0; i < a.length; i++) {
+        const d = a[i] - b[i];
+        err += d * d;
+      }
+      return (err / a.length).toFixed(1);
+    }
+
+    // =========================================================================
+    // 5. CANVAS RENDERING HELPERS & HISTOGRAM DRAWER
+    // =========================================================================
+    function sizeCanvasToDisplay(canvas, fallbackHeight = 260) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(120, Math.floor(rect.height || fallbackHeight));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: w, height: h };
+    }
+
+    function drawGrayscaleField(ctx, field, size, dx, dy, drawW, drawH, levels = 256) {
+      const off = document.createElement("canvas");
+      off.width = size;
+      off.height = size;
+      const octx = off.getContext("2d");
+      const imgData = octx.createImageData(size, size);
+      const step = levels > 1 ? 255 / (levels - 1) : 0;
+
+      for (let i = 0; i < field.length; i++) {
+        let g = Math.max(0, Math.min(255, field[i]));
+        if (levels < 256) {
+          const q = Math.round((g / 255) * (levels - 1));
+          g = Math.round(q * step);
+        }
+        const idx = i * 4;
+        imgData.data[idx] = g;
+        imgData.data[idx + 1] = g;
+        imgData.data[idx + 2] = g;
+        imgData.data[idx + 3] = 255;
+      }
+      octx.putImageData(imgData, 0, 0);
+      ctx.imageSmoothingEnabled = size <= 128;
+      ctx.drawImage(off, dx, dy, drawW, drawH);
+    }
+
+    function computeHistogram(field, bins = 32) {
+      const h = new Array(bins).fill(0);
+      let minV = 255, maxV = 0, sum = 0;
+      for (let i = 0; i < field.length; i++) {
+        const v = Math.max(0, Math.min(255, field[i]));
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+        sum += v;
+        const b = Math.min(bins - 1, Math.floor((v / 256) * bins));
+        h[b]++;
+      }
+      const maxCount = Math.max(1, ...h);
+      return {
+        bins: h.map(c => c / maxCount),
+        min: Math.round(minV),
+        max: Math.round(maxV),
+        mean: (sum / field.length).toFixed(1)
+      };
+    }
+
+    function drawHistogramChart(canvas, histA, histB = null) {
+      const { ctx, width, height } = sizeCanvasToDisplay(canvas, 140);
+      ctx.clearRect(0, 0, width, height);
+
+      const padL = 26, padR = 10, padT = 10, padB = 20;
+      const plotW = Math.max(20, width - padL - padR);
+      const plotH = Math.max(20, height - padT - padB);
+
+      // Baseline & grid
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      const n = histA.length;
+      const barW = plotW / n;
+
+      // First histogram (Original / Main)
+      ctx.fillStyle = histB ? "rgba(100, 116, 139, 0.45)" : "rgba(13, 148, 136, 0.78)";
+      for (let i = 0; i < n; i++) {
+        const bh = histA[i] * plotH;
+        ctx.fillRect(padL + i * barW + 0.5, padT + plotH - bh, Math.max(1, barW - 1), bh);
+      }
+
+      // Optional second histogram (Processed)
+      if (histB) {
+        ctx.strokeStyle = "#0d9488";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const px = padL + i * barW + barW * 0.5;
+          const py = padT + plotH - histB[i] * plotH;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Axis ticks
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.fillText("0", padL, height - 5);
+      ctx.fillText("128", padL + plotW * 0.46, height - 5);
+      ctx.fillText("255", padL + plotW - 18, height - 5);
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE 3D INTENSITY RELIEF RENDERER (X, Y -> Z ELEVATION)
+    // =========================================================================
+    function render3DRelief(field, size) {
+      const canvas = document.getElementById("relief3dCanvas");
+      if (!canvas) return;
+      const { ctx, width, height } = sizeCanvasToDisplay(canvas, 320);
+      ctx.clearRect(0, 0, width, height);
+
+      const meshN = 28;
+      const step = size / meshN;
+      const cosYaw = Math.cos(state.camYaw);
+      const sinYaw = Math.sin(state.camYaw);
+      const cosPitch = Math.cos(state.camPitch);
+      const sinPitch = Math.sin(state.camPitch);
+
+      const scaleXY = Math.min(width, height) * 0.42;
+      const zScale = Math.min(width, height) * 0.24 * state.reliefGain;
+      const cx = width * 0.5;
+      const cy = height * 0.58;
+
+      function project(gx, gy, intensity01) {
+        // Center coordinates in [-1, 1]
+        const x0 = (gx / (meshN - 1)) * 2 - 1;
+        const y0 = (gy / (meshN - 1)) * 2 - 1;
+        const z0 = intensity01 * 1.4;
+
+        // Rotate around Z (yaw)
+        const xr = x0 * cosYaw - y0 * sinYaw;
+        const yr = x0 * sinYaw + y0 * cosYaw;
+
+        // Tilt by pitch
+        const yProj = yr * cosPitch - z0 * sinPitch;
+        const zDepth = yr * sinPitch + z0 * cosPitch;
+
+        return {
+          sx: cx + xr * scaleXY,
+          sy: cy + yProj * scaleXY - z0 * zScale * 0.55,
+          depth: zDepth,
+          val: intensity01
+        };
+      }
+
+      // Build grid points
+      const pts = [];
+      for (let j = 0; j < meshN; j++) {
+        const row = [];
+        const sy = Math.min(size - 1, Math.floor(j * step));
+        for (let i = 0; i < meshN; i++) {
+          const sx = Math.min(size - 1, Math.floor(i * step));
+          const v = Math.max(0, Math.min(1, field[sy * size + sx] / 255));
+          row.push(project(i, j, v));
+        }
+        pts.push(row);
+      }
+
+      // Collect quads for painter's algorithm back-to-front sorting
+      const quads = [];
+      for (let j = 0; j < meshN - 1; j++) {
+        for (let i = 0; i < meshN - 1; i++) {
+          const p00 = pts[j][i];
+          const p10 = pts[j][i + 1];
+          const p11 = pts[j + 1][i + 1];
+          const p01 = pts[j + 1][i];
+          const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25;
+          const avgVal = (p00.val + p10.val + p11.val + p01.val) * 0.25;
+          quads.push({ p00, p10, p11, p01, avgDepth, avgVal });
+        }
+      }
+
+      quads.sort((a, b) => a.avgDepth - b.avgDepth);
+
+      for (const q of quads) {
+        // Scientific navy -> teal -> bright cyan-white intensity relief palette
+        const v = q.avgVal;
+        const r = Math.round(15 + v * 140);
+        const g = Math.round(45 + v * 195);
+        const b = Math.round(90 + v * 165);
+
+        ctx.beginPath();
+        ctx.moveTo(q.p00.sx, q.p00.sy);
+        ctx.lineTo(q.p10.sx, q.p10.sy);
+        ctx.lineTo(q.p11.sx, q.p11.sy);
+        ctx.lineTo(q.p01.sx, q.p01.sy);
+        ctx.closePath();
+
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.88)`;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(8, 18, 32, 0.35)";
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB RENDERERS
+    // =========================================================================
+    function getSpecField() {
+      const base = generatePhantom(state.modality, SIM_GRID);
+      const scale = state.dynRangePct / 100;
+      const out = new Float32Array(base.length);
+      for (let i = 0; i < base.length; i++) {
+        out[i] = Math.min(255, base[i] * scale);
+      }
+      return out;
+    }
+
+    function renderSpecTab() {
+      const field = getSpecField();
+      const levels = Math.pow(2, state.bitDepth);
+      const matrixDim = MATRIX_SIZES[state.matrixIdx];
+      const totalPixels = matrixDim * matrixDim;
+      const maxCode = levels - 1;
+      const spacingMm = (250 / matrixDim).toFixed(2);
+
+      document.getElementById("valTotalPixels").textContent = totalPixels.toLocaleString();
+      document.getElementById("valGrayLevels").textContent = levels.toLocaleString();
+      document.getElementById("valDynamicRange").textContent = `[0, ${maxCode.toLocaleString()}]`;
+      document.getElementById("valPixelSpacing").textContent = `${spacingMm} mm | 250 mm`;
+      document.getElementById("specMetaBadge").textContent =
+        `${matrixDim}×${matrixDim} | ${state.bitDepth}-bit (0..${maxCode.toLocaleString()})`;
+
+      // 2D Canvas with Zoom & Pan
+      const canvas = document.getElementById("specCanvas");
+      const { ctx, width, height } = sizeCanvasToDisplay(canvas, 320);
+      ctx.clearRect(0, 0, width, height);
+
+      const baseSize = Math.min(width, height) * 0.84;
+      const drawW = baseSize * state.zoom;
+      const drawH = baseSize * state.zoom;
+      const dx = (width - drawW) * 0.5 + state.panX;
+      const dy = (height - drawH) * 0.5 + state.panY;
+
+      drawGrayscaleField(ctx, field, SIM_GRID, dx, dy, drawW, drawH, levels);
+
+      // Update hover pixel readout if hovering
+      if (state.hoverPixel) {
+        const { u, v } = state.hoverPixel;
+        if (u >= 0 && u < 1 && v >= 0 && v < 1) {
+          const gx = Math.floor(u * SIM_GRID);
+          const gy = Math.floor(v * SIM_GRID);
+          const raw8 = field[gy * SIM_GRID + gx];
+          const quantizedCode = Math.round((raw8 / 255) * maxCode);
+          const imgX = Math.floor(u * matrixDim);
+          const imgY = Math.floor(v * matrixDim);
+          document.getElementById("pixelReadout").textContent =
+            `(x: ${imgX}, y: ${imgY}) | I: ${quantizedCode} / ${maxCode}`;
+        }
+      }
+
+      // 3D Intensity Relief
+      render3DRelief(field, SIM_GRID);
+
+      // Histogram
+      const hist = computeHistogram(field, 32);
+      drawHistogramChart(document.getElementById("specHistCanvas"), hist.bins);
+      const minScaled = Math.round((hist.min / 255) * maxCode);
+      const maxScaled = Math.round((hist.max / 255) * maxCode);
+      const meanScaled = ((parseFloat(hist.mean) / 255) * maxCode).toFixed(0);
+      document.getElementById("histStatsSpec").textContent =
+        `Min: ${minScaled} | Max: ${maxScaled} | Mean: ${meanScaled}`;
+    }
+
+    function getEnhancementPair() {
+      const orig = generatePhantom(state.modality, SIM_GRID);
+      const noisyForSpatial = addSpatialNoise(orig, state.impulsePct, state.gaussEnhStd, 101);
+
+      let inputForOp = orig;
+      let proc = orig;
+
+      if (state.enhMethod === "stretch") {
+        let rMin = state.rMin;
+        let rMax = state.rMax;
+        if (rMax <= rMin + 1) rMax = Math.min(255, rMin + 2);
+        if (state.injectOutlier) {
+          rMin = 0;
+          rMax = 255;
+        }
+        proc = applyContrastStretch(orig, rMin, rMax, 255);
+      } else if (state.enhMethod === "histeq") {
+        proc = applyHistogramEqualization(orig, 256);
+      } else if (state.enhMethod === "mean") {
+        inputForOp = noisyForSpatial;
+        proc = applyMean3x3(noisyForSpatial, SIM_GRID);
+      } else if (state.enhMethod === "median") {
+        inputForOp = noisyForSpatial;
+        proc = applyMedian3x3(noisyForSpatial, SIM_GRID);
+      } else if (state.enhMethod === "laplacian") {
+        inputForOp = noisyForSpatial;
+        proc = applyLaplacianSharpen(noisyForSpatial, SIM_GRID, state.sharpGain);
+      }
+
+      return { orig, inputForOp, proc };
+    }
+
+    function updateKernelGrid3x3(field, size) {
+      const gridEl = document.getElementById("kernelGrid3x3");
+      const summaryEl = document.getElementById("kernelCalcSummary");
+      const cx = Math.max(1, Math.min(size - 2, Math.floor(state.inspectCoord.x * size)));
+      const cy = Math.max(1, Math.min(size - 2, Math.floor(state.inspectCoord.y * size)));
+
+      const vals = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          vals.push(Math.round(field[(cy + dy) * size + (cx + dx)]));
+        }
+      }
+
+      const sum9 = vals.reduce((a, b) => a + b, 0);
+      const mean9 = (sum9 / 9).toFixed(1);
+      const sorted = [...vals].sort((a, b) => a - b);
+      const med9 = sorted[4];
+
+      if (state.enhMethod === "mean") {
+        summaryEl.textContent = `Mean = ${mean9}`;
+      } else if (state.enhMethod === "median") {
+        summaryEl.textContent = `Median = ${med9}`;
+      } else {
+        summaryEl.textContent = `Center r = ${vals[4]}`;
+      }
+
+      gridEl.innerHTML = vals
+        .map((v, idx) => {
+          const isCenter = idx === 4;
+          const cls = isCenter
+            ? "bg-teal-600 text-white font-bold border-teal-700"
+            : "bg-slate-100 text-slate-800 border-slate-200";
+          return `<div class="py-1 px-1 rounded border ${cls}">${v}</div>`;
+        })
+        .join("");
+    }
+
+    function renderEnhanceTab() {
+      const { orig, inputForOp, proc } = getEnhancementPair();
+      const canvas = document.getElementById("enhanceCanvas");
+      const { ctx, width, height } = sizeCanvasToDisplay(canvas, 340);
+      ctx.clearRect(0, 0, width, height);
+
+      const drawSide = Math.min(width * 0.92, height * 0.92);
+      const dx = (width - drawSide) * 0.5;
+      const dy = (height - drawSide) * 0.5;
+      const splitX = width * state.splitPos;
+
+      // Draw full processed image
+      drawGrayscaleField(ctx, proc, SIM_GRID, dx, dy, drawSide, drawSide, 256);
+
+      // Clip left side to draw original image
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, splitX, height);
+      ctx.clip();
+      drawGrayscaleField(ctx, inputForOp, SIM_GRID, dx, dy, drawSide, drawSide, 256);
+      ctx.restore();
+
+      // Draw inspection marker
+      const markerX = dx + state.inspectCoord.x * drawSide;
+      const markerY = dy + state.inspectCoord.y * drawSide;
+      ctx.strokeStyle = "#14b8a6";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(markerX - 9, markerY - 9, 18, 18);
+
+      // Update split handle position
+      const handle = document.getElementById("splitHandle");
+      handle.style.left = `${(state.splitPos * 100).toFixed(1)}%`;
+
+      // Update formula & description
+      const dict = I18N[state.lang];
+      document.getElementById("enhanceFormulaBox").textContent = dict.enhFormulas[state.enhMethod];
+      document.getElementById("enhanceExplanation").textContent = dict.enhDescriptions[state.enhMethod];
+
+      // Update sample pixel calculation readout for contrast stretching
+      const effMin = state.injectOutlier ? 0 : state.rMin;
+      const effMax = state.injectOutlier ? 255 : Math.max(effMin + 2, state.rMax);
+      const sVal = Math.max(0, Math.min(255, ((state.sampleR - effMin) * 255) / (effMax - effMin)));
+      document.getElementById("valSampleR").textContent =
+        `${state.sampleR} → s = ${sVal.toFixed(1)} (≈ ${Math.round(sVal)})`;
+
+      // Update 3x3 neighborhood
+      updateKernelGrid3x3(inputForOp, SIM_GRID);
+
+      // Update comparison histogram
+      const hOrig = computeHistogram(orig, 32).bins;
+      const hProc = computeHistogram(proc, 32).bins;
+      drawHistogramChart(document.getElementById("enhanceHistCanvas"), hOrig, hProc);
+    }
+
+    function renderRestoreTab() {
+      const fOrig = generatePhantom(state.modality, SIM_GRID);
+      const sev = state.degSeverity / 100;
+      const kLen = Math.max(3, Math.round(3 + sev * 12));
+      const gStd = 6 + sev * 32;
+      const impPct = sev * 18;
+      const perAmp = 12 + sev * 42;
+
+      let gDeg = new Float32Array(fOrig);
+      if (state.degType === "motion_gauss") {
+        gDeg = addSpatialNoise(applyMotionBlur(fOrig, SIM_GRID, kLen), 0, gStd * 0.55, 202);
+      } else if (state.degType === "gaussian_noise") {
+        gDeg = addSpatialNoise(fOrig, 0, gStd, 203);
+      } else if (state.degType === "impulse_noise") {
+        gDeg = addSpatialNoise(fOrig, impPct, 2, 204);
+      } else if (state.degType === "periodic") {
+        gDeg = addPeriodicInterference(fOrig, SIM_GRID, perAmp);
+      }
+
+      let fHat = new Float32Array(gDeg);
+      if (state.restMethod === "wiener") {
+        fHat = applyWienerDeconv(gDeg, SIM_GRID, kLen, state.modelMismatch);
+      } else if (state.restMethod === "gaussian_smooth") {
+        fHat = applyMean3x3(gDeg, SIM_GRID);
+        if (sev > 0.65) fHat = applyMean3x3(fHat, SIM_GRID);
+      } else if (state.restMethod === "median_rest") {
+        fHat = applyMedian3x3(gDeg, SIM_GRID);
+      } else if (state.restMethod === "notch") {
+        fHat = applyNotchFilter(gDeg, SIM_GRID);
+      }
+
+      // Draw 3 canvases
+      const c1 = sizeCanvasToDisplay(document.getElementById("restoreOrigCanvas"), 210);
+      const c2 = sizeCanvasToDisplay(document.getElementById("restoreDegCanvas"), 210);
+      const c3 = sizeCanvasToDisplay(document.getElementById("restoreOutCanvas"), 210);
+
+      const s1 = Math.min(c1.width, c1.height) * 0.92;
+      const s2 = Math.min(c2.width, c2.height) * 0.92;
+      const s3 = Math.min(c3.width, c3.height) * 0.92;
+
+      drawGrayscaleField(c1.ctx, fOrig, SIM_GRID, (c1.width - s1) * 0.5, (c1.height - s1) * 0.5, s1, s1);
+      drawGrayscaleField(c2.ctx, gDeg, SIM_GRID, (c2.width - s2) * 0.5, (c2.height - s2) * 0.5, s2, s2);
+      drawGrayscaleField(c3.ctx, fHat, SIM_GRID, (c3.width - s3) * 0.5, (c3.height - s3) * 0.5, s3, s3);
+
+      const mseDeg = computeMSE(fOrig, gDeg);
+      const mseRest = computeMSE(fOrig, fHat);
+      document.getElementById("metricPSNR").textContent = `MSE: ${mseDeg} → ${mseRest}`;
+
+      const dict = I18N[state.lang];
+      document.getElementById("restoreActiveDesc").textContent = dict.restoreDescriptions[state.degType];
+      document.getElementById("restoreModelAssump").textContent =
+        `${dict.degTypes[state.degType]} | ${dict.restMethods[state.restMethod]}`;
+    }
+
+    function renderQuizTab() {
+      const dict = I18N[state.lang];
+      const container = document.getElementById("quizContainer");
+      let correctCount = 0;
+
+      container.innerHTML = dict.questions
+        .map((item, qIdx) => {
+          const picked = state.quizAnswers[qIdx];
+          const answered = picked !== undefined;
+          if (answered && picked === item.correct) correctCount++;
+
+          const optionsHtml = item.options
+            .map((optText, oIdx) => {
+              let btnStyle = "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100";
+              if (answered) {
+                if (oIdx === item.correct) {
+                  btnStyle = "bg-teal-50 border-teal-500 text-teal-950 font-semibold";
+                } else if (oIdx === picked) {
+                  btnStyle = "bg-rose-50 border-rose-400 text-rose-900";
+                }
+              }
+              return `
+                <button
+                  type="button"
+                  data-q="${qIdx}"
+                  data-o="${oIdx}"
+                  class="quiz-opt w-full text-start px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm transition cursor-pointer ${btnStyle}"
+                >
+                  ${optText}
+                </button>
+              `;
+            })
+            .join("");
+
+          const feedbackHtml = answered
+            ? `
+              <div class="mt-2.5 p-2.5 rounded-lg text-xs ${
+                picked === item.correct
+                  ? "bg-teal-50 text-teal-900 border border-teal-200"
+                  : "bg-amber-50 text-amber-950 border border-amber-200"
+              }">
+                <strong>${
+                  picked === item.correct
+                    ? state.lang === "ar" ? "إجابة صحيحة: " : "Correct: "
+                    : state.lang === "ar" ? "ملاحظة تصحيحية: " : "Review: "
+                }</strong>${item.explain}
+              </div>
+            `
+            : "";
+
+          return `
+            <div class="border border-slate-200 rounded-xl p-4 bg-white">
+              <div class="font-semibold text-sm text-[#0b192c] mb-2.5">${item.q}</div>
+              <div class="space-y-2">${optionsHtml}</div>
+              ${feedbackHtml}
+            </div>
+          `;
+        })
+        .join("");
+
+      const scorePrefix = state.lang === "ar" ? "النتيجة: " : "Score: ";
+      document.getElementById("quizScoreBadge").textContent =
+        `${scorePrefix}${correctCount} / ${dict.questions.length}`;
+
+      document.querySelectorAll(".quiz-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const q = Number(btn.getAttribute("data-q"));
+          const o = Number(btn.getAttribute("data-o"));
+          state.quizAnswers[q] = o;
+          renderQuizTab();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. LANGUAGE & UI SYNCHRONIZATION
+    // =========================================================================
+    function applyLanguage() {
+      const isAr = state.lang === "ar";
+      document.documentElement.lang = isAr ? "ar" : "en";
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+      const d = I18N[state.lang];
+      document.getElementById("langToggleBtn").textContent = d.langBtn;
+      document.getElementById("panelToggleLabel").textContent = d.controlsBtn;
+      document.getElementById("drawerHeader").textContent = d.drawerHeader;
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
+        btn.textContent = d.tabs[idx];
+      });
+
+      // Modality select
+      document.getElementById("lblModality").textContent = d.modalityLabel;
+      const modSelect = document.getElementById("modalitySelect");
+      modSelect.options[0].text = d.modalities.ct;
+      modSelect.options[1].text = d.modalities.xray;
+      modSelect.options[2].text = d.modalities.mri;
+
+      // Tab 1 texts
+      document.getElementById("spec2dTitle").textContent = d.spec2dTitle;
+      document.getElementById("zoomResetBtn").textContent = d.zoomReset;
+      document.getElementById("lblTotalPixels").textContent = d.lblTotalPixels;
+      document.getElementById("lblGrayLevels").textContent = d.lblGrayLevels;
+      document.getElementById("lblDynamicRange").textContent = d.lblDynamicRange;
+      document.getElementById("lblPixelSpacing").textContent = d.lblPixelSpacing;
+      document.getElementById("relief3dTitle").textContent = d.relief3dTitle;
+      document.getElementById("reset3dCamBtn").textContent = d.reset3dCam;
+      document.getElementById("dragRotateBadge").textContent = d.dragRotateBadge;
+      document.getElementById("reliefWhyHeading").textContent = d.reliefWhyHeading;
+      document.getElementById("reliefWhyText").textContent = d.reliefWhyText;
+      document.getElementById("histTitleSpec").textContent = d.histTitleSpec;
+      document.getElementById("specClinicalTitle").textContent = d.specClinicalTitle;
+      document.getElementById("specClinicalBody").textContent = d.specClinicalBody;
+      document.getElementById("lblMatrixSize").textContent = d.lblMatrixSize;
+      document.getElementById("lblBitDepth").textContent = d.lblBitDepth;
+      document.getElementById("lblDynRange").textContent = d.lblDynRange;
+      document.getElementById("lblReliefScale").textContent = d.lblReliefScale;
+
+      // Tab 2 texts
+      document.getElementById("enhanceStageTitle").textContent = d.enhanceStageTitle;
+      document.getElementById("badgeOriginal").textContent = d.badgeOriginal;
+      document.getElementById("badgeEnhanced").textContent = d.badgeEnhanced;
+      document.getElementById("cornerOrigLabel").textContent = d.cornerOrigLabel;
+      document.getElementById("cornerProcLabel").textContent = d.cornerProcLabel;
+      document.getElementById("enhanceMethodHeading").textContent = d.enhanceMethodHeading;
+      document.getElementById("kernelGridTitle").textContent = d.kernelGridTitle;
+      document.getElementById("histTitleEnhance").textContent = d.histTitleEnhance;
+      document.getElementById("legendOrigHist").textContent = d.legendOrigHist;
+      document.getElementById("legendProcHist").textContent = d.legendProcHist;
+      document.getElementById("workedExamplesTitle").textContent = d.workedExamplesTitle;
+      document.getElementById("cautionPrefix").textContent = d.cautionPrefix;
+      document.getElementById("cautionText").textContent = d.cautionText;
+      document.getElementById("lblEnhMethod").textContent = d.lblEnhMethod;
+
+      const enhSel = document.getElementById("enhMethodSelect");
+      enhSel.options[0].text = d.enhMethods.stretch;
+      enhSel.options[1].text = d.enhMethods.histeq;
+      enhSel.options[2].text = d.enhMethods.mean;
+      enhSel.options[3].text = d.enhMethods.median;
+      enhSel.options[4].text = d.enhMethods.laplacian;
+
+      document.getElementById("lblSampleR").textContent = d.lblSampleR;
+      document.getElementById("lblOutlierToggle").textContent = d.lblOutlierToggle;
+      document.getElementById("lblSaltPepper").textContent = d.lblSaltPepper;
+      document.getElementById("lblGaussEnhNoise").textContent = d.lblGaussEnhNoise;
+      document.getElementById("lblSharpGain").textContent = d.lblSharpGain;
+
+      // Tab 3 texts
+      document.getElementById("restoreStageTitle").textContent = d.restoreStageTitle;
+      document.getElementById("lblOrigModel").textContent = d.lblOrigModel;
+      document.getElementById("lblDegModel").textContent = d.lblDegModel;
+      document.getElementById("lblRestModel").textContent = d.lblRestModel;
+      document.getElementById("lblDegType").textContent = d.lblDegType;
+
+      const degSel = document.getElementById("degTypeSelect");
+      degSel.options[0].text = d.degTypes.motion_gauss;
+      degSel.options[1].text = d.degTypes.gaussian_noise;
+      degSel.options[2].text = d.degTypes.impulse_noise;
+      degSel.options[3].text = d.degTypes.periodic;
+
+      document.getElementById("lblRestMethod").textContent = d.lblRestMethod;
+      const restSel = document.getElementById("restMethodSelect");
+      restSel.options[0].text = d.restMethods.wiener;
+      restSel.options[1].text = d.restMethods.gaussian_smooth;
+      restSel.options[2].text = d.restMethods.median_rest;
+      restSel.options[3].text = d.restMethods.notch;
+
+      document.getElementById("lblDegSeverity").textContent = d.lblDegSeverity;
+      document.getElementById("lblModelMismatch").textContent = d.lblModelMismatch;
+      document.getElementById("cmpEnhTitle").textContent = d.cmpEnhTitle;
+      document.getElementById("cmpEnhTag").textContent = d.cmpEnhTag;
+      document.getElementById("cmpEnhList").innerHTML = d.cmpEnhList.map(li => `<li>${li}</li>`).join("");
+      document.getElementById("cmpResTitle").textContent = d.cmpResTitle;
+      document.getElementById("cmpResTag").textContent = d.cmpResTag;
+      document.getElementById("cmpResList").innerHTML = d.cmpResList.map(li => `<li>${li}</li>`).join("");
+
+      // Tab 4 texts
+      document.getElementById("quizTitle").textContent = d.quizTitle;
+      document.getElementById("quizSubtitle").textContent = d.quizSubtitle;
+      document.getElementById("quizSideHint").textContent = d.quizSideHint;
+      document.getElementById("resetQuizBtn").textContent = d.resetQuizBtn;
+
+      renderActiveTab();
+    }
+
+    function setActiveTab(tabName) {
+      state.activeTab = tabName;
+
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-tab") === tabName;
+        btn.classList.toggle("bg-[#0b192c]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("text-slate-700", !active);
+      });
+
+      document.querySelectorAll(".control-group").forEach(grp => {
+        grp.classList.toggle("hidden", grp.id !== `controls-${tabName}`);
+      });
+
+      renderActiveTab();
+    }
+
+    function setDrawerOpen(open) {
+      state.drawerOpen = open;
+      const drawer = document.getElementById("controlDrawer");
+      const toggleBtn = document.getElementById("panelToggleBtn");
+      drawer.classList.toggle("hidden", !open);
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      requestAnimationFrame(() => renderActiveTab());
+    }
+
+    function renderActiveTab() {
+      if (state.activeTab === "spec") renderSpecTab();
+      else if (state.activeTab === "enhance") renderEnhanceTab();
+      else if (state.activeTab === "restore") renderRestoreTab();
+      else if (state.activeTab === "quiz") renderQuizTab();
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INTERACTIONS
+    // =========================================================================
+    function initEvents() {
+      // Language toggle
+      document.getElementById("langToggleBtn").addEventListener("click", () => {
+        state.lang = state.lang === "en" ? "ar" : "en";
+        applyLanguage();
+      });
+
+      // Drawer toggle & close
+      document.getElementById("panelToggleBtn").addEventListener("click", () => {
+        setDrawerOpen(!state.drawerOpen);
+      });
+      document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+        setDrawerOpen(false);
+      });
+
+      // Tab buttons
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => setActiveTab(btn.getAttribute("data-tab")));
+      });
+
+      // Modality selector
+      document.getElementById("modalitySelect").addEventListener("change", e => {
+        state.modality = e.target.value;
+        renderActiveTab();
+      });
+
+      // Tab 1 sliders & zoom/pan/3D orbit
+      const matrixSlider = document.getElementById("matrixSlider");
+      matrixSlider.addEventListener("input", () => {
+        state.matrixIdx = Number(matrixSlider.value);
+        document.getElementById("valMatrixSlider").textContent =
+          `${MATRIX_SIZES[state.matrixIdx]}×${MATRIX_SIZES[state.matrixIdx]}`;
+        renderSpecTab();
+      });
+
+      const bitSlider = document.getElementById("bitDepthSlider");
+      bitSlider.addEventListener("input", () => {
+        state.bitDepth = Number(bitSlider.value);
+        const lv = Math.pow(2, state.bitDepth);
+        document.getElementById("valBitDepthSlider").textContent =
+          `${state.bitDepth}-bit (${lv.toLocaleString()})`;
+        renderSpecTab();
+      });
+
+      const dynSlider = document.getElementById("dynRangeSlider");
+      dynSlider.addEventListener("input", () => {
+        state.dynRangePct = Number(dynSlider.value);
+        document.getElementById("valDynRangeSlider").textContent = `${state.dynRangePct}%`;
+        renderSpecTab();
+      });
+
+      const reliefSlider = document.getElementById("reliefScaleSlider");
+      reliefSlider.addEventListener("input", () => {
+        state.reliefGain = Number(reliefSlider.value);
+        document.getElementById("valReliefScaleSlider").textContent = `${state.reliefGain.toFixed(1)}×`;
+        renderSpecTab();
+      });
+
+      document.getElementById("zoomInBtn").addEventListener("click", () => {
+        state.zoom = Math.min(3.5, +(state.zoom + 0.25).toFixed(2));
+        document.getElementById("zoomLabel").textContent = `${state.zoom.toFixed(1)}x`;
+        renderSpecTab();
+      });
+      document.getElementById("zoomOutBtn").addEventListener("click", () => {
+        state.zoom = Math.max(0.75, +(state.zoom - 0.25).toFixed(2));
+        document.getElementById("zoomLabel").textContent = `${state.zoom.toFixed(1)}x`;
+        renderSpecTab();
+      });
+      document.getElementById("zoomResetBtn").addEventListener("click", () => {
+        state.zoom = 1.0;
+        state.panX = 0;
+        state.panY = 0;
+        document.getElementById("zoomLabel").textContent = "1.0x";
+        renderSpecTab();
+      });
+
+      const specCanvas = document.getElementById("specCanvas");
+      specCanvas.addEventListener("mousedown", e => {
+        state.isPanning = true;
+        state.panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+      });
+      window.addEventListener("mouseup", () => {
+        state.isPanning = false;
+        state.isOrbiting3d = false;
+        state.isDraggingSplit = false;
+      });
+      specCanvas.addEventListener("mousemove", e => {
+        const rect = specCanvas.getBoundingClientRect();
+        if (state.isPanning) {
+          state.panX = e.clientX - state.panStart.x;
+          state.panY = e.clientY - state.panStart.y;
+          renderSpecTab();
+          return;
+        }
+        const baseSize = Math.min(rect.width, rect.height) * 0.84;
+        const drawW = baseSize * state.zoom;
+        const drawH = baseSize * state.zoom;
+        const dx = (rect.width - drawW) * 0.5 + state.panX;
+        const dy = (rect.height - drawH) * 0.5 + state.panY;
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        state.hoverPixel = {
+          u: (px - dx) / drawW,
+          v: (py - dy) / drawH
+        };
+        renderSpecTab();
+      });
+
+      // 3D Orbit mouse & touch
+      const c3d = document.getElementById("relief3dCanvas");
+      c3d.addEventListener("mousedown", e => {
+        state.isOrbiting3d = true;
+        state.orbitStart = { x: e.clientX, y: e.clientY };
+      });
+      c3d.addEventListener("mousemove", e => {
+        if (!state.isOrbiting3d) return;
+        const dx = e.clientX - state.orbitStart.x;
+        const dy = e.clientY - state.orbitStart.y;
+        state.orbitStart = { x: e.clientX, y: e.clientY };
+        state.camYaw += dx * 0.012;
+        state.camPitch = Math.max(0.15, Math.min(1.35, state.camPitch + dy * 0.01));
+        render3DRelief(getSpecField(), SIM_GRID);
+      });
+      c3d.addEventListener("touchstart", e => {
+        if (e.touches.length === 1) {
+          state.isOrbiting3d = true;
+          state.orbitStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      c3d.addEventListener("touchmove", e => {
+        if (!state.isOrbiting3d || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - state.orbitStart.x;
+        const dy = e.touches[0].clientY - state.orbitStart.y;
+        state.orbitStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        state.camYaw += dx * 0.014;
+        state.camPitch = Math.max(0.15, Math.min(1.35, state.camPitch + dy * 0.012));
+        render3DRelief(getSpecField(), SIM_GRID);
+      }, { passive: true });
+
+      document.getElementById("reset3dCamBtn").addEventListener("click", () => {
+        state.camYaw = 0.65;
+        state.camPitch = 0.58;
+        render3DRelief(getSpecField(), SIM_GRID);
+      });
+
+      // Tab 2 Enhancement controls
+      const enhMethodSel = document.getElementById("enhMethodSelect");
+      enhMethodSel.addEventListener("change", () => {
+        state.enhMethod = enhMethodSel.value;
+        const isStretch = state.enhMethod === "stretch";
+        const isSpatial = ["mean", "median", "laplacian"].includes(state.enhMethod);
+        document.getElementById("subctrl-stretch").classList.toggle("hidden", !isStretch);
+        document.getElementById("subctrl-spatial").classList.toggle("hidden", !isSpatial);
+        renderEnhanceTab();
+      });
+
+      const rMinSlider = document.getElementById("rMinSlider");
+      const rMaxSlider = document.getElementById("rMaxSlider");
+      const sampleRSlider = document.getElementById("sampleRSlider");
+      rMinSlider.addEventListener("input", () => {
+        state.rMin = Number(rMinSlider.value);
+        document.getElementById("valRMin").textContent = state.rMin;
+        renderEnhanceTab();
+      });
+      rMaxSlider.addEventListener("input", () => {
+        state.rMax = Number(rMaxSlider.value);
+        document.getElementById("valRMax").textContent = state.rMax;
+        renderEnhanceTab();
+      });
+      sampleRSlider.addEventListener("input", () => {
+        state.sampleR = Number(sampleRSlider.value);
+        renderEnhanceTab();
+      });
+      document.getElementById("outlierToggle").addEventListener("change", e => {
+        state.injectOutlier = e.target.checked;
+        renderEnhanceTab();
+      });
+
+      document.getElementById("impulseSlider").addEventListener("input", e => {
+        state.impulsePct = Number(e.target.value);
+        document.getElementById("valImpulse").textContent = `${state.impulsePct}%`;
+        renderEnhanceTab();
+      });
+      document.getElementById("gaussEnhSlider").addEventListener("input", e => {
+        state.gaussEnhStd = Number(e.target.value);
+        document.getElementById("valGaussEnh").textContent = `${state.gaussEnhStd}`;
+        renderEnhanceTab();
+      });
+      document.getElementById("sharpGainSlider").addEventListener("input", e => {
+        state.sharpGain = Number(e.target.value);
+        document.getElementById("valSharpGain").textContent = state.sharpGain.toFixed(1);
+        renderEnhanceTab();
+      });
+
+      // Split bar drag & click-to-inspect on enhancement canvas
+      const splitHandle = document.getElementById("splitHandle");
+      const enhanceContainer = document.getElementById("enhanceContainer");
+      splitHandle.addEventListener("mousedown", e => {
+        e.stopPropagation();
+        state.isDraggingSplit = true;
+      });
+      splitHandle.addEventListener("touchstart", e => {
+        e.stopPropagation();
+        state.isDraggingSplit = true;
+      }, { passive: true });
+
+      function updateSplitFromClientX(clientX) {
+        const rect = enhanceContainer.getBoundingClientRect();
+        const rel = (clientX - rect.left) / rect.width;
+        state.splitPos = Math.max(0.08, Math.min(0.92, rel));
+        renderEnhanceTab();
+      }
+
+      window.addEventListener("mousemove", e => {
+        if (state.isDraggingSplit) updateSplitFromClientX(e.clientX);
+      });
+      window.addEventListener("touchmove", e => {
+        if (state.isDraggingSplit && e.touches.length > 0) {
+          updateSplitFromClientX(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      document.getElementById("enhanceCanvas").addEventListener("click", e => {
+        const rect = e.target.getBoundingClientRect();
+        const drawSide = Math.min(rect.width * 0.92, rect.height * 0.92);
+        const dx = (rect.width - drawSide) * 0.5;
+        const dy = (rect.height - drawSide) * 0.5;
+        const u = (e.clientX - rect.left - dx) / drawSide;
+        const v = (e.clientY - rect.top - dy) / drawSide;
+        if (u >= 0.05 && u <= 0.95 && v >= 0.05 && v <= 0.95) {
+          state.inspectCoord = { x: u, y: v };
+          renderEnhanceTab();
+        }
+      });
+
+      // Worked example preset buttons
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-preset");
+          const pData = I18N[state.lang].workedPresets[key];
+          document.getElementById("exHeading").textContent = pData.heading;
+          document.getElementById("exMath").textContent = pData.math;
+          document.getElementById("exNote").textContent = pData.note;
+
+          if (key === "stretch_ex") {
+            enhMethodSel.value = "stretch";
+            enhMethodSel.dispatchEvent(new Event("change"));
+            state.rMin = 50; state.rMax = 150; state.sampleR = 100; state.injectOutlier = false;
+            rMinSlider.value = 50; rMaxSlider.value = 150; sampleRSlider.value = 100;
+            document.getElementById("outlierToggle").checked = false;
+            document.getElementById("valRMin").textContent = "50";
+            document.getElementById("valRMax").textContent = "150";
+          } else if (key === "stretch_prac") {
+            enhMethodSel.value = "stretch";
+            enhMethodSel.dispatchEvent(new Event("change"));
+            state.rMin = 40; state.rMax = 180; state.sampleR = 110; state.injectOutlier = false;
+            rMinSlider.value = 40; rMaxSlider.value = 180; sampleRSlider.value = 110;
+            document.getElementById("outlierToggle").checked = false;
+            document.getElementById("valRMin").textContent = "40";
+            document.getElementById("valRMax").textContent = "180";
+          } else if (key === "mean_ex") {
+            enhMethodSel.value = "mean";
+            enhMethodSel.dispatchEvent(new Event("change"));
+          }
+          renderEnhanceTab();
+        });
+      });
+
+      // Tab 3 Restoration controls
+      document.getElementById("degTypeSelect").addEventListener("change", e => {
+        state.degType = e.target.value;
+        renderRestoreTab();
+      });
+      document.getElementById("restMethodSelect").addEventListener("change", e => {
+        state.restMethod = e.target.value;
+        renderRestoreTab();
+      });
+      document.getElementById("degSeveritySlider").addEventListener("input", e => {
+        state.degSeverity = Number(e.target.value);
+        document.getElementById("valDegSeverity").textContent = `${state.degSeverity}%`;
+        renderRestoreTab();
+      });
+      document.getElementById("modelMismatchSlider").addEventListener("input", e => {
+        state.modelMismatch = Number(e.target.value);
+        document.getElementById("valModelMismatch").textContent = state.modelMismatch.toFixed(2);
+        renderRestoreTab();
+      });
+
+      // Tab 4 Quiz reset
+      document.getElementById("resetQuizBtn").addEventListener("click", () => {
+        state.quizAnswers = {};
+        renderQuizTab();
+      });
+
+      // Responsive redraw on window resize
+      window.addEventListener("resize", () => {
+        renderActiveTab();
+      });
+    }
+
+    // Initialize simulation on load
+    window.addEventListener("DOMContentLoaded", () => {
+      initEvents();
+      applyLanguage();
+      setActiveTab("spec");
+    });
+  </script>
+</body>
+</html>
