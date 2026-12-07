@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME Learning</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for genuine 3D Volumetric Reconstruction & PET-CT Registration -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter (EN) & Cairo (AR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #0F172A;
+      --navy-panel: #172536;
+      --teal-primary: #0D9488;
+      --teal-dark: #0F766E;
+      --bg-canvas: #F1F5F9;
+    }
+    html[lang="en"] body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html[lang="ar"] body {
+      font-family: 'Cairo', sans-serif;
+    }
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14B8A6;
+      cursor: pointer;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #14B8A6;
+      cursor: pointer;
+      border: 2px solid #FFFFFF;
+    }
+    .canvas-crisp {
+      image-rendering: pixelated;
+    }
+    .ltr-num {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+  </style>
+</head>
+<body class="bg-[#F1F5F9] text-[#0F172A] min-h-screen flex flex-col overflow-x-hidden selection:bg-teal-600 selection:text-white">
+
+  <!-- TOP PLATFORM HEADER: Minimal, sleek, displays exact platform name once -->
+  <header class="sticky top-0 z-40 bg-[#0F172A] text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-13 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Platform Branding Only -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+        <span class="font-bold tracking-tight text-sm sm:text-base text-white ltr-num">ZMS | BME Learning</span>
+      </div>
+
+      <!-- Compact Module Selector Tabs -->
+      <nav id="moduleTabs" class="flex items-center gap-1 overflow-x-auto max-w-full py-0.5 order-3 lg:order-2 w-full lg:w-auto justify-start lg:justify-center">
+        <!-- Populated dynamically via JS -->
+      </nav>
+
+      <!-- Utility Toggles: Hide/Show Control Panel + Bilingual Switch -->
+      <div class="flex items-center gap-2 shrink-0 order-2 lg:order-3">
+        <button id="togglePanelBtn" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#172536] hover:bg-slate-700 text-teal-300 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span id="togglePanelLabel">Hide Controls</span>
+        </button>
+
+        <button id="langToggleBtn" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition cursor-pointer">
+          عربي / EN
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-4 relative">
+
+    <!-- PRIMARY VISUALIZATION STAGE (Expands to 100% width when control panel is hidden) -->
+    <section id="mainStage" class="flex-1 min-w-0 flex flex-col gap-3 transition-all duration-200">
+      <!-- Dynamic Module Canvas & Scientific Feedback Workspace -->
+      <div id="stageContent" class="flex-1 flex flex-col gap-3"></div>
+    </section>
+
+    <!-- MINIMAL HIDEABLE CONTROL PANEL -->
+    <aside id="controlPanel"
+      class="w-full lg:w-80 xl:w-[340px] shrink-0 bg-[#172536] text-slate-100 rounded-2xl p-4 shadow-lg border border-slate-700/80 flex flex-col gap-4 self-start lg:sticky lg:top-16 transition-all duration-200">
+      <!-- Populated dynamically per active module -->
+    </aside>
+
+  </main>
+
+  <!-- Subtle Floating Restore Button when Panel is Hidden on Mobile/Desktop -->
+  <button id="floatingRestoreBtn" type="button"
+    class="hidden fixed bottom-4 end-4 z-30 px-3.5 py-2 rounded-full bg-[#172536] text-teal-300 border border-teal-500/40 shadow-xl text-xs font-semibold items-center gap-1.5 hover:bg-slate-800 cursor-pointer">
+    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+    </svg>
+    <span id="floatingRestoreLabel">Show Controls</span>
+  </button>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL SCIENTIFIC DICTIONARY (EN / AR) — STRICTLY NO MIXING
+    // =========================================================================
+    const I18N = {
+      en: {
+        hideControls: "Hide Controls",
+        showControls: "Show Controls",
+        tabs: [
+          "1. Matrix & Quantization",
+          "2. EM Spectrum",
+          "3. Pipeline & System",
+          "4. 3D Reconstruction & Fusion",
+          "5. IP vs. Analysis vs. CV"
+        ],
+        // Module 1
+        m1_title: "Digital Image Function f(x, y), Sampling & Quantization",
+        m1_eq: "f(x, y) ∈ {0, 1, ..., 2^k - 1},   x ∈ [0, M-1],  y ∈ [0, N-1]",
+        m1_desc: "A continuous biomedical signal f(x, y) is digitized via spatial sampling (M × N grid) and amplitude quantization (k-bit gray levels).",
+        m1_contLabel: "Continuous Anatomical Field f(x, y)",
+        m1_discLabel: "Discretized Matrix M × N",
+        m1_presetLabel: "Data Source",
+        m1_presetLecture: "6×6 Reference Matrix",
+        m1_presetPhantom: "Brain Axial Section",
+        m1_gridSize: "Spatial Sampling (M × N)",
+        m1_bitDepth: "Quantization Bit-Depth (k)",
+        m1_levels: "Gray Levels (L = 2^k)",
+        m1_showNumbers: "Overlay Pixel Intensities",
+        m1_inspector: "Pixel Coordinate Inspector",
+        m1_coord: "Coordinate (x, y)",
+        m1_intensity: "Intensity f(x, y)",
+        m1_binary: "Binary Code",
+        m1_originNote: "Origin (0,0) is at top-left; x = column index, y = row index.",
+        // Module 2
+        m2_title: "Electromagnetic Spectrum & Acoustic Biomedical Modalities",
+        m2_eq: "E = h·ν = h·c / λ",
+        m2_desc: "Different bands of the electromagnetic spectrum and acoustic waves interact with biological tissues to produce specialized diagnostic images.",
+        m2_bandSelect: "Select Spectral / Wave Band",
+        m2_wavelength: "Wavelength (λ) / Frequency",
+        m2_energy: "Photon / Wave Energy",
+        m2_modality: "Biomedical Modality",
+        m2_tissuePhysics: "Tissue Interaction Physics",
+        m2_clinicalRole: "Clinical Diagnostic Role",
+        m2_bands: {
+          gamma: {
+            name: "Gamma-Ray",
+            wl: "λ < 10⁻¹¹ m (> 10¹⁹ Hz)",
+            en: "> 100 keV (Ionizing)",
+            mod: "PET Scans (Positron Emission Tomography)",
+            phys: "Radiotracer (e.g., FDG) positron annihilation emits paired 511 keV gamma photons detected in coincidence.",
+            role: "Detects hypermetabolic tumor hotspots and functional oncology staging."
+          },
+          xray: {
+            name: "X-Ray",
+            wl: "10⁻¹¹ – 10⁻⁸ m (10¹⁶ – 10¹⁹ Hz)",
+            en: "10 – 120 keV (Ionizing)",
+            mod: "Radiography, CT, Mammography",
+            phys: "Differential photoelectric & Compton attenuation across high-density bone (Ca) vs. soft tissue.",
+            role: "Skeletal fractures, cross-sectional CT anatomy, and breast microcalcifications."
+          },
+          uvvis: {
+            name: "UV & Visible",
+            wl: "10⁻⁸ – 7×10⁻⁷ m (4×10¹⁴ – 10¹⁶ Hz)",
+            en: "1.7 – 10 eV (Non-ionizing)",
+            mod: "Fluorescence Microscopy & Pathology",
+            phys: "Fluorophores absorb short-wavelength excitation light and emit Stokes-shifted visible photons.",
+            role: "Cellular morphology, histological stain analysis, and biomarker localization."
+          },
+          ir: {
+            name: "Infrared (IR)",
+            wl: "7×10⁻⁷ – 10⁻³ m (3×10¹¹ – 4×10¹⁴ Hz)",
+            en: "1.2 meV – 1.7 eV (Thermal)",
+            mod: "Medical Thermography",
+            phys: "Passive blackbody emission proportional to skin surface temperature (T⁴) driven by blood perfusion.",
+            role: "Maps vascular flow, inflammation, and peripheral perfusion abnormalities."
+          },
+          acoustic: {
+            name: "Acoustic Waves (Ultrasound)",
+            wl: "λ ≈ 0.15 – 1.5 mm (1 – 15 MHz)",
+            en: "Mechanical Pressure Wave",
+            mod: "Diagnostic Ultrasonography",
+            phys: "Piezoelectric echoes reflect at acoustic impedance (Z = ρ·c) boundaries between soft tissues.",
+            role: "Real-time soft-tissue imaging, echocardiography, and fetal monitoring without ionizing radiation."
+          }
+        },
+        // Module 3
+        m3_title: "Fundamental DIP Steps & Hardware System Architecture",
+        m3_modePipeline: "6 Fundamental DIP Steps",
+        m3_modeHardware: "DIP Hardware System",
+        m3_descPipe: "Click any stage in the processing pipeline to inspect how a clinical scan is transformed step by step from raw acquisition to tumor segmentation.",
+        m3_descHw: "Explore the physical biomedical hardware chain from radiation sensor to calibrated diagnostic display.",
+        m3_noiseLevel: "Sensor Quantum Noise",
+        m3_gainLevel: "Contrast / Calibration Gain",
+        m3_steps: [
+          {
+            id: "acq",
+            name: "1. Image Acquisition",
+            short: "Acquisition",
+            detail: "Hardware sensors capture physical radiation and digitize f(x, y) with inherent quantum noise and limited dynamic range."
+          },
+          {
+            id: "enh",
+            name: "2. Enhancement",
+            short: "Enhancement",
+            detail: "Contrast stretching expands narrow intensity distributions so subtle soft-tissue boundaries become visible to the observer."
+          },
+          {
+            id: "res",
+            name: "3. Restoration",
+            short: "Restoration",
+            detail: "Applies spatial/inverse filtering based on mathematical degradation models g = H*f + η to suppress noise and blur."
+          },
+          {
+            id: "col",
+            name: "4. Color & Multispectral",
+            short: "Color & Multispectral",
+            detail: "Maps tissue density and histological stain channels into pseudocolor / multispectral representations to highlight pathology."
+          },
+          {
+            id: "wav",
+            name: "5. Wavelets & Multiresolution",
+            short: "Wavelets",
+            detail: "Decomposes the scan into multi-scale approximation (LL) and directional detail sub-bands (LH, HL, HH) for compression and scale analysis."
+          },
+          {
+            id: "seg",
+            name: "6. Segmentation",
+            short: "Segmentation",
+            detail: "Partitions the image into clinically meaningful anatomical objects, isolating the tumor boundary from surrounding parenchyma."
+          }
+        ],
+        m3_hwStages: [
+          {
+            id: "sensor",
+            name: "1. Image Sensors",
+            sub: "CCD & Flat-Panel X-Ray Detectors",
+            detail: "Scintillator + photodiode arrays convert incident X-ray or optical photons into analog electrical charge proportional to intensity."
+          },
+          {
+            id: "grabber",
+            name: "2. Frame Grabber & GPU",
+            sub: "Digitizers & Matrix Processors",
+            detail: "High-speed ADC digitizes sensor voltages into an M × N matrix while GPUs execute real-time convolution and reconstruction."
+          },
+          {
+            id: "pacs",
+            name: "3. Storage (PACS / DICOM)",
+            sub: "Standardized Medical Archive",
+            detail: "Encapsulates pixel matrices with patient demographics, pixel spacing (mm), and modality metadata under DICOM & PACS protocols."
+          },
+          {
+            id: "display",
+            name: "4. Diagnostic Display",
+            sub: "Calibrated High-Resolution Monitor",
+            detail: "GSDF-calibrated medical monitors render 10-to-12-bit grayscale luminance for accurate clinical interpretation."
+          }
+        ],
+        // Module 4
+        m4_title: "3D Biomedical Reconstruction, Multi-Modal Fusion & CAD",
+        m4_appMode: "Biomedical Application",
+        m4_apps: {
+          recon: "3D Volumetric Reconstruction (CT/MRI)",
+          fusion: "Image Registration (PET-CT Fusion)",
+          cad: "Low-Dose Enhancement & CAD"
+        },
+        m4_sliceZ: "Axial Slice Index (Z)",
+        m4_explode: "Slice Stack Spacing (ΔZ)",
+        m4_opacity: "3D Parenchyma Opacity",
+        m4_petShiftX: "PET Shift ΔX (mm)",
+        m4_petShiftY: "PET Shift ΔY (mm)",
+        m4_petRot: "PET Rotation θ (°)",
+        m4_fusionAlpha: "PET-CT Fusion Blend",
+        m4_alignMetric: "Registration Alignment Score",
+        m4_lowDoseFilter: "Dose-Reduction Denoising Filter",
+        m4_cadToggle: "CAD Automated Lesion Overlay",
+        m4_dragHint: "Drag to rotate 3D anatomy • Scroll to zoom",
+        m4_descRecon: "Stacked 2D CT/MRI axial slices are interpolated into a 3D volumetric model for surgical planning and spatial localization.",
+        m4_descFusion: "Multi-modal registration aligns functional PET metabolic activity with high-resolution anatomical CT coordinates.",
+        m4_descCad: "Adaptive filtering preserves diagnostic contrast at lower radiation doses while CAD highlights suspicious lesions.",
+        // Module 5
+        m5_title: "Continuum: Image Processing → Medical Image Analysis → Computer Vision",
+        m5_tier1: "Low-Level: Image Processing (Image → Image)",
+        m5_tier2: "Mid-Level: Medical Image Analysis (Image → Attributes)",
+        m5_tier3: "High-Level: Computer Vision / AI (Attributes → Decision)",
+        m5_denoise: "Noise Reduction (Smoothing)",
+        m5_contrast: "Contrast Enhancement",
+        m5_sharpen: "Edge Sharpening",
+        m5_thresh: "Segmentation Threshold (T)",
+        m5_attrArea: "Lesion Area",
+        m5_attrVol: "Estimated Volume",
+        m5_attrCirc: "Circularity Shape Index",
+        m5_attrDensity: "Mean Tissue Density",
+        m5_aiPred: "AI Diagnostic Classification",
+        m5_aiBenign: "Low Malignancy Risk (Benign Pattern)",
+        m5_aiSuspicious: "High Malignancy Suspicion (Irregular Mass)",
+        m5_aiUnderSeg: "Incomplete Segmentation — Adjust Threshold / Preprocessing",
+        m5_quizTitle: "Clinical Concept Check",
+        m5_quizNext: "Next Question",
+        m5_quiz: [
+          {
+            q: "Which stage transforms an input image into a cleaner output image without extracting semantic measurements?",
+            opts: [
+              "Low-Level Image Processing (e.g., denoising, contrast stretching)",
+              "Mid-Level Medical Image Analysis (e.g., lesion volume calculation)",
+              "High-Level Computer Vision (e.g., autonomous malignancy classification)"
+            ],
+            ans: 0
+          },
+          {
+            q: "Why is PET-CT image registration critical in Biomedical Engineering?",
+            opts: [
+              "It converts ultrasound waves into Gamma rays",
+              "It aligns functional metabolic hotspots (PET) with anatomical structure (CT)",
+              "It eliminates the need for quantization"
+            ],
+            ans: 1
+          },
+          {
+            q: "In an 8-bit grayscale digital image matrix f(x, y), what do the values 0 and 255 represent?",
+            opts: [
+              "0 = White, 255 = Black",
+              "0 = x-coordinate, 255 = y-coordinate",
+              "0 = Black (minimum intensity), 255 = White (maximum intensity)"
+            ],
+            ans: 2
+          }
+        ]
+      },
+      ar: {
+        hideControls: "إخفاء التحكم",
+        showControls: "إظهار التحكم",
+        tabs: [
+          "١. المصفوفة والتكميم",
+          "٢. الطيف الكهرومغناطيسي",
+          "٣. خطوات المعالجة والنظام",
+          "٤. إعادة البناء ثلاثي الأبعاد والدمج",
+          "٥. المعالجة والتحليل والرؤية الحاسوبية"
+        ],
+        // Module 1
+        m1_title: "دالة الصورة الرقمية f(x, y)، أخذ العينات والتكميم",
+        m1_eq: "f(x, y) ∈ {0, 1, ..., 2^k - 1},   x ∈ [0, M-1],  y ∈ [0, N-1]",
+        m1_desc: "تُحوَّل الإشارة الطبية المستمرة f(x, y) إلى صورة رقمية عبر أخذ العينات المكانية (شبكة M × N) وتكميم السعة (مستويات الرمادي بعمق k بت).",
+        m1_contLabel: "المجال التشريحي المستمر f(x, y)",
+        m1_discLabel: "المصفوفة الرقمية المُقطَّعة M × N",
+        m1_presetLabel: "مصدر البيانات",
+        m1_presetLecture: "المصفوفة المرجعية 6×6",
+        m1_presetPhantom: "مقطع محوري للدماغ",
+        m1_gridSize: "دقة أخذ العينات المكانية (M × N)",
+        m1_bitDepth: "عمق بتات التكميم (k)",
+        m1_levels: "مستويات الشدة الرمادية (L = 2^k)",
+        m1_showNumbers: "إظهار قيم شدة البكسل",
+        m1_inspector: "فاحص إحداثيات البكسل",
+        m1_coord: "الإحداثي (x, y)",
+        m1_intensity: "الشدة f(x, y)",
+        m1_binary: "التمثيل الثنائي",
+        m1_originNote: "نقطة الأصل (0,0) في الزاوية العلوية اليسرى؛ x دليل العمود و y دليل الصف.",
+        // Module 2
+        m2_title: "الطيف الكهرومغناطيسي والموجات الصوتية في التصوير الطبي",
+        m2_eq: "E = h·ν = h·c / λ",
+        m2_desc: "تتفاعل نطاقات الطيف الكهرومغناطيسي والموجات الصوتية مع الأنسجة الحيوية بطرق فيزيائية مختلفة لإنتاج صور تشخيصية متخصصة.",
+        m2_bandSelect: "اختر النطاق الطيفي أو الموجي",
+        m2_wavelength: "الطول الموجي (λ) / التردد",
+        m2_energy: "طاقة الفوتون / الموجة",
+        m2_modality: "تقنية التصوير الطبي",
+        m2_tissuePhysics: "فيزياء التفاعل مع الأنسجة",
+        m2_clinicalRole: "الدور التشخيصي السريري",
+        m2_bands: {
+          gamma: {
+            name: "أشعة غاما (Gamma-Ray)",
+            wl: "λ < 10⁻¹¹ m (> 10¹⁹ Hz)",
+            en: "> 100 keV (مؤيِّنة)",
+            mod: "التصوير المقطعي بالإصدار البوزيتروني (PET)",
+            phys: "ينتج عن فناء البوزيترونات المنبعثة من المتتبع الإشعاعي زوج من فوتونات غاما بطاقة 511 keV تُرصد بالتزامن.",
+            role: "الكشف عن البؤر الورمية عالية الأيض وتحديد مراحل الأورام وظيفياً."
+          },
+          xray: {
+            name: "الأشعة السينية (X-Ray)",
+            wl: "10⁻¹¹ – 10⁻⁸ m (10¹⁶ – 10¹⁹ Hz)",
+            en: "10 – 120 keV (مؤيِّنة)",
+            mod: "التصوير الشعاعي، المفراس (CT)، الماموغرام",
+            phys: "توهين تفاضلي عبر التأثير الكهروضوئي وتشتت كومبتون بين العظام عالية الكثافة والأنسجة الرخوة.",
+            role: "تشخيص الكسور، التصوير المقطعي التشريحي، واكتشاف التكلسات الدقيقة في الثدي."
+          },
+          uvvis: {
+            name: "فوق البنفسجية والمرئية (UV & Visible)",
+            wl: "10⁻⁸ – 7×10⁻⁷ m (4×10¹⁴ – 10¹⁶ Hz)",
+            en: "1.7 – 10 eV (غير مؤيِّنة)",
+            mod: "المجهر الفلوري وعلم الأمراض (Pathology)",
+            phys: "تمتص الصبغات الفلورية ضوء الإثارة قصير الموجة وتبعث فوتونات مرئية بطول موجي أطول.",
+            role: "فحص البنية الخلوية، تحليل الصبغات النسيجية، وتحديد المؤشرات الحيوية."
+          },
+          ir: {
+            name: "الأشعة تحت الحمراء (Infrared)",
+            wl: "7×10⁻⁷ – 10⁻³ m (3×10¹¹ – 4×10¹⁴ Hz)",
+            en: "1.2 meV – 1.7 eV (حرارية)",
+            mod: "التصوير الحراري الطبي (Thermography)",
+            phys: "انبعاث حراري يتناسب طردياً مع درجة حرارة سطح الجلد (T⁴) الناتجة عن التروية الدموية.",
+            role: "تخطيط التدفق الوعائي، الالتهابات، واضطرابات التروية الدموية المحيطية."
+          },
+          acoustic: {
+            name: "الموجات الصوتية (Ultrasound)",
+            wl: "λ ≈ 0.15 – 1.5 mm (1 – 15 MHz)",
+            en: "موجة ضغط ميكانيكية",
+            mod: "التصوير بالموجات فوق الصوتية (السونار)",
+            phys: "تنعكس الأصداء الكهرضغطية عند حدود اختلاف المعاوقة الصوتية (Z = ρ·c) بين الأنسجة الرخوة.",
+            role: "تصوير الأنسجة الرخوة والقلب والأجنة في الزمن الحقيقي دون إشعاع مؤيِّن."
+          }
+        },
+        // Module 3
+        m3_title: "الخطوات الأساسية لمعالجة الصور ومكونات النظام",
+        m3_modePipeline: "الخطوات الست للمعالجة",
+        m3_modeHardware: "مكونات نظام المعالجة",
+        m3_descPipe: "انقر على أي مرحلة في سلسلة المعالجة لمشاهدة كيف تتحول الصورة الطبية خطوة بخطوة من الالتقاط الخام إلى عزل الورم.",
+        m3_descHw: "استكشف سلسلة العتاد الطبي الحيوي من مستشعر الإشعاع وحتى شاشة العرض التشخيصية المعايرة.",
+        m3_noiseLevel: "ضوضاء المستشعر الكمومية",
+        m3_gainLevel: "معامل التباين والمعايرة",
+        m3_steps: [
+          {
+            id: "acq",
+            name: "١. التقاط الصورة (Acquisition)",
+            short: "الالتقاط",
+            detail: "تلتقط المستشعرات الإشعاع الفيزيائي وتُرقمن الدالة f(x, y) مع وجود ضوضاء كمومية ومدى ديناميكي محدود."
+          },
+          {
+            id: "enh",
+            name: "٢. التحسين (Enhancement)",
+            short: "التحسين",
+            detail: "توسيع التباين يمدد توزيع الشدة الضيق لإظهار حدود الأنسجة الرخوة الدقيقة بوضوح للمشاهد."
+          },
+          {
+            id: "res",
+            name: "٣. الاستعادة (Restoration)",
+            short: "الاستعادة",
+            detail: "تطبيق مرشحات مكانية وعكسية وفق نماذج التدهور الرياضية g = H*f + η لإزالة الضوضاء والضبابية."
+          },
+          {
+            id: "col",
+            name: "٤. الألوان ومتعددة الأطياف",
+            short: "الألوان والأطياف",
+            detail: "تمثيل كثافة الأنسجة وقنوات الصبغات النسيجية بألوان زائفة أو متعددة الأطياف لإبراز التغيرات المرضية."
+          },
+          {
+            id: "wav",
+            name: "٥. المويجات وتعدد الدقة",
+            short: "المويجات",
+            detail: "تحليل الصورة إلى مستويات دقة متعددة (تقريب LL وتفاصيل اتجاهية LH, HL, HH) للضغط والتحليل متعدد المقاييس."
+          },
+          {
+            id: "seg",
+            name: "٦. التجزئة (Segmentation)",
+            short: "التجزئة",
+            detail: "تقسيم الصورة إلى مناطق تشريحية ذات معنى سريري لعزل حدود الورم بدقة عن النسيج المحيط."
+          }
+        ],
+        m3_hwStages: [
+          {
+            id: "sensor",
+            name: "١. مستشعرات الصورة (Sensors)",
+            sub: "كاميرات CCD وكواشف الأشعة المسطحة",
+            detail: "تحوّل مصفوفات الوميض والثنائيات الضوئية فوتونات الأشعة السينية أو الضوء إلى إشارات كهربائية متناسبة مع الشدة."
+          },
+          {
+            id: "grabber",
+            name: "٢. ملتقط الإطارات والمعالجات",
+            sub: "المُرقمنات ووحدات معالجة الرسوميات GPU",
+            detail: "يحوّل المبدل التماثلي الرقمي (ADC) الجهد الكهربائي إلى مصفوفة M × N وتنفذ معالجات GPU العمليات المصفوفية آنياً."
+          },
+          {
+            id: "pacs",
+            name: "٣. التخزين (PACS / DICOM)",
+            sub: "الأرشفة الطبية القياسية",
+            detail: "تُحفظ مصفوفات البكسل مع بيانات المريض وأبعاد البكسل (mm) ونوع الفحص وفق معايير DICOM وأنظمة PACS."
+          },
+          {
+            id: "display",
+            name: "٤. شاشة العرض التشخيصية",
+            sub: "شاشات عالية الدقة معايرة سريرياً",
+            detail: "تعرض الشاشات المعايرة وفق معيار GSDF تدرجات رمادية بعمق 10 إلى 12 بت لضمان دقة التفسير السريري."
+          }
+        ],
+        // Module 4
+        m4_title: "إعادة البناء ثلاثي الأبعاد، الدمج متعدد الوسائط، والتشخيص بمساعدة الحاسوب",
+        m4_appMode: "التطبيق الطبي الحيوي",
+        m4_apps: {
+          recon: "إعادة البناء الحجمي ثلاثي الأبعاد (CT/MRI)",
+          fusion: "مطابقة الصور (دمج PET-CT)",
+          cad: "تحسين الجرعة المنخفضة و CAD"
+        },
+        m4_sliceZ: "رقم المقطع المحوري (Z)",
+        m4_explode: "تباعد المقاطع الحجمية (ΔZ)",
+        m4_opacity: "شفافية النسيج ثلاثي الأبعاد",
+        m4_petShiftX: "إزاحة PET أفقياً ΔX (mm)",
+        m4_petShiftY: "إزاحة PET عمودياً ΔY (mm)",
+        m4_petRot: "تدوير PET بزاوية θ (°)",
+        m4_fusionAlpha: "نسبة مزج PET-CT",
+        m4_alignMetric: "معامل دقة المطابقة المكانية",
+        m4_lowDoseFilter: "مرشح تقليل ضوضاء الجرعة المنخفضة",
+        m4_cadToggle: "تحديد الآفات آلياً (CAD)",
+        m4_dragHint: "اسحب لتدوير النموذج ثلاثي الأبعاد • مرر للتكبير",
+        m4_descRecon: "تُدمج المقاطع المحورية ثنائية الأبعاد (CT/MRI) لبناء نموذج حجمي ثلاثي الأبعاد للتخطيط الجراحي وتحديد موقع الآفة.",
+        m4_descFusion: "تُطابق المطابقة متعددة الوسائط النشاط الأيضي الوظيفي (PET) مع البنية التشريحية عالية الدقة (CT).",
+        m4_descCad: "يحافظ الترشيح المتقدم على التباين التشخيصي عند خفض الجرعة الإشعاعية بينما يحدد نظام CAD الآفات المشبوهة.",
+        // Module 5
+        m5_title: "السلسلة المتكاملة: معالجة الصور ← تحليل الصور الطبية ← الرؤية الحاسوبية",
+        m5_tier1: "المستوى الأدنى: معالجة الصور (صورة ← صورة)",
+        m5_tier2: "المستوى المتوسط: تحليل الصور الطبية (صورة ← خصائص كمية)",
+        m5_tier3: "المستوى الأعلى: الرؤية الحاسوبية والذكاء الاصطناعي (خصائص ← قرار)",
+        m5_denoise: "تقليل الضوضاء (التنعيم)",
+        m5_contrast: "تحسين التباين",
+        m5_sharpen: "زيادة حدة الحواف",
+        m5_thresh: "عتبة التجزئة (T)",
+        m5_attrArea: "مساحة الآفة",
+        m5_attrVol: "الحجم التقديري",
+        m5_attrCirc: "معامل الاستدارة الشكلي",
+        m5_attrDensity: "متوسط كثافة النسيج",
+        m5_aiPred: "تصنيف الرؤية الحاسوبية / الذكاء الاصطناعي",
+        m5_aiBenign: "خطورة خباثة منخفضة (نمط حميد منتظم)",
+        m5_aiSuspicious: "اشتباه مرتفع بالخباثة (كتلة غير منتظمة الحواف)",
+        m5_aiUnderSeg: "تجزئة غير مكتملة — اضبط العتبة أو المعالجة المسبقة",
+        m5_quizTitle: "اختبار الفهم السريري",
+        m5_quizNext: "السؤال التالي",
+        m5_quiz: [
+          {
+            q: "أي مرحلة تحوّل الصورة المدخلة إلى صورة محسّنة دون استخراج قياسات دلالية؟",
+            opts: [
+              "معالجة الصور منخفضة المستوى (مثل إزالة الضوضاء وتوسيع التباين)",
+              "تحليل الصور الطبية متوسط المستوى (مثل حساب حجم الورم)",
+              "الرؤية الحاسوبية عالية المستوى (مثل التصنيف الآلي للخباثة)"
+            ],
+            ans: 0
+          },
+          {
+            q: "لماذا تُعد مطابقة صور PET-CT أساسية في الهندسة الطبية الحيوية؟",
+            opts: [
+              "لأنها تحوّل الموجات فوق الصوتية إلى أشعة غاما",
+              "لأنها توائم البؤر الأيضية الوظيفية (PET) مع البنية التشريحية (CT)",
+              "لأنها تلغي الحاجة إلى تكميم الصورة"
+            ],
+            ans: 1
+          },
+          {
+            q: "في مصفوفة صورة رقمية رمادية بعمق 8 بت f(x, y)، ماذا تمثل القيمتان 0 و 255؟",
+            opts: [
+              "0 = أبيض، 255 = أسود",
+              "0 = الإحداثي x، 255 = الإحداثي y",
+              "0 = أسود (أقل شدة)، 255 = أبيض (أعلى شدة)"
+            ],
+            ans: 2
+          }
+        ]
+      }
+    };
+
+    // Exact 6x6 Numerical Matrix from Lecture Slide 4
+    const LECTURE_MATRIX_6x6 = [
+      [18,  34,  51,  67,  84, 101],
+      [36,  53,  70,  87, 104, 121],
+      [54,  71,  88, 105, 122, 139],
+      [88, 105, 122, 139, 156, 173],
+      [122, 139, 156, 173, 190, 207],
+      [156, 173, 190, 207, 224, 241]
+    ];
+
+    // =========================================================================
+    // 2. GLOBAL APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: "en",
+      activeModule: 0,
+      panelVisible: true,
+      // Module 1 state
+      m1: {
+        preset: "lecture", // "lecture" | "phantom"
+        gridSize: 6,
+        bitDepth: 8,
+        showNumbers: true,
+        selectedCell: { x: 2, y: 2 }
+      },
+      // Module 2 state
+      m2: {
+        band: "xray" // gamma | xray | uvvis | ir | acoustic
+      },
+      // Module 3 state
+      m3: {
+        mode: "pipeline", // "pipeline" | "hardware"
+        stepIdx: 0,
+        hwIdx: 0,
+        noise: 28,
+        gain: 1.25
+      },
+      // Module 4 state
+      m4: {
+        app: "recon", // "recon" | "fusion" | "cad"
+        sliceZ: 7,
+        explode: 0.16,
+        opacity: 0.42,
+        petShiftX: 14,
+        petShiftY: -10,
+        petRot: 18,
+        fusionAlpha: 0.55,
+        lowDoseDenoise: true,
+        cadOverlay: true
+      },
+      // Module 5 state
+      m5: {
+        denoise: 45,
+        contrast: 1.35,
+        sharpen: 30,
+        threshold: 148,
+        quizIdx: 0,
+        quizSelected: null
+      }
+    };
+
+    // Three.js persistent references for Module 4
+    let threeCtx = null;
+
+    // =========================================================================
+    // 3. PROCEDURAL BIOMEDICAL IMAGE SYNTHESIS (SCIENTIFICALLY ACCURATE)
+    // =========================================================================
+    // Generates an authentic axial Brain MRI/CT phantom (size x size Float32Array [0..255])
+    function generateBrainSliceField(size, zNorm = 0.5, includeLesion = true) {
+      const data = new Float32Array(size * size);
+      // Skull scale varies realistically across axial z-slices (0 = base, 1 = vertex)
+      const zProfile = Math.sin(Math.PI * (0.18 + 0.64 * zNorm));
+      const rx = 0.39 * zProfile;
+      const ry = 0.45 * zProfile;
+
+      for (let y = 0; y < size; y++) {
+        const ny = (y / (size - 1)) * 2 - 1;
+        for (let x = 0; x < size; x++) {
+          const nx = (x / (size - 1)) * 2 - 1;
+          const dSkull = (nx * nx) / (rx * rx + 1e-5) + (ny * ny) / (ry * ry + 1e-5);
+          let val = 8; // Background air
+
+          if (dSkull <= 1.0) {
+            if (dSkull > 0.84) {
+              // Cortical skull bone (high attenuation)
+              val = 232;
+            } else if (dSkull > 0.78) {
+              // Subarachnoid CSF space
+              val = 36;
+            } else {
+              // Brain parenchyma (gray + white matter sulci/gyri modulation)
+              const gyri = Math.sin(nx * 19 + Math.cos(ny * 17)) * Math.cos(ny * 19 - Math.sin(nx * 15));
+              const dWhite = (nx * nx) / ((rx * 0.62) ** 2 + 1e-5) + (ny * ny) / ((ry * 0.65) ** 2 + 1e-5);
+              val = dWhite < 1.0 ? 128 + gyri * 10 : 104 + gyri * 14;
+
+              // Interhemispheric fissure
+              if (Math.abs(nx) < 0.022 && Math.abs(ny) < ry * 0.72) {
+                val = 32;
+              }
+
+              // Lateral ventricles (butterfly CSF cavities)
+              const vx = Math.abs(nx) - 0.085;
+              const vy = ny * 1.15;
+              const vent = (vx * vx) / 0.0045 + (vy * vy) / 0.026;
+              if (vent < 1.0 && zNorm > 0.28 && zNorm < 0.72) {
+                val = 26;
+              }
+
+              // Hyperintense focal pathology / lesion in right temporal-parietal lobe
+              if (includeLesion && zNorm > 0.32 && zNorm < 0.78) {
+                const lx = nx - 0.16;
+                const ly = ny + 0.06;
+                const angle = Math.atan2(ly, lx);
+                // Slightly lobulated margin
+                const radiusMod = 1 + 0.16 * Math.sin(5 * angle) + 0.09 * Math.cos(3 * angle);
+                const dLesion = Math.sqrt(lx * lx + ly * ly) / (0.095 * radiusMod * Math.sin(Math.PI * zNorm));
+                if (dLesion < 1.0) {
+                  val = 198 + (1 - dLesion) * 44;
+                }
+              }
+            }
+          }
+          data[y * size + x] = Math.max(0, Math.min(255, val));
+        }
+      }
+      return data;
+    }
+
+    // Deterministic pseudo-random helper for repeatable sensor noise
+    function pseudoRand(seed) {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    // =========================================================================
+    // 4. HEADER & NAVIGATION RENDERING
+    // =========================================================================
+    function renderHeader() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+
+      const tabsEl = document.getElementById("moduleTabs");
+      tabsEl.innerHTML = t.tabs.map((label, idx) => {
+        const active = idx === state.activeModule;
+        return `
+          <button type="button" data-tab="${idx}"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+              active
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-300 hover:text-white hover:bg-slate-800"
+            }">
+            ${label}
+          </button>
+        `;
+      }).join("");
+
+      tabsEl.querySelectorAll("button[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nextIdx = Number(btn.dataset.tab);
+          if (nextIdx !== state.activeModule) {
+            disposeThreeIfNeeded();
+            state.activeModule = nextIdx;
+            renderApp();
+          }
+        });
+      });
+
+      const toggleLabel = document.getElementById("togglePanelLabel");
+      const restoreLabel = document.getElementById("floatingRestoreLabel");
+      toggleLabel.textContent = state.panelVisible ? t.hideControls : t.showControls;
+      restoreLabel.textContent = t.showControls;
+
+      const panel = document.getElementById("controlPanel");
+      const restoreBtn = document.getElementById("floatingRestoreBtn");
+      if (state.panelVisible) {
+        panel.classList.remove("hidden");
+        restoreBtn.classList.add("hidden");
+        restoreBtn.classList.remove("flex");
+      } else {
+        panel.classList.add("hidden");
+        restoreBtn.classList.remove("hidden");
+        restoreBtn.classList.add("flex");
+      }
+    }
+
+    // =========================================================================
+    // 5. MODULE 1: DIGITAL IMAGE MATRIX, SAMPLING & QUANTIZATION
+    // =========================================================================
+    function getModule1Matrix() {
+      const { preset, gridSize, bitDepth } = state.m1;
+      const levels = Math.pow(2, bitDepth);
+      const step = 255 / (levels - 1);
+
+      let raw = new Float32Array(gridSize * gridSize);
+      if (preset === "lecture" && gridSize === 6) {
+        for (let y = 0; y < 6; y++) {
+          for (let x = 0; x < 6; x++) {
+            raw[y * 6 + x] = LECTURE_MATRIX_6x6[y][x];
+          }
+        }
+      } else if (preset === "lecture") {
+        // Bilinear interpolation of the exact 6x6 lecture gradient matrix to any M x N
+        for (let y = 0; y < gridSize; y++) {
+          const fy = (y / (gridSize - 1)) * 5;
+          const y0 = Math.floor(fy), y1 = Math.min(5, y0 + 1), wy = fy - y0;
+          for (let x = 0; x < gridSize; x++) {
+            const fx = (x / (gridSize - 1)) * 5;
+            const x0 = Math.floor(fx), x1 = Math.min(5, x0 + 1), wx = fx - x0;
+            const v00 = LECTURE_MATRIX_6x6[y0][x0];
+            const v10 = LECTURE_MATRIX_6x6[y0][x1];
+            const v01 = LECTURE_MATRIX_6x6[y1][x0];
+            const v11 = LECTURE_MATRIX_6x6[y1][x1];
+            const val = (1 - wy) * ((1 - wx) * v00 + wx * v10) + wy * ((1 - wx) * v01 + wx * v11);
+            raw[y * gridSize + x] = val;
+          }
+        }
+      } else {
+        raw = generateBrainSliceField(gridSize, 0.5, true);
+      }
+
+      // Apply k-bit amplitude quantization
+      const quantized = new Uint8Array(gridSize * gridSize);
+      for (let i = 0; i < raw.length; i++) {
+        const qIdx = Math.round((raw[i] / 255) * (levels - 1));
+        quantized[i] = Math.round(qIdx * step);
+      }
+      return quantized;
+    }
+
+    function renderModule1() {
+      const t = I18N[state.lang];
+      const stage = document.getElementById("stageContent");
+      const panel = document.getElementById("controlPanel");
+
+      // Clamp selected cell to grid bounds
+      state.m1.selectedCell.x = Math.min(state.m1.selectedCell.x, state.m1.gridSize - 1);
+      state.m1.selectedCell.y = Math.min(state.m1.selectedCell.y, state.m1.gridSize - 1);
+
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">${t.m1_title}</h2>
+              <p class="text-xs text-slate-600 mt-0.5">${t.m1_desc}</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-teal-300 font-mono text-xs ltr-num">
+              ${t.m1_eq}
+            </div>
+          </div>
+
+          <!-- Dual Side-by-Side Visualization: Continuous f(x,y) vs Discretized M x N Matrix -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <!-- Continuous Field -->
+            <div class="flex flex-col gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                <span>${t.m1_contLabel}</span>
+                <span class="text-teal-700 ltr-num">ℝ² → ℝ</span>
+              </div>
+              <div class="relative w-full aspect-square max-w-[420px] mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black">
+                <canvas id="m1ContCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+
+            <!-- Discretized Matrix -->
+            <div class="flex flex-col gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                <span>${t.m1_discLabel}</span>
+                <span class="text-teal-700 ltr-num">${state.m1.gridSize} × ${state.m1.gridSize} (${state.m1.bitDepth}-bit)</span>
+              </div>
+              <div class="relative w-full aspect-square max-w-[420px] mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black">
+                <canvas id="m1DiscCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span>${t.m1_originNote}</span>
+            <span class="font-mono text-slate-700 ltr-num">M = ${state.m1.gridSize}, N = ${state.m1.gridSize}, L = ${Math.pow(2, state.m1.bitDepth)}</span>
+          </div>
+        </div>
+      `;
+
+      const levels = Math.pow(2, state.m1.bitDepth);
+      panel.innerHTML = `
+        <div class="flex flex-col gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">${t.m1_presetLabel}</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="m1BtnLecture" class="px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                state.m1.preset === "lecture" ? "bg-teal-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }">${t.m1_presetLecture}</button>
+              <button type="button" id="m1BtnPhantom" class="px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                state.m1.preset === "phantom" ? "bg-teal-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }">${t.m1_presetPhantom}</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m1_gridSize}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m1.gridSize} × ${state.m1.gridSize}</span>
+            </div>
+            <input id="m1GridSlider" type="range" min="6" max="28" step="1" value="${state.m1.gridSize}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m1_bitDepth}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m1.bitDepth}-bit (${levels})</span>
+            </div>
+            <input id="m1BitSlider" type="range" min="1" max="8" step="1" value="${state.m1.bitDepth}" class="w-full" />
+            <div class="text-[11px] text-slate-400 mt-1 flex justify-between">
+              <span>${t.m1_levels}:</span>
+              <span class="text-slate-200 font-mono ltr-num">0 – 255 (${levels})</span>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between bg-slate-800/80 px-3 py-2 rounded-xl cursor-pointer">
+            <span class="text-xs font-medium text-slate-200">${t.m1_showNumbers}</span>
+            <input id="m1NumCheck" type="checkbox" ${state.m1.showNumbers ? "checked" : ""} class="accent-teal-500 w-4 h-4 rounded" />
+          </label>
+
+          <!-- Interactive Pixel Coordinate & Intensity Inspector -->
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex flex-col gap-2">
+            <div class="text-xs font-bold text-teal-400">${t.m1_inspector}</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-800/70 rounded-lg p-2">
+                <div class="text-[11px] text-slate-400">${t.m1_coord}</div>
+                <div id="m1InspCoord" class="font-mono font-bold text-white mt-0.5 ltr-num">(2, 2)</div>
+              </div>
+              <div class="bg-slate-800/70 rounded-lg p-2">
+                <div class="text-[11px] text-slate-400">${t.m1_intensity}</div>
+                <div id="m1InspVal" class="font-mono font-bold text-teal-300 mt-0.5 ltr-num">88</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/70 rounded-lg p-2 text-xs">
+              <div class="text-[11px] text-slate-400">${t.m1_binary}</div>
+              <div id="m1InspBin" class="font-mono text-slate-200 mt-0.5 ltr-num">01011000₂</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      drawModule1Canvases();
+      bindModule1Events();
+    }
+
+    function drawModule1Canvases() {
+      const contCanvas = document.getElementById("m1ContCanvas");
+      const discCanvas = document.getElementById("m1DiscCanvas");
+      if (!contCanvas || !discCanvas) return;
+
+      const res = 360;
+      contCanvas.width = res;
+      contCanvas.height = res;
+      discCanvas.width = res;
+      discCanvas.height = res;
+
+      const cCtx = contCanvas.getContext("2d");
+      const dCtx = discCanvas.getContext("2d");
+
+      // 1. Draw continuous reference signal (high resolution 180x180 smooth)
+      const hiSize = 180;
+      const imgData = cCtx.createImageData(hiSize, hiSize);
+      if (state.m1.preset === "lecture") {
+        for (let y = 0; y < hiSize; y++) {
+          const fy = (y / (hiSize - 1)) * 5;
+          const y0 = Math.floor(fy), y1 = Math.min(5, y0 + 1), wy = fy - y0;
+          for (let x = 0; x < hiSize; x++) {
+            const fx = (x / (hiSize - 1)) * 5;
+            const x0 = Math.floor(fx), x1 = Math.min(5, x0 + 1), wx = fx - x0;
+            const v00 = LECTURE_MATRIX_6x6[y0][x0];
+            const v10 = LECTURE_MATRIX_6x6[y0][x1];
+            const v01 = LECTURE_MATRIX_6x6[y1][x0];
+            const v11 = LECTURE_MATRIX_6x6[y1][x1];
+            const val = Math.round((1 - wy) * ((1 - wx) * v00 + wx * v10) + wy * ((1 - wx) * v01 + wx * v11));
+            const idx = (y * hiSize + x) * 4;
+            imgData.data[idx] = val;
+            imgData.data[idx + 1] = val;
+            imgData.data[idx + 2] = val;
+            imgData.data[idx + 3] = 255;
+          }
+        }
+      } else {
+        const brain = generateBrainSliceField(hiSize, 0.5, true);
+        for (let i = 0; i < brain.length; i++) {
+          const val = brain[i];
+          const idx = i * 4;
+          imgData.data[idx] = val;
+          imgData.data[idx + 1] = val;
+          imgData.data[idx + 2] = val;
+          imgData.data[idx + 3] = 255;
+        }
+      }
+      const off = document.createElement("canvas");
+      off.width = hiSize;
+      off.height = hiSize;
+      off.getContext("2d").putImageData(imgData, 0, 0);
+      cCtx.drawImage(off, 0, 0, res, res);
+
+      // Draw coordinate axes overlay on continuous field
+      cCtx.strokeStyle = "rgba(20, 184, 166, 0.7)";
+      cCtx.lineWidth = 1.5;
+      cCtx.strokeRect(1, 1, res - 2, res - 2);
+      cCtx.fillStyle = "#14B8A6";
+      cCtx.font = "bold 11px Inter, sans-serif";
+      cCtx.fillText("(0,0)", 8, 16);
+      cCtx.fillText("x →", res - 28, 16);
+      cCtx.fillText("y ↓", 8, res - 10);
+
+      // 2. Draw discretized M x N pixel matrix
+      const N = state.m1.gridSize;
+      const mat = getModule1Matrix();
+      const cellSize = res / N;
+
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const val = mat[y * N + x];
+          dCtx.fillStyle = `rgb(${val},${val},${val})`;
+          dCtx.fillRect(x * cellSize, y * cellSize, Math.ceil(cellSize), Math.ceil(cellSize));
+
+          // Grid lines
+          if (N <= 20) {
+            dCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+            dCtx.lineWidth = 1;
+            dCtx.strokeRect(x * cellSize, y * cellSize, cellSize, cellSize);
+          }
+
+          // Intensity value inside pixel cell
+          if (state.m1.showNumbers && N <= 14) {
+            dCtx.fillStyle = val > 135 ? "#0F172A" : "#F8FAFC";
+            const fontSize = Math.max(9, Math.floor(cellSize * 0.31));
+            dCtx.font = `bold ${fontSize}px monospace`;
+            dCtx.textAlign = "center";
+            dCtx.textBaseline = "middle";
+            dCtx.fillText(String(val), (x + 0.5) * cellSize, (y + 0.5) * cellSize);
+          }
+        }
+      }
+
+      // Highlight selected pixel cell
+      const sx = state.m1.selectedCell.x;
+      const sy = state.m1.selectedCell.y;
+      dCtx.strokeStyle = "#14B8A6";
+      dCtx.lineWidth = 3;
+      dCtx.strokeRect(sx * cellSize + 1.5, sy * cellSize + 1.5, cellSize - 3, cellSize - 3);
+
+      // Update Inspector readout
+      const selVal = mat[sy * N + sx];
+      const qLevel = Math.round((selVal / 255) * (Math.pow(2, state.m1.bitDepth) - 1));
+      const binStr = qLevel.toString(2).padStart(state.m1.bitDepth, "0");
+      const coordEl = document.getElementById("m1InspCoord");
+      const valEl = document.getElementById("m1InspVal");
+      const binEl = document.getElementById("m1InspBin");
+      if (coordEl) coordEl.textContent = `(${sx}, ${sy})`;
+      if (valEl) valEl.textContent = `${selVal} / 255`;
+      if (binEl) binEl.textContent = `${binStr}₂`;
+    }
+
+    function bindModule1Events() {
+      document.getElementById("m1BtnLecture")?.addEventListener("click", () => {
+        state.m1.preset = "lecture";
+        state.m1.gridSize = 6;
+        renderModule1();
+      });
+      document.getElementById("m1BtnPhantom")?.addEventListener("click", () => {
+        state.m1.preset = "phantom";
+        if (state.m1.gridSize === 6) state.m1.gridSize = 14;
+        renderModule1();
+      });
+      document.getElementById("m1GridSlider")?.addEventListener("input", e => {
+        state.m1.gridSize = Number(e.target.value);
+        renderModule1();
+      });
+      document.getElementById("m1BitSlider")?.addEventListener("input", e => {
+        state.m1.bitDepth = Number(e.target.value);
+        renderModule1();
+      });
+      document.getElementById("m1NumCheck")?.addEventListener("change", e => {
+        state.m1.showNumbers = e.target.checked;
+        drawModule1Canvases();
+      });
+
+      const discCanvas = document.getElementById("m1DiscCanvas");
+      const pickCell = evt => {
+        const rect = discCanvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const rx = (clientX - rect.left) / rect.width;
+        const ry = (clientY - rect.top) / rect.height;
+        const N = state.m1.gridSize;
+        state.m1.selectedCell.x = Math.max(0, Math.min(N - 1, Math.floor(rx * N)));
+        state.m1.selectedCell.y = Math.max(0, Math.min(N - 1, Math.floor(ry * N)));
+        drawModule1Canvases();
+      };
+      discCanvas?.addEventListener("click", pickCell);
+      discCanvas?.addEventListener("mousemove", evt => {
+        if (evt.buttons === 1) pickCell(evt);
+      });
+    }
+
+    // =========================================================================
+    // 6. MODULE 2: ELECTROMAGNETIC SPECTRUM & BIOMEDICAL IMAGING MODALITIES
+    // =========================================================================
+    function renderModule2() {
+      const t = I18N[state.lang];
+      const stage = document.getElementById("stageContent");
+      const panel = document.getElementById("controlPanel");
+      const bandKeys = ["gamma", "xray", "uvvis", "ir", "acoustic"];
+      const activeBand = t.m2_bands[state.m2.band];
+
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">${t.m2_title}</h2>
+              <p class="text-xs text-slate-600 mt-0.5">${t.m2_desc}</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-teal-300 font-mono text-xs ltr-num">
+              ${t.m2_eq}
+            </div>
+          </div>
+
+          <!-- Interactive Electromagnetic & Acoustic Spectrum Bar -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            ${bandKeys.map(key => {
+              const b = t.m2_bands[key];
+              const isSel = state.m2.band === key;
+              return `
+                <button type="button" data-band="${key}"
+                  class="p-2.5 rounded-xl border text-start transition cursor-pointer flex flex-col justify-between gap-1 ${
+                    isSel
+                      ? "bg-[#0F172A] text-white border-teal-500 shadow-md ring-2 ring-teal-500/30"
+                      : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                  }">
+                  <span class="text-xs font-bold ${isSel ? "text-teal-300" : "text-[#0F172A]"}">${b.name}</span>
+                  <span class="text-[11px] opacity-80 line-clamp-1">${b.mod}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- Modality Live Biomedical Canvas + Physics Card -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-6 flex flex-col gap-2">
+              <div class="relative w-full aspect-square max-w-[380px] mx-auto rounded-2xl overflow-hidden border border-slate-300 bg-slate-950 shadow-inner">
+                <canvas id="m2ModalityCanvas" class="w-full h-full block"></canvas>
+                <div class="absolute bottom-2.5 inset-x-2.5 bg-slate-900/85 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex justify-between items-center">
+                  <span>${activeBand.mod}</span>
+                  <span class="text-teal-300 font-mono text-[11px] ltr-num">${activeBand.wl.split(" ")[0]}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-6 flex flex-col gap-3">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-teal-700">${t.m2_modality}</div>
+                <div class="text-sm sm:text-base font-bold text-[#0F172A] mt-0.5">${activeBand.mod}</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div class="text-[11px] font-semibold text-slate-500">${t.m2_wavelength}</div>
+                  <div class="text-xs font-bold text-slate-900 mt-1 ltr-num">${activeBand.wl}</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div class="text-[11px] font-semibold text-slate-500">${t.m2_energy}</div>
+                  <div class="text-xs font-bold text-slate-900 mt-1 ltr-num">${activeBand.en}</div>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="text-xs font-bold text-[#0F172A]">${t.m2_tissuePhysics}</div>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${activeBand.phys}</p>
+              </div>
+
+              <div class="bg-teal-50/80 border border-teal-200 rounded-xl p-3.5">
+                <div class="text-xs font-bold text-teal-900">${t.m2_clinicalRole}</div>
+                <p class="text-xs text-teal-800 mt-1 leading-relaxed">${activeBand.role}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="flex flex-col gap-3">
+          <div class="text-xs font-bold text-teal-400">${t.m2_bandSelect}</div>
+          <div class="flex flex-col gap-1.5">
+            ${bandKeys.map(key => {
+              const b = t.m2_bands[key];
+              const isSel = state.m2.band === key;
+              return `
+                <button type="button" data-band="${key}"
+                  class="w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-start transition flex items-center justify-between cursor-pointer ${
+                    isSel ? "bg-teal-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }">
+                  <span>${b.name}</span>
+                  <span class="text-[10px] opacity-80 font-mono ltr-num">${key.toUpperCase()}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("button[data-band]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.m2.band = btn.dataset.band;
+          renderModule2();
+        });
+      });
+
+      drawModule2ModalityCanvas();
+    }
+
+    function drawModule2ModalityCanvas() {
+      const canvas = document.getElementById("m2ModalityCanvas");
+      if (!canvas) return;
+      const size = 320;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const band = state.m2.band;
+
+      if (band === "gamma") {
+        // PET Scan: Anatomical grayscale silhouette + glowing FDG metabolic tumor hotspot
+        const brain = generateBrainSliceField(size, 0.52, true);
+        const img = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+          const ny = (y / (size - 1)) * 2 - 1;
+          for (let x = 0; x < size; x++) {
+            const nx = (x / (size - 1)) * 2 - 1;
+            const base = brain[y * size + x] * 0.42;
+            const lx = nx - 0.16, ly = ny + 0.06;
+            const dist = Math.sqrt(lx * lx + ly * ly);
+            const suv = Math.max(0, Math.exp(-(dist * dist) / 0.0085));
+            const idx = (y * size + x) * 4;
+            // Hot-iron PET colormap overlay on lesion
+            img.data[idx] = Math.min(255, base + suv * 255);
+            img.data[idx + 1] = Math.min(255, base + Math.max(0, suv - 0.35) * 320);
+            img.data[idx + 2] = Math.min(255, base + Math.max(0, suv - 0.75) * 400);
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      } else if (band === "xray") {
+        // Chest / Ribcage & Clavicle Radiography X-ray
+        ctx.fillStyle = "#090D16";
+        ctx.fillRect(0, 0, size, size);
+        // Thoracic lung cavity
+        const grad = ctx.createRadialGradient(size * 0.5, size * 0.52, 20, size * 0.5, size * 0.52, 145);
+        grad.addColorStop(0, "#475569");
+        grad.addColorStop(0.75, "#1E293B");
+        grad.addColorStop(1, "#090D16");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(size * 0.5, size * 0.54, 118, 132, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark aerated lung fields
+        ctx.fillStyle = "#0F172A";
+        ctx.beginPath();
+        ctx.ellipse(size * 0.33, size * 0.52, 44, 92, -0.08, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.67, size * 0.52, 44, 92, 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        // High-attenuation ribs (white bone)
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        ctx.lineWidth = 7;
+        for (let r = 0; r < 6; r++) {
+          const ry = 85 + r * 30;
+          ctx.beginPath();
+          ctx.arc(size * 0.5, ry - 15, 96 - r * 3, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+        // Vertebral column & sternum
+        ctx.fillStyle = "rgba(241, 245, 249, 0.78)";
+        ctx.fillRect(size * 0.465, 36, size * 0.07, 245);
+      } else if (band === "uvvis") {
+        // Fluorescence Microscopy & Pathology (DAPI blue nuclei + FITC green cytoskeleton)
+        ctx.fillStyle = "#040814";
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 24; i++) {
+          const cx = 35 + pseudoRand(i * 3.1) * (size - 70);
+          const cy = 35 + pseudoRand(i * 7.7) * (size - 70);
+          const r = 16 + pseudoRand(i * 5.3) * 14;
+          // Green fluorescent cytoplasm membrane
+          const gGrad = ctx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r);
+          gGrad.addColorStop(0, "rgba(16, 185, 129, 0.15)");
+          gGrad.addColorStop(0.75, "rgba(16, 185, 129, 0.55)");
+          gGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
+          ctx.fillStyle = gGrad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // DAPI blue stained nucleus
+          ctx.fillStyle = "#3B82F6";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (band === "ir") {
+        // Infrared Medical Thermography of Vascular Flow
+        const img = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+          const ny = (y / (size - 1)) * 2 - 1;
+          for (let x = 0; x < size; x++) {
+            const nx = (x / (size - 1)) * 2 - 1;
+            const body = Math.exp(-(nx * nx * 2.2 + ny * ny * 0.8));
+            // Branching vascular heat signature
+            const vessel = Math.exp(-Math.pow(nx - 0.18 * Math.sin(ny * 4.5), 2) * 45) * (ny > -0.6 ? 1 : 0.2);
+            const temp = Math.min(1, body * 0.55 + vessel * 0.55);
+            const idx = (y * size + x) * 4;
+            // Thermal palette: deep blue -> teal -> yellow -> red
+            img.data[idx] = Math.min(255, Math.max(0, (temp - 0.35) * 420));
+            img.data[idx + 1] = Math.min(255, Math.sin(temp * Math.PI) * 235);
+            img.data[idx + 2] = Math.min(255, Math.max(0, (0.65 - temp) * 380));
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      } else {
+        // Acoustic Ultrasound Sector Fan Scan
+        ctx.fillStyle = "#030712";
+        ctx.fillRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(size * 0.5, 22);
+        ctx.arc(size * 0.5, 22, 275, 0.28 * Math.PI, 0.72 * Math.PI);
+        ctx.closePath();
+        ctx.clip();
+
+        // Acoustic speckle texture + hypoechoic cyst structure
+        const img = ctx.createImageData(size, size);
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const speckle = pseudoRand(x * 1.7 + y * 31.3) * 85 + 35;
+            const dCyst = Math.hypot(x - size * 0.52, y - size * 0.58);
+            const val = dCyst < 42 ? speckle * 0.22 : speckle;
+            const idx = (y * size + x) * 4;
+            img.data[idx] = val;
+            img.data[idx + 1] = val;
+            img.data[idx + 2] = val;
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 7. MODULE 3: FUNDAMENTAL DIP STEPS & HARDWARE SYSTEM ARCHITECTURE
+    // =========================================================================
+    function renderModule3() {
+      const t = I18N[state.lang];
+      const stage = document.getElementById("stageContent");
+      const panel = document.getElementById("controlPanel");
+      const isPipe = state.m3.mode === "pipeline";
+
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">${t.m3_title}</h2>
+              <p class="text-xs text-slate-600 mt-0.5">${isPipe ? t.m3_descPipe : t.m3_descHw}</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button type="button" id="m3TabPipe" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                isPipe ? "bg-[#0F172A] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+              }">${t.m3_modePipeline}</button>
+              <button type="button" id="m3TabHw" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                !isPipe ? "bg-[#0F172A] text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+              }">${t.m3_modeHardware}</button>
+            </div>
+          </div>
+
+          ${isPipe ? renderModule3PipelineBody(t) : renderModule3HardwareBody(t)}
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="flex flex-col gap-3.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m3_noiseLevel}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m3.noise}%</span>
+            </div>
+            <input id="m3NoiseSlider" type="range" min="0" max="60" step="2" value="${state.m3.noise}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m3_gainLevel}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m3.gain.toFixed(2)}×</span>
+            </div>
+            <input id="m3GainSlider" type="range" min="0.8" max="2.0" step="0.05" value="${state.m3.gain}" class="w-full" />
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+            ${isPipe ? t.m3_steps[state.m3.stepIdx].detail : t.m3_hwStages[state.m3.hwIdx].detail}
+          </div>
+        </div>
+      `;
+
+      // Bind mode switchers
+      document.getElementById("m3TabPipe")?.addEventListener("click", () => {
+        state.m3.mode = "pipeline";
+        renderModule3();
+      });
+      document.getElementById("m3TabHw")?.addEventListener("click", () => {
+        state.m3.mode = "hardware";
+        renderModule3();
+      });
+      document.getElementById("m3NoiseSlider")?.addEventListener("input", e => {
+        state.m3.noise = Number(e.target.value);
+        drawModule3Canvas();
+      });
+      document.getElementById("m3GainSlider")?.addEventListener("input", e => {
+        state.m3.gain = Number(e.target.value);
+        drawModule3Canvas();
+      });
+
+      document.querySelectorAll("[data-m3-step]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.m3.stepIdx = Number(btn.dataset.m3Step);
+          renderModule3();
+        });
+      });
+      document.querySelectorAll("[data-m3-hw]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.m3.hwIdx = Number(btn.dataset.m3Hw);
+          renderModule3();
+        });
+      });
+
+      drawModule3Canvas();
+    }
+
+    function renderModule3PipelineBody(t) {
+      const activeStep = t.m3_steps[state.m3.stepIdx];
+      return `
+        <!-- 6 Interactive Pipeline Step Nodes -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          ${t.m3_steps.map((step, i) => {
+            const active = i === state.m3.stepIdx;
+            return `
+              <button type="button" data-m3-step="${i}"
+                class="p-2.5 rounded-xl border text-start transition cursor-pointer flex flex-col gap-1 ${
+                  active
+                    ? "bg-teal-600 text-white border-teal-500 shadow-sm"
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                }">
+                <span class="text-[11px] font-bold opacity-80 ltr-num">0${i + 1}</span>
+                <span class="text-xs font-bold leading-snug">${step.short}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <!-- Live Stage Canvas + Explanation -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-6">
+            <div class="relative w-full aspect-square max-w-[360px] mx-auto rounded-2xl overflow-hidden border border-slate-300 bg-black">
+              <canvas id="m3StageCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+          <div class="md:col-span-6 flex flex-col gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="text-xs font-bold text-teal-700 uppercase tracking-wide">${activeStep.name}</div>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed">${activeStep.detail}</p>
+            </div>
+            <div class="bg-slate-900 text-slate-200 rounded-xl p-3.5 font-mono text-xs ltr-num">
+              ${
+                state.m3.stepIdx === 0 ? "g(x, y) = f(x, y) + η(x, y)" :
+                state.m3.stepIdx === 1 ? "s = T(r) = clip((r - r_min) · gain, 0, 255)" :
+                state.m3.stepIdx === 2 ? "f̂(x, y) = (1 / 9) ∑_{i,j=-1}^{1} g(x+i, y+j)" :
+                state.m3.stepIdx === 3 ? "RGB(x, y) = LUT_spectral(f̂(x, y))" :
+                state.m3.stepIdx === 4 ? "W_φ(j₀, m, n) + ∑ W_ψ^i(j, m, n)   [LL, LH, HL, HH]" :
+                "S(x, y) = 1  if f̂(x, y) ≥ T_tumor  else 0"
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModule3HardwareBody(t) {
+      const activeHw = t.m3_hwStages[state.m3.hwIdx];
+      return `
+        <!-- 4 Hardware Architecture Blocks -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${t.m3_hwStages.map((hw, i) => {
+            const active = i === state.m3.hwIdx;
+            return `
+              <button type="button" data-m3-hw="${i}"
+                class="p-3 rounded-xl border text-start transition cursor-pointer flex flex-col gap-1 ${
+                  active
+                    ? "bg-[#0F172A] text-white border-teal-500 shadow-md"
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                }">
+                <span class="text-xs font-bold ${active ? "text-teal-300" : "text-[#0F172A]"}">${hw.name}</span>
+                <span class="text-[11px] opacity-80">${hw.sub}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-6">
+            <div class="relative w-full aspect-square max-w-[360px] mx-auto rounded-2xl overflow-hidden border border-slate-300 bg-black">
+              <canvas id="m3StageCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+          <div class="md:col-span-6 flex flex-col gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="text-sm font-bold text-[#0F172A]">${activeHw.name}</div>
+              <div class="text-xs font-semibold text-teal-700 mt-0.5">${activeHw.sub}</div>
+              <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">${activeHw.detail}</p>
+            </div>
+            <div class="bg-slate-900 text-teal-300 rounded-xl p-3 font-mono text-xs ltr-num">
+              ${
+                state.m3.hwIdx === 0 ? "Photons (X-ray) → Scintillator → Analog Charge Q(x,y)" :
+                state.m3.hwIdx === 1 ? "ADC 12-bit → Frame Buffer [512×512] → GPU Kernel" :
+                state.m3.hwIdx === 2 ? "DICOM Tag (0028,0010) Rows=512 | PACS Archive" :
+                "DICOM GSDF Luminance Curve → Calibrated Diagnostic LCD"
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawModule3Canvas() {
+      const canvas = document.getElementById("m3StageCanvas");
+      if (!canvas) return;
+      const size = 240;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const base = generateBrainSliceField(size, 0.5, true);
+      const noisy = new Float32Array(size * size);
+      for (let i = 0; i < base.length; i++) {
+        // Low-contrast raw acquisition + sensor noise
+        const n = (pseudoRand(i * 1.37) - 0.5) * 2.2 * state.m3.noise;
+        noisy[i] = Math.max(0, Math.min(255, base[i] * 0.58 + 25 + n));
+      }
+
+      const img = ctx.createImageData(size, size);
+
+      if (state.m3.mode === "hardware") {
+        const hw = state.m3.hwIdx;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = y * size + x;
+            let v = noisy[idx];
+            if (hw === 0) {
+              // Raw analog sensor readout with scanline banding
+              v = v * (0.9 + 0.1 * Math.sin(y * 0.8));
+            } else if (hw === 1) {
+              // Digitized matrix quantization
+              v = Math.round(v / 16) * 16;
+            } else if (hw === 2) {
+              // PACS DICOM standardized windowing
+              v = Math.max(0, Math.min(255, (base[idx] - 20) * 1.15));
+            } else {
+              // Calibrated high-contrast diagnostic display
+              v = Math.max(0, Math.min(255, (base[idx] - 15) * state.m3.gain));
+            }
+            const p = idx * 4;
+            img.data[p] = v;
+            img.data[p + 1] = v;
+            img.data[p + 2] = v;
+            img.data[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        if (hw === 2) {
+          ctx.fillStyle = "#14B8A6";
+          ctx.font = "bold 10px monospace";
+          ctx.fillText("DICOM 3.0 | PACS ARCHIVED", 10, 18);
+          ctx.fillText("PIXEL SPACING: 0.48 mm", 10, size - 12);
+        }
+        return;
+      }
+
+      // Pipeline 6 steps processing
+      const step = state.m3.stepIdx;
+      // Helper: contrast stretched
+      const enhanced = new Float32Array(size * size);
+      for (let i = 0; i < noisy.length; i++) {
+        enhanced[i] = Math.max(0, Math.min(255, (noisy[i] - 22) * state.m3.gain * 1.35));
+      }
+      // Helper: 3x3 restored (denoised)
+      const restored = new Float32Array(size * size);
+      for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+          let sum = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              sum += enhanced[(y + dy) * size + (x + dx)];
+            }
+          }
+          restored[y * size + x] = sum / 9;
+        }
+      }
+
+      if (step === 0) {
+        for (let i = 0; i < noisy.length; i++) {
+          img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = noisy[i];
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      } else if (step === 1) {
+        for (let i = 0; i < enhanced.length; i++) {
+          img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = enhanced[i];
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      } else if (step === 2) {
+        for (let i = 0; i < restored.length; i++) {
+          img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = restored[i];
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      } else if (step === 3) {
+        // Color & Multispectral tissue-density false-color mapping
+        for (let i = 0; i < restored.length; i++) {
+          const v = restored[i] / 255;
+          img.data[i * 4] = Math.min(255, Math.max(0, (v - 0.45) * 460));
+          img.data[i * 4 + 1] = Math.min(255, Math.sin(v * Math.PI) * 230);
+          img.data[i * 4 + 2] = Math.min(255, Math.max(0, (0.75 - v) * 340));
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      } else if (step === 4) {
+        // Wavelets & Multiresolution 2-level Haar pyramid decomposition
+        const half = size / 2;
+        for (let y = 0; y < half; y++) {
+          for (let x = 0; x < half; x++) {
+            const a = restored[(2 * y) * size + (2 * x)];
+            const b = restored[(2 * y) * size + (2 * x + 1)];
+            const c = restored[(2 * y + 1) * size + (2 * x)];
+            const d = restored[(2 * y + 1) * size + (2 * x + 1)];
+            const ll = (a + b + c + d) * 0.25;
+            const lh = 128 + (a - b + c - d) * 0.6;
+            const hl = 128 + (a + b - c - d) * 0.6;
+            const hh = 128 + (a - b - c + d) * 0.8;
+
+            const setPx = (px, py, val) => {
+              const idx = (py * size + px) * 4;
+              img.data[idx] = img.data[idx + 1] = img.data[idx + 2] = Math.max(0, Math.min(255, val));
+              img.data[idx + 3] = 255;
+            };
+            setPx(x, y, ll);
+            setPx(x + half, y, lh);
+            setPx(x, y + half, hl);
+            setPx(x + half, y + half, hh);
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        ctx.strokeStyle = "#14B8A6";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(half, 0); ctx.lineTo(half, size);
+        ctx.moveTo(0, half); ctx.lineTo(size, half);
+        ctx.stroke();
+        ctx.fillStyle = "#14B8A6";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("LL", 8, 14);
+        ctx.fillText("LH", half + 8, 14);
+        ctx.fillText("HL", 8, half + 14);
+        ctx.fillText("HH", half + 8, half + 14);
+      } else {
+        // Step 6: Segmentation — Isolating the focal tumor region
+        for (let y = 0; y < size; y++) {
+          const ny = (y / (size - 1)) * 2 - 1;
+          for (let x = 0; x < size; x++) {
+            const nx = (x / (size - 1)) * 2 - 1;
+            const v = restored[y * size + x];
+            const dCenter = Math.hypot(nx - 0.16, ny + 0.06);
+            const isTumor = v > 168 && dCenter < 0.22;
+            const p = (y * size + x) * 4;
+            if (isTumor) {
+              img.data[p] = 20;
+              img.data[p + 1] = 184;
+              img.data[p + 2] = 166;
+            } else {
+              img.data[p] = v * 0.55;
+              img.data[p + 1] = v * 0.55;
+              img.data[p + 2] = v * 0.55;
+            }
+            img.data[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+    }
+
+    // =========================================================================
+    // 8. MODULE 4: GENUINE 3D VOLUMETRIC RECONSTRUCTION & PET-CT FUSION (THREE.JS)
+    // =========================================================================
+    function disposeThreeIfNeeded() {
+      if (threeCtx && threeCtx.animId) {
+        cancelAnimationFrame(threeCtx.animId);
+      }
+      if (threeCtx && threeCtx.renderer) {
+        threeCtx.renderer.dispose();
+      }
+      threeCtx = null;
+    }
+
+    function renderModule4() {
+      const t = I18N[state.lang];
+      const stage = document.getElementById("stageContent");
+      const panel = document.getElementById("controlPanel");
+      const app = state.m4.app;
+
+      const appDesc =
+        app === "recon" ? t.m4_descRecon :
+        app === "fusion" ? t.m4_descFusion : t.m4_descCad;
+
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">${t.m4_title}</h2>
+              <p class="text-xs text-slate-600 mt-0.5">${appDesc}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${["recon", "fusion", "cad"].map(k => `
+                <button type="button" data-m4-app="${k}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    app === k ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }">
+                  ${t.m4_apps[k]}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- 3D Three.js Volumetric Viewport -->
+            <div class="lg:col-span-8 relative min-h-[340px] sm:min-h-[420px] rounded-2xl overflow-hidden bg-[#0B1220] border border-slate-300">
+              <div id="threeContainer" class="w-full h-full min-h-[340px] sm:min-h-[420px] cursor-grab active:cursor-grabbing"></div>
+              <div class="absolute bottom-2.5 inset-x-3 flex justify-between items-center pointer-events-none">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 text-slate-200 text-[11px]">${t.m4_dragHint}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-teal-900/80 text-teal-300 font-mono text-[11px] ltr-num">Z = ${state.m4.sliceZ + 1} / 16</span>
+              </div>
+            </div>
+
+            <!-- Synchronized 2D Axial Slice / Fusion / CAD Inspector -->
+            <div class="lg:col-span-4 flex flex-col justify-between gap-3 bg-slate-50 rounded-2xl p-3 border border-slate-200">
+              <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-700">
+                  <span>${t.m4_apps[app]}</span>
+                  <span class="text-teal-700 font-mono ltr-num">Slice #${state.m4.sliceZ + 1}</span>
+                </div>
+                <div class="w-full aspect-square max-w-[260px] mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black">
+                  <canvas id="m4SliceCanvas" class="w-full h-full block"></canvas>
+                </div>
+              </div>
+
+              ${
+                app === "fusion"
+                  ? `<div class="bg-white border border-slate-200 rounded-xl p-2.5 text-xs flex justify-between items-center">
+                      <span class="text-slate-600 font-medium">${t.m4_alignMetric}:</span>
+                      <span id="m4AlignBadge" class="font-mono font-bold text-teal-700 ltr-num">84%</span>
+                    </div>`
+                  : `<div class="bg-white border border-slate-200 rounded-xl p-2.5 text-xs text-slate-600">
+                      ${appDesc}
+                    </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Build contextual controls in the hideable panel
+      let controlsHtml = `
+        <div class="flex flex-col gap-3.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_sliceZ}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m4.sliceZ + 1} / 16</span>
+            </div>
+            <input id="m4SliceSlider" type="range" min="0" max="15" step="1" value="${state.m4.sliceZ}" class="w-full" />
+          </div>
+      `;
+
+      if (app === "recon") {
+        controlsHtml += `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_explode}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m4.explode.toFixed(2)}</span>
+            </div>
+            <input id="m4ExplodeSlider" type="range" min="0.06" max="0.34" step="0.02" value="${state.m4.explode}" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_opacity}</span>
+              <span class="text-teal-300 font-bold ltr-num">${Math.round(state.m4.opacity * 100)}%</span>
+            </div>
+            <input id="m4OpacitySlider" type="range" min="0.15" max="0.85" step="0.05" value="${state.m4.opacity}" class="w-full" />
+          </div>
+        `;
+      } else if (app === "fusion") {
+        controlsHtml += `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_petShiftX}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m4.petShiftX} mm</span>
+            </div>
+            <input id="m4ShiftX" type="range" min="-35" max="35" step="1" value="${state.m4.petShiftX}" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_petShiftY}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m4.petShiftY} mm</span>
+            </div>
+            <input id="m4ShiftY" type="range" min="-35" max="35" step="1" value="${state.m4.petShiftY}" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_petRot}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m4.petRot}°</span>
+            </div>
+            <input id="m4Rot" type="range" min="-45" max="45" step="1" value="${state.m4.petRot}" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m4_fusionAlpha}</span>
+              <span class="text-teal-300 font-bold ltr-num">${Math.round(state.m4.fusionAlpha * 100)}%</span>
+            </div>
+            <input id="m4Blend" type="range" min="0" max="1" step="0.05" value="${state.m4.fusionAlpha}" class="w-full" />
+          </div>
+        `;
+      } else {
+        controlsHtml += `
+          <label class="flex items-center justify-between bg-slate-800/80 px-3 py-2.5 rounded-xl cursor-pointer">
+            <span class="text-xs font-medium text-slate-200">${t.m4_lowDoseFilter}</span>
+            <input id="m4DenoiseCheck" type="checkbox" ${state.m4.lowDoseDenoise ? "checked" : ""} class="accent-teal-500 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between bg-slate-800/80 px-3 py-2.5 rounded-xl cursor-pointer">
+            <span class="text-xs font-medium text-slate-200">${t.m4_cadToggle}</span>
+            <input id="m4CadCheck" type="checkbox" ${state.m4.cadOverlay ? "checked" : ""} class="accent-teal-500 w-4 h-4 rounded" />
+          </label>
+        `;
+      }
+      controlsHtml += `</div>`;
+      panel.innerHTML = controlsHtml;
+
+      // Bind application tabs
+      document.querySelectorAll("[data-m4-app]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.m4.app = btn.dataset.m4App;
+          renderModule4();
+        });
+      });
+
+      // Bind controls
+      document.getElementById("m4SliceSlider")?.addEventListener("input", e => {
+        state.m4.sliceZ = Number(e.target.value);
+        updateThreeScene();
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4ExplodeSlider")?.addEventListener("input", e => {
+        state.m4.explode = Number(e.target.value);
+        updateThreeScene();
+      });
+      document.getElementById("m4OpacitySlider")?.addEventListener("input", e => {
+        state.m4.opacity = Number(e.target.value);
+        updateThreeScene();
+      });
+      document.getElementById("m4ShiftX")?.addEventListener("input", e => {
+        state.m4.petShiftX = Number(e.target.value);
+        updateThreeScene();
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4ShiftY")?.addEventListener("input", e => {
+        state.m4.petShiftY = Number(e.target.value);
+        updateThreeScene();
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4Rot")?.addEventListener("input", e => {
+        state.m4.petRot = Number(e.target.value);
+        updateThreeScene();
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4Blend")?.addEventListener("input", e => {
+        state.m4.fusionAlpha = Number(e.target.value);
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4DenoiseCheck")?.addEventListener("change", e => {
+        state.m4.lowDoseDenoise = e.target.checked;
+        drawModule4Slice2D();
+      });
+      document.getElementById("m4CadCheck")?.addEventListener("change", e => {
+        state.m4.cadOverlay = e.target.checked;
+        updateThreeScene();
+        drawModule4Slice2D();
+      });
+
+      initThreeVolume();
+      drawModule4Slice2D();
+    }
+
+    function initThreeVolume() {
+      disposeThreeIfNeeded();
+      const container = document.getElementById("threeContainer");
+      if (!container || typeof THREE === "undefined") return;
+
+      const width = container.clientWidth || 500;
+      const height = container.clientHeight || 380;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0B1220);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      camera.position.set(0, 2.3, 4.4);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0x5EEAD4, 0.9);
+      dirLight.position.set(4, 6, 5);
+      scene.add(dirLight);
+
+      const rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      // Create 16 stacked 2D axial CT/MRI slice textures in 3D space
+      const slicePlanes = [];
+      const numSlices = 16;
+      for (let z = 0; z < numSlices; z++) {
+        const zNorm = z / (numSlices - 1);
+        const texSize = 96;
+        const field = generateBrainSliceField(texSize, zNorm, true);
+        const data = new Uint8Array(texSize * texSize * 4);
+        for (let i = 0; i < field.length; i++) {
+          const v = field[i];
+          data[i * 4] = v;
+          data[i * 4 + 1] = v;
+          data[i * 4 + 2] = v;
+          data[i * 4 + 3] = v < 18 ? 0 : 175;
+        }
+        const tex = new THREE.DataTexture(data, texSize, texSize, THREE.RGBAFormat);
+        tex.needsUpdate = true;
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: state.m4.opacity,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const geo = new THREE.PlaneGeometry(2.4, 2.4);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.x = -Math.PI / 2;
+        rootGroup.add(mesh);
+        slicePlanes.push(mesh);
+      }
+
+      // 3D Reconstructed Tumor / PET Metabolic Volume Mesh
+      const tumorGeo = new THREE.SphereGeometry(0.24, 24, 24);
+      tumorGeo.scale(1.05, 1.35, 0.95);
+      const tumorMat = new THREE.MeshStandardMaterial({
+        color: 0x14B8A6,
+        emissive: 0x0D9488,
+        emissiveIntensity: 0.45,
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.9
+      });
+      const tumorMesh = new THREE.Mesh(tumorGeo, tumorMat);
+      rootGroup.add(tumorMesh);
+
+      // Active slice highlight frame
+      const frameGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.44, 2.44));
+      const frameMat = new THREE.LineBasicMaterial({ color: 0x2DD4BF });
+      const activeFrame = new THREE.LineSegments(frameGeo, frameMat);
+      activeFrame.rotation.x = -Math.PI / 2;
+      rootGroup.add(activeFrame);
+
+      // Orbit interaction (mouse & touch)
+      let isDragging = false;
+      let prevX = 0, prevY = 0;
+      let rotY = 0.55, rotX = 0.35;
+
+      const onDown = (x, y) => { isDragging = true; prevX = x; prevY = y; };
+      const onMove = (x, y) => {
+        if (!isDragging) return;
+        rotY += (x - prevX) * 0.01;
+        rotX = Math.max(-1.1, Math.min(1.1, rotX + (y - prevY) * 0.01));
+        prevX = x; prevY = y;
+      };
+      const onUp = () => { isDragging = false; };
+
+      const dom = renderer.domElement;
+      dom.addEventListener("mousedown", e => onDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onUp);
+
+      dom.addEventListener("touchstart", e => {
+        if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      dom.addEventListener("touchmove", e => {
+        if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      dom.addEventListener("touchend", onUp);
+
+      dom.addEventListener("wheel", e => {
+        e.preventDefault();
+        camera.position.z = Math.max(2.6, Math.min(7.5, camera.position.z + e.deltaY * 0.003));
+      }, { passive: false });
+
+      threeCtx = {
+        scene, camera, renderer, rootGroup, slicePlanes, tumorMesh, activeFrame, animId: null
+      };
+
+      updateThreeScene();
+
+      const animate = () => {
+        threeCtx.animId = requestAnimationFrame(animate);
+        if (!isDragging) rotY += 0.003;
+        rootGroup.rotation.y = rotY;
+        rootGroup.rotation.x = rotX;
+        renderer.render(scene, camera);
+      };
+      animate();
+    }
+
+    function updateThreeScene() {
+      if (!threeCtx) return;
+      const { slicePlanes, tumorMesh, activeFrame } = threeCtx;
+      const spacing = state.m4.app === "recon" ? state.m4.explode : 0.14;
+      const mid = (slicePlanes.length - 1) / 2;
+
+      slicePlanes.forEach((mesh, i) => {
+        mesh.position.y = (i - mid) * spacing;
+        mesh.material.opacity = i === state.m4.sliceZ ? 0.92 : (state.m4.app === "recon" ? state.m4.opacity : 0.32);
+      });
+
+      activeFrame.position.y = (state.m4.sliceZ - mid) * spacing;
+
+      // Tumor / PET hotspot positioning
+      const baseX = 0.38;
+      const baseZ = -0.14;
+      if (state.m4.app === "fusion") {
+        tumorMesh.material.color.setHex(0xF97316);
+        tumorMesh.material.emissive.setHex(0xEA580C);
+        tumorMesh.position.set(
+          baseX + state.m4.petShiftX * 0.015,
+          0,
+          baseZ + state.m4.petShiftY * 0.015
+        );
+      } else {
+        tumorMesh.material.color.setHex(0x14B8A6);
+        tumorMesh.material.emissive.setHex(0x0D9488);
+        tumorMesh.position.set(baseX, 0, baseZ);
+      }
+      tumorMesh.visible = state.m4.app !== "cad" || state.m4.cadOverlay;
+    }
+
+    function drawModule4Slice2D() {
+      const canvas = document.getElementById("m4SliceCanvas");
+      if (!canvas) return;
+      const size = 220;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const zNorm = state.m4.sliceZ / 15;
+      const ct = generateBrainSliceField(size, zNorm, true);
+      const img = ctx.createImageData(size, size);
+
+      if (state.m4.app === "fusion") {
+        const rad = (state.m4.petRot * Math.PI) / 180;
+        const cosR = Math.cos(rad);
+        const sinR = Math.sin(rad);
+        const sx = state.m4.petShiftX / 100;
+        const sy = state.m4.petShiftY / 100;
+
+        for (let y = 0; y < size; y++) {
+          const ny = (y / (size - 1)) * 2 - 1;
+          for (let x = 0; x < size; x++) {
+            const nx = (x / (size - 1)) * 2 - 1;
+            const ctVal = ct[y * size + x];
+
+            // Transform coordinates for misaligned PET functional volume
+            const dx = nx - sx;
+            const dy = ny - sy;
+            const rx = dx * cosR - dy * sinR;
+            const ry = dx * sinR + dy * cosR;
+            const dist = Math.hypot(rx - 0.16, ry + 0.06);
+            const zGain = zNorm > 0.3 && zNorm < 0.8 ? 1 : 0.25;
+            const petVal = Math.exp(-(dist * dist) / 0.011) * zGain;
+
+            const a = state.m4.fusionAlpha;
+            const p = (y * size + x) * 4;
+            img.data[p] = Math.min(255, ctVal * (1 - a * 0.4) + petVal * 255 * a * 1.4);
+            img.data[p + 1] = Math.min(255, ctVal * (1 - a * 0.5) + Math.max(0, petVal - 0.3) * 280 * a);
+            img.data[p + 2] = Math.min(255, ctVal * (1 - a * 0.6));
+            img.data[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+
+        // Compute alignment score (%)
+        const err = Math.hypot(state.m4.petShiftX, state.m4.petShiftY) * 1.4 + Math.abs(state.m4.petRot) * 0.85;
+        const score = Math.max(12, Math.round(100 - err));
+        const badge = document.getElementById("m4AlignBadge");
+        if (badge) {
+          badge.textContent = `${score}%`;
+          badge.className = `font-mono font-bold ltr-num ${score >= 90 ? "text-teal-700" : "text-amber-600"}`;
+        }
+      } else {
+        // Reconstruction or Low-Dose Quality Improvement + CAD
+        for (let i = 0; i < ct.length; i++) {
+          let v = ct[i];
+          if (state.m4.app === "cad" && !state.m4.lowDoseDenoise) {
+            v = Math.max(0, Math.min(255, v * 0.82 + (pseudoRand(i * 2.3) - 0.5) * 75));
+          }
+          const p = i * 4;
+          img.data[p] = img.data[p + 1] = img.data[p + 2] = v;
+          img.data[p + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+
+        if (state.m4.app === "cad" && state.m4.cadOverlay && zNorm > 0.32 && zNorm < 0.78) {
+          const cx = size * (0.5 + 0.16 * 0.5);
+          const cy = size * (0.5 - 0.06 * 0.5);
+          ctx.strokeStyle = "#14B8A6";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(cx - 22, cy - 22, 44, 44);
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#14B8A6";
+          ctx.font = "bold 10px monospace";
+          ctx.fillText("CAD ROI", cx - 22, cy - 26);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. MODULE 5: IMAGE PROCESSING VS. MEDICAL IMAGE ANALYSIS VS. COMPUTER VISION
+    // =========================================================================
+    function renderModule5() {
+      const t = I18N[state.lang];
+      const stage = document.getElementById("stageContent");
+      const panel = document.getElementById("controlPanel");
+      const q = t.m5_quiz[state.m5.quizIdx];
+
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-4">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">${t.m5_title}</h2>
+          </div>
+
+          <!-- 3-Tier Live Continuum: Low-Level -> Mid-Level -> High-Level -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
+
+            <!-- Tier 1: Low-Level Image Processing (Image -> Image) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col gap-2.5">
+              <div class="text-xs font-bold text-[#0F172A]">${t.m5_tier1}</div>
+              <div class="w-full aspect-square max-w-[240px] mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black">
+                <canvas id="m5LowCanvas" class="w-full h-full block"></canvas>
+              </div>
+              <div class="h-14 w-full bg-white rounded-lg border border-slate-200 p-1">
+                <canvas id="m5HistCanvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+
+            <!-- Tier 2: Mid-Level Medical Image Analysis (Image -> Attributes) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col gap-2.5">
+              <div class="text-xs font-bold text-teal-800">${t.m5_tier2}</div>
+              <div class="w-full aspect-square max-w-[240px] mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black">
+                <canvas id="m5MidCanvas" class="w-full h-full block"></canvas>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <div class="bg-white p-2 rounded-lg border border-slate-200">
+                  <div class="text-[10px] text-slate-500">${t.m5_attrArea}</div>
+                  <div id="m5StatArea" class="font-mono font-bold text-slate-900 ltr-num">--</div>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-slate-200">
+                  <div class="text-[10px] text-slate-500">${t.m5_attrVol}</div>
+                  <div id="m5StatVol" class="font-mono font-bold text-slate-900 ltr-num">--</div>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-slate-200">
+                  <div class="text-[10px] text-slate-500">${t.m5_attrCirc}</div>
+                  <div id="m5StatCirc" class="font-mono font-bold text-teal-700 ltr-num">--</div>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-slate-200">
+                  <div class="text-[10px] text-slate-500">${t.m5_attrDensity}</div>
+                  <div id="m5StatDens" class="font-mono font-bold text-slate-900 ltr-num">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tier 3: High-Level Computer Vision / AI (Attributes -> Understanding) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col justify-between gap-3">
+              <div class="flex flex-col gap-2.5">
+                <div class="text-xs font-bold text-[#0F172A]">${t.m5_tier3}</div>
+                <div id="m5AiCard" class="rounded-xl p-3.5 border bg-white border-slate-200 flex flex-col gap-2">
+                  <div class="text-[11px] font-semibold text-slate-500">${t.m5_aiPred}</div>
+                  <div id="m5AiVerdict" class="text-sm font-bold text-[#0F172A]">--</div>
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="m5AiBar" class="h-full bg-teal-600 transition-all duration-200" style="width: 50%"></div>
+                  </div>
+                  <div id="m5AiProb" class="text-xs font-mono text-slate-600 ltr-num">--</div>
+                </div>
+              </div>
+
+              <!-- Concise Interactive Knowledge Check -->
+              <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-teal-700">${t.m5_quizTitle}</span>
+                  <span class="text-[11px] font-mono text-slate-400 ltr-num">${state.m5.quizIdx + 1} / ${t.m5_quiz.length}</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-800 leading-snug">${q.q}</p>
+                <div class="flex flex-col gap-1.5">
+                  ${q.opts.map((opt, idx) => {
+                    const picked = state.m5.quizSelected === idx;
+                    const isCorrect = idx === q.ans;
+                    let cls = "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700";
+                    if (state.m5.quizSelected !== null) {
+                      if (isCorrect) cls = "bg-teal-50 border-teal-500 text-teal-900 font-semibold";
+                      else if (picked) cls = "bg-rose-50 border-rose-400 text-rose-900";
+                    }
+                    return `
+                      <button type="button" data-qopt="${idx}"
+                        class="w-full text-start px-2.5 py-1.5 rounded-lg border text-[11px] transition cursor-pointer ${cls}">
+                        ${opt}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+                <div class="flex justify-end">
+                  <button type="button" id="m5NextQ"
+                    class="px-2.5 py-1 rounded-lg bg-[#0F172A] text-white text-[11px] font-semibold hover:bg-slate-800 cursor-pointer">
+                    ${t.m5_quizNext}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      panel.innerHTML = `
+        <div class="flex flex-col gap-3.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m5_denoise}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m5.denoise}%</span>
+            </div>
+            <input id="m5Denoise" type="range" min="0" max="100" step="5" value="${state.m5.denoise}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m5_contrast}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m5.contrast.toFixed(2)}×</span>
+            </div>
+            <input id="m5Contrast" type="range" min="0.8" max="2.0" step="0.05" value="${state.m5.contrast}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m5_sharpen}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m5.sharpen}%</span>
+            </div>
+            <input id="m5Sharpen" type="range" min="0" max="100" step="5" value="${state.m5.sharpen}" class="w-full" />
+          </div>
+
+          <div class="border-t border-slate-700 pt-3">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${t.m5_thresh}</span>
+              <span class="text-teal-300 font-bold ltr-num">${state.m5.threshold}</span>
+            </div>
+            <input id="m5Thresh" type="range" min="90" max="225" step="2" value="${state.m5.threshold}" class="w-full" />
+          </div>
+        </div>
+      `;
+
+      document.getElementById("m5Denoise")?.addEventListener("input", e => {
+        state.m5.denoise = Number(e.target.value);
+        computeModule5Continuum();
+      });
+      document.getElementById("m5Contrast")?.addEventListener("input", e => {
+        state.m5.contrast = Number(e.target.value);
+        computeModule5Continuum();
+      });
+      document.getElementById("m5Sharpen")?.addEventListener("input", e => {
+        state.m5.sharpen = Number(e.target.value);
+        computeModule5Continuum();
+      });
+      document.getElementById("m5Thresh")?.addEventListener("input", e => {
+        state.m5.threshold = Number(e.target.value);
+        computeModule5Continuum();
+      });
+
+      document.querySelectorAll("[data-qopt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.m5.quizSelected = Number(btn.dataset.qopt);
+          renderModule5();
+        });
+      });
+      document.getElementById("m5NextQ")?.addEventListener("click", () => {
+        state.m5.quizIdx = (state.m5.quizIdx + 1) % t.m5_quiz.length;
+        state.m5.quizSelected = null;
+        renderModule5();
+      });
+
+      computeModule5Continuum();
+    }
+
+    function computeModule5Continuum() {
+      const t = I18N[state.lang];
+      const lowCanvas = document.getElementById("m5LowCanvas");
+      const midCanvas = document.getElementById("m5MidCanvas");
+      const histCanvas = document.getElementById("m5HistCanvas");
+      if (!lowCanvas || !midCanvas || !histCanvas) return;
+
+      const size = 160;
+      lowCanvas.width = size;
+      lowCanvas.height = size;
+      midCanvas.width = size;
+      midCanvas.height = size;
+
+      const base = generateBrainSliceField(size, 0.5, true);
+      // Add sensor noise attenuated by denoise control
+      const noiseAmp = 42 * (1 - state.m5.denoise / 100);
+      const noisy = new Float32Array(size * size);
+      for (let i = 0; i < base.length; i++) {
+        const n = (pseudoRand(i * 4.13) - 0.5) * 2 * noiseAmp;
+        noisy[i] = Math.max(0, Math.min(255, base[i] * 0.72 + 18 + n));
+      }
+
+      // Low-level output: contrast + unsharp edge sharpening
+      const processed = new Float32Array(size * size);
+      const sharpWeight = (state.m5.sharpen / 100) * 0.75;
+      const hist = new Uint32Array(32);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = y * size + x;
+          let c = noisy[idx];
+          if (x > 0 && x < size - 1 && y > 0 && y < size - 1) {
+            const blur = (noisy[idx - 1] + noisy[idx + 1] + noisy[idx - size] + noisy[idx + size]) * 0.25;
+            c = c + sharpWeight * (c - blur);
+          }
+          const val = Math.max(0, Math.min(255, (c - 128) * state.m5.contrast + 128));
+          processed[idx] = val;
+          hist[Math.min(31, Math.floor(val / 8))]++;
+        }
+      }
+
+      // Render Low-Level canvas
+      const lCtx = lowCanvas.getContext("2d");
+      const lImg = lCtx.createImageData(size, size);
+      for (let i = 0; i < processed.length; i++) {
+        const v = processed[i];
+        lImg.data[i * 4] = lImg.data[i * 4 + 1] = lImg.data[i * 4 + 2] = v;
+        lImg.data[i * 4 + 3] = 255;
+      }
+      lCtx.putImageData(lImg, 0, 0);
+
+      // Render Live Intensity Histogram
+      histCanvas.width = 220;
+      histCanvas.height = 52;
+      const hCtx = histCanvas.getContext("2d");
+      hCtx.clearRect(0, 0, 220, 52);
+      const maxH = Math.max(...hist.slice(1)) || 1;
+      const bw = 220 / 32;
+      for (let b = 0; b < 32; b++) {
+        const bh = Math.min(48, (hist[b] / maxH) * 46);
+        hCtx.fillStyle = b * 8 >= state.m5.threshold ? "#0D9488" : "#64748B";
+        hCtx.fillRect(b * bw + 1, 50 - bh, bw - 2, bh);
+      }
+
+      // Mid-Level Segmentation inside ROI + Quantitative Attribute Extraction
+      const mCtx = midCanvas.getContext("2d");
+      const mImg = mCtx.createImageData(size, size);
+      let areaPx = 0;
+      let perimeterPx = 0;
+      let sumIntensity = 0;
+
+      for (let y = 1; y < size - 1; y++) {
+        const ny = (y / (size - 1)) * 2 - 1;
+        for (let x = 1; x < size - 1; x++) {
+          const nx = (x / (size - 1)) * 2 - 1;
+          const idx = y * size + x;
+          const v = processed[idx];
+          const inRoi = Math.hypot(nx - 0.16, ny + 0.06) < 0.26;
+          const seg = inRoi && v >= state.m5.threshold;
+
+          if (seg) {
+            areaPx++;
+            sumIntensity += v;
+            // Check 4-neighborhood boundary for perimeter
+            if (
+              processed[idx - 1] < state.m5.threshold ||
+              processed[idx + 1] < state.m5.threshold ||
+              processed[idx - size] < state.m5.threshold ||
+              processed[idx + size] < state.m5.threshold
+            ) {
+              perimeterPx++;
+            }
+            mImg.data[idx * 4] = 20;
+            mImg.data[idx * 4 + 1] = 184;
+            mImg.data[idx * 4 + 2] = 166;
+          } else {
+            mImg.data[idx * 4] = mImg.data[idx * 4 + 1] = mImg.data[idx * 4 + 2] = v * 0.5;
+          }
+          mImg.data[idx * 4 + 3] = 255;
+        }
+      }
+      mCtx.putImageData(mImg, 0, 0);
+
+      // Convert pixel counts to calibrated clinical attributes (0.8 mm/px)
+      const areaMm2 = areaPx * 0.64;
+      const volMm3 = Math.round(areaMm2 * 4.2);
+      const circularity = perimeterPx > 0 ? Math.min(1, (4 * Math.PI * areaPx) / (perimeterPx * perimeterPx)) : 0;
+      const meanDensity = areaPx > 0 ? Math.round(sumIntensity / areaPx) : 0;
+
+      document.getElementById("m5StatArea").textContent = `${areaMm2.toFixed(1)} mm²`;
+      document.getElementById("m5StatVol").textContent = `${volMm3} mm³`;
+      document.getElementById("m5StatCirc").textContent = circularity.toFixed(2);
+      document.getElementById("m5StatDens").textContent = `${meanDensity} HU`;
+
+      // High-Level AI Diagnostic Classification driven by extracted attributes
+      const verdictEl = document.getElementById("m5AiVerdict");
+      const barEl = document.getElementById("m5AiBar");
+      const probEl = document.getElementById("m5AiProb");
+
+      if (areaPx < 25 || areaPx > 950) {
+        verdictEl.textContent = t.m5_aiUnderSeg;
+        verdictEl.className = "text-xs font-bold text-amber-700";
+        barEl.style.width = "20%";
+        barEl.className = "h-full bg-amber-500 transition-all duration-200";
+        probEl.textContent = `A = ${areaMm2.toFixed(1)} mm²`;
+      } else {
+        // Lobulated irregular margin (circularity < 0.72) raises malignancy probability
+        const malProb = Math.max(14, Math.min(94, Math.round((1 - circularity) * 145 + (meanDensity - 140) * 0.35)));
+        const suspicious = malProb >= 55;
+        verdictEl.textContent = suspicious ? t.m5_aiSuspicious : t.m5_aiBenign;
+        verdictEl.className = `text-xs sm:text-sm font-bold ${suspicious ? "text-rose-700" : "text-teal-700"}`;
+        barEl.style.width = `${malProb}%`;
+        barEl.className = `h-full transition-all duration-200 ${suspicious ? "bg-rose-600" : "bg-teal-600"}`;
+        probEl.textContent = `P(malignancy) = ${malProb}%  |  C = ${circularity.toFixed(2)}`;
+      }
+    }
+
+    // =========================================================================
+    // 10. MASTER RENDER & GLOBAL EVENT WIRING
+    // =========================================================================
+    function renderApp() {
+      renderHeader();
+      if (state.activeModule === 0) renderModule1();
+      else if (state.activeModule === 1) renderModule2();
+      else if (state.activeModule === 2) renderModule3();
+      else if (state.activeModule === 3) renderModule4();
+      else renderModule5();
+    }
+
+    document.getElementById("togglePanelBtn").addEventListener("click", () => {
+      state.panelVisible = !state.panelVisible;
+      renderHeader();
+      // Resize Three.js viewport if active
+      if (state.activeModule === 3 && threeCtx) {
+        setTimeout(() => {
+          const container = document.getElementById("threeContainer");
+          if (container && threeCtx) {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            threeCtx.camera.aspect = w / h;
+            threeCtx.camera.updateProjectionMatrix();
+            threeCtx.renderer.setSize(w, h);
+          }
+        }, 50);
+      }
+    });
+
+    document.getElementById("floatingRestoreBtn").addEventListener("click", () => {
+      state.panelVisible = true;
+      renderHeader();
+    });
+
+    document.getElementById("langToggleBtn").addEventListener("click", () => {
+      state.lang = state.lang === "en" ? "ar" : "en";
+      renderApp();
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.activeModule === 3 && threeCtx) {
+        const container = document.getElementById("threeContainer");
+        if (container) {
+          const w = container.clientWidth;
+          const h = container.clientHeight;
+          threeCtx.camera.aspect = w / h;
+          threeCtx.camera.updateProjectionMatrix();
+          threeCtx.renderer.setSize(w, h);
+        }
+      }
+    });
+
+    window.onload = function () {
+      renderApp();
+    };
+  </script>
+</body>
+</html>
