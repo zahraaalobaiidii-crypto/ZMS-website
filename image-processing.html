@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Processing | ZMS</title>
+
+  <style>
+    :root {
+      --navy: #10283f;
+      --teal: #26b8aa;
+      --light: #f2f8f8;
+      --muted: #657786;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--light);
+      color: var(--navy);
+    }
+
+    header {
+      background: var(--navy);
+      color: white;
+      text-align: center;
+      padding: 35px 20px;
+    }
+
+    header h1 {
+      margin: 0 0 10px;
+    }
+
+    header p {
+      margin: 0;
+      color: #dce9ed;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .item {
+      display: block;
+      padding: 27px;
+      border: 1px solid #e5eeee;
+      border-radius: 18px;
+      background: white;
+      text-decoration: none;
+      color: inherit;
+      transition: .2s;
+    }
+
+    .item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px #10283f12;
+    }
+
+    .symbol {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .item h3 {
+      margin: 0 0 9px;
+    }
+
+    .item p {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 25px;
+      color: var(--teal);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>ZMS | BME Learning</h1>
+    <p>Image Processing Simulations</p>
+  </header>
+
+  <main class="container">
+
+    <a class="back" href="medical-imaging.html">← Back to Medical Imaging</a>
+
+    <div class="grid">
+
+      <a class="item" href="image1.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 1</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+      <a class="item" href="image2.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 2</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+      <a class="item" href="image3.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 3</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+      <a class="item" href="image4.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 4</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+      <a class="item" href="image5.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 5</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+      <a class="item" href="image6.html">
+        <div class="symbol">🖼️</div>
+        <h3>Image 6</h3>
+        <p>Interactive Image Processing Simulation</p>
+      </a>
+
+    </div>
+  </main>
+
+  <footer>
+    ZMS | BME Learning
+  </footer>
+
+</body>
+</html>
