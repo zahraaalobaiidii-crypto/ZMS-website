@@ -4,112 +4,147 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Medical Imaging | ZMS</title>
-
+  <title>Image Processing | ZMS</title>
   <style>
     :root {
-      --navy: #10283f;
-      --teal: #26b8aa;
-      --light: #f2f8f8;
+      --navy:#10283f;
+      --teal:#26b8aa;
+      --light:#f2f8f8;
+      --muted:#657786;
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing:border-box; }
     body {
-      margin: 0;
-      padding: 40px 20px;
-      font-family: Arial, sans-serif;
-      background: var(--light);
-      color: var(--navy);
+      margin:0;
+      font-family:Arial,sans-serif;
+      color:var(--navy);
+      background:#fff;
+      line-height:1.6;
     }
-
-    .container {
-      max-width: 1100px;
-      margin: auto;
+    header {
+      padding:22px 8%;
+      border-bottom:1px solid #e7eeee;
     }
-
+    .logo {
+      color:var(--teal);
+      font-size:25px;
+      font-weight:800;
+      letter-spacing:2px;
+    }
+    section { padding:65px 8%; }
     .back {
-      color: var(--teal);
-      text-decoration: none;
-      font-weight: bold;
+      color:var(--teal);
+      text-decoration:none;
+      font-weight:bold;
     }
-
-    h1 {
-      text-align: center;
-      margin-top: 35px;
+    .section-title {
+      text-align:center;
+      font-size:32px;
+      margin-bottom:12px;
     }
-
-    .subtitle {
-      text-align: center;
-      color: #657786;
-      margin-bottom: 35px;
+    .section-sub {
+      text-align:center;
+      color:var(--muted);
+      margin:0 auto 38px;
     }
-
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 22px;
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:20px;
     }
-
     .item {
-      background: white;
-      border-radius: 16px;
-      padding: 28px 22px;
-      text-align: center;
-      box-shadow: 0 4px 15px rgba(16,40,63,0.08);
-      transition: 0.3s;
-      height: 100%;
+      padding:27px;
+      border:1px solid #e5eeee;
+      border-radius:18px;
+      background:#fff;
+      transition:.2s;
+      height:100%;
     }
-
     .item:hover {
-      transform: translateY(-5px);
+      transform:translateY(-5px);
+      box-shadow:0 12px 30px #10283f12;
     }
-
     .symbol {
-      font-size: 38px;
-      margin-bottom: 15px;
+      font-size:25px;
+      margin-bottom:8px;
+      color:var(--teal);
     }
-
-    .item h3 {
-      color: var(--navy);
-    }
-
+    .item h3 { margin-bottom:9px; }
     .item p {
-      color: #657786;
-      line-height: 1.6;
+      font-size:14px;
+      color:var(--muted);
+    }
+    @media(max-width:800px) {
+      .grid { grid-template-columns:1fr; }
+      section { padding:45px 6%; }
     }
   </style>
 </head>
-
 <body>
-  <div class="container">
 
-    <a class="back" href="index.html">← Back to Home</a>
+<header>
+  <div class="logo">ZMS</div>
+</header>
 
-    <h1 data-en="Medical Imaging" data-ar="التصوير الطبي">Medical Imaging</h1>
+<section>
+  <a class="back" href="medical-imaging.html">← Back to Medical Imaging</a>
 
-    <p class="subtitle"
-       data-en="Explore medical imaging technologies and interactive learning."
-       data-ar="استكشفي تقنيات التصوير الطبي والتعلم التفاعلي.">
-       Explore medical imaging technologies and interactive learning.
-    </p>
+  <h1 class="section-title">Image Processing</h1>
+  <p class="section-sub">
+    Explore image processing through interactive simulations.
+  </p>
 
-    <div class="grid">
+  <div class="grid">
 
-      <a href="image-processing.html" style="text-decoration:none;color:inherit;">
-        <div class="item">
-          <div class="symbol">🖥️</div>
-          <h3 data-en="Image Processing" data-ar="معالجة الصور">Image Processing</h3>
-          <p data-en="Explore image processing techniques through interactive simulations."
-             data-ar="استكشفي تقنيات معالجة الصور من خلال المحاكاة التفاعلية.">
-             Explore image processing techniques through interactive simulations.
-          </p>
-        </div>
-      </a>
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 1</h3>
+        <p>Image Processing Simulation 1</p>
+      </div>
+    </a>
 
-    </div>
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 2</h3>
+        <p>Image Processing Simulation 2</p>
+      </div>
+    </a>
+
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 3</h3>
+        <p>Image Processing Simulation 3</p>
+      </div>
+    </a>
+
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 4</h3>
+        <p>Image Processing Simulation 4</p>
+      </div>
+    </a>
+
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 5</h3>
+        <p>Image Processing Simulation 5</p>
+      </div>
+    </a>
+
+    <a href="#" style="text-decoration:none;color:inherit;">
+      <div class="item">
+        <div class="symbol">🖥️</div>
+        <h3>IMG 6</h3>
+        <p>Image Processing Simulation 6</p>
+      </div>
+    </a>
+
   </div>
+</section>
+
 </body>
 </html>
