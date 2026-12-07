@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZMS | BME Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-deep: #0B1F3A;
+      --navy-mid: #102A4C;
+      --teal-main: #0D9488;
+      --teal-light: #14B8A6;
+      --bg-slate: #F4F7FA;
+      --border-slate: #DDE5EE;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-slate);
+      color: #0F172A;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    html[dir="rtl"] body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .math-formula {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #CBD5E1;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0D9488;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(11, 31, 58, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0F766E;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0D9488;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(11, 31, 58, 0.35);
+      cursor: pointer;
+    }
+
+    /* Hide scrollbar cleanly for horizontal nav on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Smooth drawer transitions */
+    .drawer-transition {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- SLIM TOP HEADER: ONLY BRANDING + MINIMAL CONTROLS -->
+  <header class="sticky top-0 z-40 bg-[#0B1F3A] text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
+      
+      <!-- Exact Platform Branding -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#14B8A6] inline-block"></span>
+        <span class="font-bold tracking-tight text-sm sm:text-base text-white whitespace-nowrap" dir="ltr">ZMS | BME Learning</span>
+      </div>
+
+      <!-- Compact Module Selector -->
+      <nav id="moduleNav" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
+        <!-- Populated dynamically -->
+      </nav>
+
+      <!-- Right/Left Action Toggles: Control Panel Toggle + AR/EN Toggle -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="toggleControlsBtn" type="button"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0D9488] hover:bg-[#0F766E] text-white transition cursor-pointer shadow-sm">
+          <svg id="controlsIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+          <span id="toggleControlsText">Controls</span>
+        </button>
+
+        <button id="langToggleBtn" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 transition cursor-pointer">
+          العربية
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex relative max-w-[1600px] w-full mx-auto overflow-hidden">
+
+    <!-- PRIMARY VISUALIZATION STAGE (Expands automatically when control panel is hidden) -->
+    <main id="mainStage" class="flex-1 p-3 sm:p-5 overflow-y-auto transition-all duration-300">
+      
+      <!-- MODULE 1: Continuous f(x,y) -> Digital Matrix f[m,n] & Pixel Inspector -->
+      <section id="mod1View" class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          
+          <!-- Primary Canvas Card -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span id="m1CanvasBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                  f(x,y) → f[m,n]
+                </span>
+                <span id="m1ModeLabel" class="text-xs sm:text-sm font-semibold text-slate-700"></span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span id="m1HintText"></span>
+              </div>
+            </div>
+
+            <!-- Interactive 2D Biomedical Canvas -->
+            <div id="m1CanvasContainer" class="relative w-full aspect-square max-h-[540px] mx-auto bg-slate-950 rounded-xl overflow-hidden border border-slate-300 cursor-crosshair">
+              <canvas id="m1Canvas"></canvas>
+              <!-- Coordinate Overlay Pill -->
+              <div id="m1HoverPill" class="absolute bottom-2.5 left-2.5 bg-[#0B1F3A]/90 backdrop-blur text-white px-3 py-1.5 rounded-lg text-xs font-mono-code border border-slate-700 pointer-events-none">
+                (m, n) = (0, 0) | f[m,n] = 0
+              </div>
+            </div>
+
+            <!-- Mathematical Transformation Pipeline Strip -->
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500" id="m1Step1Title"></div>
+                <div class="math-formula text-xs sm:text-sm font-bold text-[#0B1F3A] mt-0.5">f(x, y) ∈ ℝ</div>
+              </div>
+              <div class="bg-teal-50/70 rounded-xl p-2.5 border border-teal-200">
+                <div class="text-[11px] font-semibold text-teal-800" id="m1Step2Title"></div>
+                <div class="math-formula text-xs sm:text-sm font-bold text-teal-900 mt-0.5">M × N (m, n)</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500" id="m1Step3Title"></div>
+                <div class="math-formula text-xs sm:text-sm font-bold text-[#0B1F3A] mt-0.5">f[m, n] ∈ [0, 2ᵇ-1]</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pixel & Matrix Inspector Card -->
+          <div class="lg:col-span-4 space-y-4">
+            
+            <!-- Selected Pixel Telemetry -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+              <h3 id="m1InspectorTitle" class="text-sm font-bold text-[#0B1F3A] mb-3 flex items-center justify-between">
+                <span>Pixel Inspector</span>
+                <span class="math-formula text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700" id="m1DimBadge">32 × 32</span>
+              </h3>
+
+              <div class="grid grid-cols-2 gap-2.5 mb-3">
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div id="m1RowLabel" class="text-[11px] text-slate-500">Row (m)</div>
+                  <div id="m1ValM" class="math-formula text-base font-bold text-[#0B1F3A]">16</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div id="m1ColLabel" class="text-[11px] text-slate-500">Column (n)</div>
+                  <div id="m1ValN" class="math-formula text-base font-bold text-[#0B1F3A]">16</div>
+                </div>
+              </div>
+
+              <!-- Grayscale vs RGB Breakdown -->
+              <div id="m1GrayTelemetry" class="bg-[#0B1F3A] text-white rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span id="m1IntensityLabel" class="text-xs text-slate-300">Intensity f[m,n]</span>
+                  <span id="m1ValIntensity" class="math-formula text-lg font-bold text-[#14B8A6]">184</span>
+                </div>
+                <div class="flex items-center justify-between text-xs border-t border-slate-700 pt-2">
+                  <span id="m1BinaryLabel" class="text-slate-400">8-bit Binary</span>
+                  <span id="m1ValBinary" class="math-formula text-slate-200">10111000</span>
+                </div>
+                <div class="w-full h-3 rounded-md overflow-hidden border border-slate-600 bg-black">
+                  <div id="m1SwatchBar" class="h-full transition-all" style="width: 72%; background-color: rgb(184,184,184);"></div>
+                </div>
+              </div>
+
+              <div id="m1RgbTelemetry" class="hidden bg-[#0B1F3A] text-white rounded-xl p-3 space-y-2">
+                <div class="text-xs text-slate-300 mb-1" id="m1RgbChannelsLabel">RGB Vector [R, G, B]</div>
+                <div class="grid grid-cols-3 gap-2 text-center math-formula">
+                  <div class="bg-red-950/80 border border-red-700/60 rounded-lg p-1.5">
+                    <div class="text-[10px] text-red-300">R</div>
+                    <div id="m1ValR" class="text-sm font-bold text-white">210</div>
+                  </div>
+                  <div class="bg-emerald-950/80 border border-emerald-700/60 rounded-lg p-1.5">
+                    <div class="text-[10px] text-emerald-300">G</div>
+                    <div id="m1ValG" class="text-sm font-bold text-white">120</div>
+                  </div>
+                  <div class="bg-blue-950/80 border border-blue-700/60 rounded-lg p-1.5">
+                    <div class="text-[10px] text-blue-300">B</div>
+                    <div id="m1ValB" class="text-sm font-bold text-white">145</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 5x5 Local Matrix Representation -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h4 id="m1MatrixTitle" class="text-xs sm:text-sm font-bold text-[#0B1F3A]">5×5 Local Matrix f[m,n]</h4>
+                <span class="math-formula text-[11px] text-teal-700 font-semibold">[m-2..m+2, n-2..n+2]</span>
+              </div>
+              <div id="m1MatrixGrid" class="grid grid-cols-5 gap-1 math-formula text-center text-[11px]">
+                <!-- Populated dynamically -->
+              </div>
+              <p id="m1ConceptNote" class="mt-3 text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100"></p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- MODULE 2: Sampling vs. Quantization + Genuine 3D Intensity Surface -->
+      <section id="mod2View" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          
+          <!-- Left: 2D Sampled & Quantized Biomedical Image -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
+              <span id="m2Title2D" class="text-sm font-bold text-[#0B1F3A]">2D Digital Image Output</span>
+              <div class="flex items-center gap-1.5 math-formula text-xs">
+                <span id="m2BadgeMN" class="px-2 py-0.5 rounded bg-navy-100 bg-[#0B1F3A] text-white">64×64</span>
+                <span id="m2BadgeL" class="px-2 py-0.5 rounded bg-teal-600 text-white">b=4 (L=16)</span>
+              </div>
+            </div>
+
+            <div class="relative w-full aspect-square max-h-[440px] mx-auto bg-slate-950 rounded-xl overflow-hidden border border-slate-300">
+              <canvas id="m2Canvas2D"></canvas>
+            </div>
+
+            <!-- Live Metrics Strip -->
+            <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+              <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div id="m2MetricSamplesLbl" class="text-[11px] text-slate-500">Total Pixels</div>
+                <div id="m2MetricSamplesVal" class="math-formula text-xs sm:text-sm font-bold text-[#0B1F3A]">4,096</div>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div id="m2MetricLevelsLbl" class="text-[11px] text-slate-500">Gray Levels (L)</div>
+                <div id="m2MetricLevelsVal" class="math-formula text-xs sm:text-sm font-bold text-teal-700">16</div>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div id="m2MetricStepLbl" class="text-[11px] text-slate-500">Quant. Step Δ</div>
+                <div id="m2MetricStepVal" class="math-formula text-xs sm:text-sm font-bold text-[#0B1F3A]">17.0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive 3D Intensity Surface f(m,n) -->
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
+              <span id="m2Title3D" class="text-sm font-bold text-[#0B1F3A]">3D Intensity Surface z = f[m,n]</span>
+              <span id="m2Hint3D" class="text-[11px] text-slate-500">Drag to rotate • Scroll/Pinch to zoom</span>
+            </div>
+
+            <div id="m2Canvas3DContainer" class="relative w-full aspect-square max-h-[440px] mx-auto bg-[#071324] rounded-xl overflow-hidden border border-slate-300 cursor-grab active:cursor-grabbing">
+              <canvas id="m2Canvas3D"></canvas>
+              <button id="m2ResetCamBtn" type="button"
+                class="absolute bottom-2.5 right-2.5 bg-white/90 hover:bg-white text-[#0B1F3A] text-xs font-semibold px-2.5 py-1 rounded-lg shadow border border-slate-200 cursor-pointer">
+                Reset 3D
+              </button>
+            </div>
+
+            <!-- Scientific Observation Box -->
+            <div class="mt-3 bg-teal-50/70 border border-teal-200 rounded-xl p-2.5 text-xs text-slate-700 leading-relaxed" id="m2SciNote">
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- MODULE 3: Spatial vs. Intensity Resolution & Biomedical Diagnostics -->
+      <section id="mod3View" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          
+          <!-- Side-by-Side Comparison Viewport -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <span id="m3HeaderTitle" class="text-sm font-bold text-[#0B1F3A]">Biomedical Diagnostic Phantom: Spatial vs. Intensity Resolution</span>
+              <span id="m3TargetLegend" class="text-xs text-teal-700 font-medium"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Reference High-Resolution Phantom -->
+              <div class="flex flex-col">
+                <div class="flex items-center justify-between text-xs mb-1.5 px-1">
+                  <span id="m3RefLabel" class="font-semibold text-slate-700">Reference (256×256, 12-bit)</span>
+                  <span class="math-formula text-[11px] text-slate-500">L = 4096</span>
+                </div>
+                <div class="relative aspect-square bg-black rounded-xl overflow-hidden border border-slate-300">
+                  <canvas id="m3RefCanvas"></canvas>
+                </div>
+              </div>
+
+              <!-- User-Configured Acquisition -->
+              <div class="flex flex-col">
+                <div class="flex items-center justify-between text-xs mb-1.5 px-1">
+                  <span id="m3TestLabel" class="font-semibold text-teal-800">Test Acquisition</span>
+                  <span id="m3TestSpecs" class="math-formula text-[11px] font-bold text-teal-700">256×256 | 8-bit</span>
+                </div>
+                <div class="relative aspect-square bg-black rounded-xl overflow-hidden border-2 border-[#0D9488]">
+                  <canvas id="m3TestCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diagnostic Analysis & Tradeoff Panel -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <h3 id="m3AnalysisTitle" class="text-sm font-bold text-[#0B1F3A]">Diagnostic Visibility Assessment</h3>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div id="m3PixCountLbl" class="text-[11px] text-slate-500">Spatial Samples</div>
+                  <div id="m3PixCountVal" class="math-formula text-sm font-bold text-[#0B1F3A]">65,536</div>
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div id="m3GrayCountLbl" class="text-[11px] text-slate-500">Intensity Levels</div>
+                  <div id="m3GrayCountVal" class="math-formula text-sm font-bold text-teal-700">256</div>
+                </div>
+              </div>
+
+              <!-- Structure 1: Fine Micro-vessels / Calcifications -->
+              <div id="m3StatusSpatialBox" class="p-3 rounded-xl border text-xs space-y-1">
+                <div class="font-bold flex items-center justify-between">
+                  <span id="m3MicroTitle">Fine Micro-Structures (Spatial)</span>
+                  <span id="m3MicroBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+                </div>
+                <p id="m3MicroDesc" class="text-slate-600 leading-relaxed"></p>
+              </div>
+
+              <!-- Structure 2: Subtle Low-Contrast Soft-Tissue Lesion -->
+              <div id="m3StatusIntensityBox" class="p-3 rounded-xl border text-xs space-y-1">
+                <div class="font-bold flex items-center justify-between">
+                  <span id="m3LesionTitle">Subtle Low-Contrast Lesion (Intensity)</span>
+                  <span id="m3LesionBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+                </div>
+                <p id="m3LesionDesc" class="text-slate-600 leading-relaxed"></p>
+              </div>
+
+              <div class="bg-[#0B1F3A] text-slate-100 rounded-xl p-3 text-xs leading-relaxed" id="m3KeyTakeaway">
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- MODULE 4: Image Size, Bit Depth & Storage Calculator + Knowledge Check -->
+      <section id="mod4View" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          
+          <!-- Left: Interactive Equation & Storage Visualizer -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 id="m4CalcTitle" class="text-sm sm:text-base font-bold text-[#0B1F3A]">Image Dimensions, Bit Depth & Raw Storage</h3>
+              <span class="math-formula text-xs bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg font-semibold">
+                Storage = M × N × b
+              </span>
+            </div>
+
+            <!-- Live Equation Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                <div id="m4Eq1Label" class="text-xs font-semibold text-slate-500">Total Spatial Samples (Pixels)</div>
+                <div class="math-formula text-xs text-slate-500 mt-1">N_pixels = M × N</div>
+                <div id="m4ValPixels" class="math-formula text-lg sm:text-xl font-bold text-[#0B1F3A] mt-1">1,048,576</div>
+              </div>
+
+              <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                <div id="m4Eq2Label" class="text-xs font-semibold text-slate-500">Possible Intensity Levels</div>
+                <div class="math-formula text-xs text-slate-500 mt-1">L = 2ᵇ (0 to 2ᵇ - 1)</div>
+                <div id="m4ValLevels" class="math-formula text-lg sm:text-xl font-bold text-teal-700 mt-1">256 (0–255)</div>
+              </div>
+
+              <div class="bg-[#0B1F3A] text-white rounded-xl p-3.5">
+                <div id="m4Eq3Label" class="text-xs font-semibold text-slate-300">Raw Storage (Bits)</div>
+                <div class="math-formula text-xs text-teal-300 mt-1">M × N × b</div>
+                <div id="m4ValBits" class="math-formula text-lg sm:text-xl font-bold text-white mt-1">8,388,608 bits</div>
+              </div>
+
+              <div class="bg-[#0D9488] text-white rounded-xl p-3.5">
+                <div id="m4Eq4Label" class="text-xs font-semibold text-teal-100">Raw Storage (Bytes & MiB)</div>
+                <div class="math-formula text-xs text-teal-100 mt-1">(M × N × b) / 8</div>
+                <div id="m4ValBytes" class="math-formula text-lg sm:text-xl font-bold text-white mt-1">1,048,576 B (1.00 MiB)</div>
+              </div>
+            </div>
+
+            <!-- Visual Proportional Grid & Memory Bar -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span id="m4BarLabel" class="font-semibold text-slate-700">Relative Memory Footprint (vs. 2048×2048 @ 16-bit = 8 MiB)</span>
+                <span id="m4BarPct" class="math-formula font-bold text-[#0B1F3A]">12.5%</span>
+              </div>
+              <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                <div id="m4MemoryBar" class="h-full bg-gradient-to-r from-[#0B1F3A] to-[#0D9488] rounded-full transition-all duration-300" style="width: 12.5%;"></div>
+              </div>
+              <p id="m4HeaderNote" class="text-[11px] text-slate-500"></p>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Knowledge Check -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 id="m4QuizTitle" class="text-sm font-bold text-[#0B1F3A]">Interactive Knowledge Check</h3>
+              <span id="m4QuizCounter" class="math-formula text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">1 / 6</span>
+            </div>
+
+            <p id="m4QuizQuestion" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed"></p>
+
+            <div id="m4QuizOptions" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div id="m4QuizFeedback" class="hidden p-3 rounded-xl text-xs leading-relaxed border"></div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button id="m4PrevQBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                ←
+              </button>
+              <button id="m4NextQBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0B1F3A] hover:bg-slate-800 text-white cursor-pointer">
+                →
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MINIMAL, HIDEABLE FLOATING / COLLAPSIBLE CONTROL PANEL -->
+    <aside id="controlDrawer"
+      class="drawer-transition fixed inset-y-12 ltr:right-0 rtl:left-0 z-30 w-72 sm:w-80 bg-white/95 backdrop-blur-md ltr:border-l rtl:border-r border-slate-200 shadow-xl p-4 overflow-y-auto">
+      
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+        <span id="drawerHeaderTitle" class="text-xs font-bold uppercase tracking-wider text-[#0B1F3A]">Parameters</span>
+        <button id="closeDrawerBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- CONTROLS FOR MODULE 1 -->
+      <div id="ctrlMod1" class="space-y-4">
+        <div>
+          <label id="c1PhantomLbl" class="block text-xs font-semibold text-slate-700 mb-1.5">Biomedical Phantom</label>
+          <select id="c1PhantomSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-teal-600">
+            <option value="brain">Brain MRI (Axial)</option>
+            <option value="chest">Chest X-Ray</option>
+            <option value="histology">Histology Optical (RGB)</option>
+          </select>
+        </div>
+
+        <div>
+          <label id="c1StageLbl" class="block text-xs font-semibold text-slate-700 mb-1.5">Representation Stage</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-stage="continuous" class="c1-stage-btn py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer">
+              f(x,y) Continuous
+            </button>
+            <button type="button" data-stage="digital" class="c1-stage-btn py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer">
+              f[m,n] Matrix
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c1GridLbl" class="font-semibold text-slate-700">Matrix Grid (M × N)</label>
+            <span id="c1GridVal" class="math-formula font-bold text-teal-700">32 × 32</span>
+          </div>
+          <input id="c1GridSlider" type="range" min="0" max="4" step="1" value="1" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>16</span><span>32</span><span>64</span><span>128</span><span>256</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span id="c1ShowGridLbl" class="text-xs font-semibold text-slate-700">Show Pixel Grid & Values</span>
+          <input id="c1ShowGridCheck" type="checkbox" checked class="w-4 h-4 accent-teal-600 rounded cursor-pointer" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span id="c1ColorModeLbl" class="text-xs font-semibold text-slate-700">RGB Color Channels</span>
+          <input id="c1ColorModeCheck" type="checkbox" class="w-4 h-4 accent-teal-600 rounded cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- CONTROLS FOR MODULE 2 -->
+      <div id="ctrlMod2" class="hidden space-y-4">
+        <div>
+          <label id="c2PhantomLbl" class="block text-xs font-semibold text-slate-700 mb-1.5">Biomedical Image</label>
+          <select id="c2PhantomSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-teal-600">
+            <option value="brain">Brain MRI</option>
+            <option value="chest">Chest X-Ray</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c2SampleLbl" class="font-semibold text-slate-700">Sampling Density (M × N)</label>
+            <span id="c2SampleVal" class="math-formula font-bold text-[#0B1F3A]">64 × 64</span>
+          </div>
+          <input id="c2SampleSlider" type="range" min="0" max="4" step="1" value="2" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>16</span><span>32</span><span>64</span><span>128</span><span>256</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c2BitLbl" class="font-semibold text-slate-700">Quantization Bit Depth (b)</label>
+            <span id="c2BitVal" class="math-formula font-bold text-teal-700">4-bit (L=16)</span>
+          </div>
+          <input id="c2BitSlider" type="range" min="1" max="8" step="1" value="4" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>1b</span><span>2b</span><span>4b</span><span>6b</span><span>8b</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c2HeightLbl" class="font-semibold text-slate-700">3D Elevation Scale</label>
+            <span id="c2HeightVal" class="math-formula font-bold text-slate-600">1.0×</span>
+          </div>
+          <input id="c2HeightSlider" type="range" min="0.4" max="1.8" step="0.1" value="1.0" />
+        </div>
+      </div>
+
+      <!-- CONTROLS FOR MODULE 3 -->
+      <div id="ctrlMod3" class="hidden space-y-4">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c3SpatialLbl" class="font-semibold text-slate-700">Spatial Resolution (M × N)</label>
+            <span id="c3SpatialVal" class="math-formula font-bold text-[#0B1F3A]">256 × 256</span>
+          </div>
+          <input id="c3SpatialSlider" type="range" min="0" max="4" step="1" value="4" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>16</span><span>32</span><span>64</span><span>128</span><span>256</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c3BitLbl" class="font-semibold text-slate-700">Intensity Resolution (Bit Depth b)</label>
+            <span id="c3BitVal" class="math-formula font-bold text-teal-700">12-bit (4096)</span>
+          </div>
+          <input id="c3BitSlider" type="range" min="0" max="5" step="1" value="5" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>2b</span><span>3b</span><span>4b</span><span>6b</span><span>8b</span><span>12b</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c3ContrastLbl" class="font-semibold text-slate-700">Soft-Tissue Contrast Zoom</label>
+            <span id="c3ContrastVal" class="math-formula font-bold text-teal-700">1×</span>
+          </div>
+          <input id="c3ContrastSlider" type="range" min="1" max="12" step="1" value="8" />
+          <p id="c3ContrastHint" class="text-[11px] text-slate-500 mt-1"></p>
+        </div>
+
+        <!-- Quick Diagnostic Scenarios -->
+        <div class="space-y-1.5 pt-1">
+          <div id="c3PresetsLbl" class="text-xs font-semibold text-slate-700">Diagnostic Scenarios</div>
+          <button type="button" data-preset="highS_lowI" class="c3-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 cursor-pointer">
+            High Spatial (256×256) + Low Intensity (3-bit)
+          </button>
+          <button type="button" data-preset="lowS_highI" class="c3-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 cursor-pointer">
+            Low Spatial (32×32) + High Intensity (12-bit)
+          </button>
+          <button type="button" data-preset="highS_highI" class="c3-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 cursor-pointer">
+            Optimal Clinical (256×256 + 12-bit)
+          </button>
+        </div>
+      </div>
+
+      <!-- CONTROLS FOR MODULE 4 -->
+      <div id="ctrlMod4" class="hidden space-y-4">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c4RowsLbl" class="font-semibold text-slate-700">Rows (M)</label>
+            <span id="c4RowsVal" class="math-formula font-bold text-[#0B1F3A]">1024</span>
+          </div>
+          <input id="c4RowsSlider" type="range" min="0" max="5" step="1" value="3" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c4ColsLbl" class="font-semibold text-slate-700">Columns (N)</label>
+            <span id="c4ColsVal" class="math-formula font-bold text-[#0B1F3A]">1024</span>
+          </div>
+          <input id="c4ColsSlider" type="range" min="0" max="5" step="1" value="3" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label id="c4BitLbl" class="font-semibold text-slate-700">Bit Depth (b bits/pixel)</label>
+            <span id="c4BitVal" class="math-formula font-bold text-teal-700">8 bits</span>
+          </div>
+          <input id="c4BitSlider" type="range" min="0" max="5" step="1" value="2" />
+          <div class="flex justify-between text-[10px] text-slate-400 math-formula mt-1">
+            <span>1</span><span>4</span><span>8</span><span>10</span><span>12</span><span>16</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-slate-100">
+          <div id="c4PresetsLbl" class="text-xs font-semibold text-slate-700">Standard Presets</div>
+          <button type="button" data-calc="1024_8" class="c4-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 math-formula cursor-pointer">
+            1024 × 1024 @ 8-bit (1 MiB)
+          </button>
+          <button type="button" data-calc="2048_12" class="c4-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 math-formula cursor-pointer">
+            2048 × 2048 @ 12-bit (6 MiB)
+          </button>
+          <button type="button" data-calc="512_16" class="c4-preset-btn w-full text-start px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 math-formula cursor-pointer">
+            512 × 512 @ 16-bit (512 KiB)
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <script>
+    /**
+     * ZMS | BME Learning — Interactive Image Processing Simulation
+     * Covers:
+     * 1. Continuous f(x,y) -> Digital Matrix f[m,n] & Pixel Concept (Row m, Col n, Intensity, RGB)
+     * 2. Sampling (Spatial M x N) vs Quantization (Intensity L = 2^b) + Interactive 3D Surface
+     * 3. Spatial vs Intensity Resolution in Biomedical Imaging
+     * 4. Image Dimensions, Bit Depth, Raw Storage Equations & Interactive Knowledge Check
+     */
+
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ENGLISH & ARABIC)
+    // =========================================================================
+    const I18N = {
+      en: {
+        langBtn: "العربية",
+        controlsShow: "Controls",
+        controlsHide: "Hide",
+        drawerTitle: "Parameters",
+        modules: [
+          { id: 1, short: "1. Pixel & Matrix" },
+          { id: 2, short: "2. Sampling & 3D" },
+          { id: 3, short: "3. Resolution" },
+          { id: 4, short: "4. Storage & Quiz" }
+        ],
+        // Module 1
+        m1Continuous: "Continuous Scene f(x, y)",
+        m1Digital: "Digital Matrix f[m, n]",
+        m1Hint: "Click or drag on image to inspect pixel f[m,n]",
+        m1Step1: "Continuous Signal",
+        m1Step2: "Spatial Sampling",
+        m1Step3: "Intensity Quantization",
+        m1Inspector: "Pixel Inspector",
+        m1Row: "Row (m) — Vertical",
+        m1Col: "Column (n) — Horizontal",
+        m1Intensity: "Intensity f[m,n]",
+        m1Binary: "8-bit Binary",
+        m1RgbLabel: "Color Pixel Vector [R, G, B]",
+        m1MatrixTitle: "5×5 Local Neighborhood f[m,n]",
+        m1ConceptNote: "Coordinates (m, n) specify WHERE the sample is located; the numerical pixel value f[m,n] specifies WHAT intensity is measured there.",
+        c1PhantomLbl: "Biomedical Phantom",
+        c1Phantoms: { brain: "Brain MRI (Axial)", chest: "Chest X-Ray", histology: "Histology Optical (RGB)" },
+        c1StageLbl: "Representation Stage",
+        c1BtnCont: "f(x,y) Analog",
+        c1BtnDig: "f[m,n] Matrix",
+        c1GridLbl: "Matrix Dimensions (M × N)",
+        c1ShowGridLbl: "Grid & Numerical Values",
+        c1ColorModeLbl: "RGB Color Channels",
+
+        // Module 2
+        m2Title2D: "2D Sampled & Quantized Image",
+        m2Title3D: "3D Intensity Surface z = f[m,n]",
+        m2Hint3D: "Drag to rotate • Scroll/Pinch to zoom",
+        m2Reset3D: "Reset 3D",
+        m2SamplesLbl: "Total Pixels (M×N)",
+        m2LevelsLbl: "Gray Levels (L=2ᵇ)",
+        m2StepLbl: "Quantization Step",
+        m2SciNote: "Sampling (M × N) controls the horizontal 3D mesh density (spatial detail). Quantization (b bits, L = 2ᵇ) steps the vertical Z-elevation into discrete plateaus; low bit depth causes false contouring (banding).",
+        c2PhantomLbl: "Biomedical Modality",
+        c2SampleLbl: "Spatial Sampling (M × N)",
+        c2BitLbl: "Quantization Bit Depth (b)",
+        c2HeightLbl: "3D Z-Height Scale",
+
+        // Module 3
+        m3HeaderTitle: "Spatial vs. Intensity Resolution in Biomedical Imaging",
+        m3TargetLegend: "Inspect: Micro-calcifications (right) & Subtle Soft-Tissue Lesion (left)",
+        m3RefLabel: "Reference (256×256, 12-bit)",
+        m3TestLabel: "Test Acquisition",
+        m3AnalysisTitle: "Diagnostic Visibility Assessment",
+        m3PixCountLbl: "Spatial Samples (M×N)",
+        m3GrayCountLbl: "Intensity Levels (L)",
+        m3MicroTitle: "Fine Micro-Structures (Spatial)",
+        m3LesionTitle: "Subtle Low-Contrast Lesion (Intensity)",
+        m3Pass: "RESOLVED",
+        m3Warn: "DEGRADED",
+        m3Fail: "LOST",
+        m3MicroGood: "High sampling density preserves sharp boundaries of tiny anatomical vessels and micro-calcifications.",
+        m3MicroBad: "Low spatial resolution causes blockiness and merges fine micro-structures into blurry pixels.",
+        m3LesionGood: "High bit depth provides fine gray-level steps capable of separating subtle soft-tissue contrast.",
+        m3LesionBad: "Low bit depth merges subtle gray differences into a single quantization level, hiding the lesion.",
+        m3KeyTakeaway: "Scientific Principle: Increasing bit depth (b) improves intensity resolution without adding spatial pixels. Increasing M × N improves spatial detail without adding gray levels.",
+        c3SpatialLbl: "Spatial Resolution (M × N)",
+        c3BitLbl: "Intensity Resolution (Bit Depth b)",
+        c3ContrastLbl: "Contrast Window Amplification",
+        c3ContrastHint: "Amplifies subtle gray-level differences (simulating clinical windowing).",
+        c3PresetsLbl: "Diagnostic Scenarios",
+        c3P1: "High Spatial (256×256) + Low Intensity (3-bit)",
+        c3P2: "Low Spatial (32×32) + High Intensity (12-bit)",
+        c3P3: "Optimal Clinical (256×256 + 12-bit)",
+
+        // Module 4
+        m4CalcTitle: "Image Size, Bit Depth & Raw Storage Calculator",
+        m4Eq1Label: "Total Spatial Samples (Pixels)",
+        m4Eq2Label: "Possible Intensity Levels",
+        m4Eq3Label: "Raw Storage (Bits)",
+        m4Eq4Label: "Raw Storage (Bytes & MiB)",
+        m4BarLabel: "Relative Raw Memory Footprint (vs. 8 MiB reference)",
+        m4HeaderNote: "Note: Formula computes uncompressed raw pixel data (1 MiB = 1,048,576 bytes). File headers and compression change final file size.",
+        c4RowsLbl: "Rows (M)",
+        c4ColsLbl: "Columns (N)",
+        c4BitLbl: "Bit Depth (b bits/pixel)",
+        c4PresetsLbl: "Worked Examples",
+        m4QuizTitle: "Interactive Knowledge Check",
+        quiz: [
+          {
+            q: "1. What is the fundamental difference between sampling and quantization?",
+            opts: [
+              "Sampling discretizes spatial coordinates (M×N); quantization discretizes intensity values (L=2ᵇ).",
+              "Sampling sets bit depth; quantization sets image width and height.",
+              "Both processes only apply to RGB color images."
+            ],
+            ans: 0,
+            exp: "Correct! Sampling converts continuous space (x,y) into discrete pixel positions [m,n], while quantization maps continuous brightness into L = 2ᵇ discrete intensity levels."
+          },
+          {
+            q: "2. How many gray levels are possible in a 10-bit medical image?",
+            opts: [
+              "512 levels (0–511)",
+              "1,024 levels (0–1023)",
+              "4,096 levels (0–4095)"
+            ],
+            ans: 1,
+            exp: "Correct! Using L = 2ᵇ with b = 10 gives L = 2¹⁰ = 1,024 discrete intensity levels."
+          },
+          {
+            q: "3. How many total pixels are contained in a 512 × 512 digital image?",
+            opts: [
+              "1,024 pixels",
+              "262,144 pixels",
+              "1,048,576 pixels"
+            ],
+            ans: 1,
+            exp: "Correct! N_pixels = M × N = 512 × 512 = 262,144 pixels."
+          },
+          {
+            q: "4. Calculate the raw storage of a 512 × 512 grayscale image at 16 bits/pixel:",
+            opts: [
+              "4,194,304 bits = 524,288 bytes (0.5 MiB)",
+              "2,097,152 bits = 262,144 bytes (0.25 MiB)",
+              "8,388,608 bits = 1,048,576 bytes (1.0 MiB)"
+            ],
+            ans: 0,
+            exp: "Correct! 512 × 512 × 16 = 4,194,304 bits. Dividing by 8 gives 524,288 bytes = 512 KiB = 0.5 MiB."
+          },
+          {
+            q: "5. Why can increasing bit depth improve intensity resolution without improving spatial resolution?",
+            opts: [
+              "Because bit depth adds more quantization levels per pixel without increasing the number of spatial samples (M×N).",
+              "Because higher bit depth automatically shrinks physical pixel size.",
+              "Because bit depth interpolates missing rows and columns."
+            ],
+            ans: 0,
+            exp: "Correct! Bit depth (b) only subdivides the intensity range into finer gray steps; spatial detail depends on sampling density (M × N)."
+          },
+          {
+            q: "6. A 2048 × 2048 biomedical image uses 12 bits/pixel. What is its raw storage in MiB?",
+            opts: [
+              "4 MiB",
+              "6 MiB",
+              "12 MiB"
+            ],
+            ans: 1,
+            exp: "Correct! 2048 × 2048 × 12 = 50,331,648 bits = 6,291,456 bytes = 6 MiB."
+          }
+        ]
+      },
+
+      ar: {
+        langBtn: "English",
+        controlsShow: "التحكم",
+        controlsHide: "إخفاء",
+        drawerTitle: "معاملات المحاكاة",
+        modules: [
+          { id: 1, short: "١. البكسل والمصفوفة" },
+          { id: 2, short: "٢. التقطيع والتكميم 3D" },
+          { id: 3, short: "٣. الدقة المكانية واللونية" },
+          { id: 4, short: "٤. التخزين والاختبار" }
+        ],
+        // Module 1
+        m1Continuous: "المشهد المستمر f(x, y)",
+        m1Digital: "المصفوفة الرقمية f[m, n]",
+        m1Hint: "انقر أو اسحب على الصورة لفحص إحداثيات وقيمة البكسل f[m,n]",
+        m1Step1: "الإشارة المستمرة",
+        m1Step2: "التقطيع المكاني",
+        m1Step3: "تكميم الشدة",
+        m1Inspector: "فاحص البكسل (Pixel Inspector)",
+        m1Row: "الصف (m) — عمودي",
+        m1Col: "العمود (n) — أفقي",
+        m1Intensity: "شدة الإضاءة f[m,n]",
+        m1Binary: "التمثيل الثنائي (8-bit)",
+        m1RgbLabel: "متجه الألوان [R, G, B]",
+        m1MatrixTitle: "مصفوفة الجوار المحلية 5×5 f[m,n]",
+        m1ConceptNote: "الإحداثيات (m, n) تحدد أين تقع العينة مكانياً؛ بينما القيمة الرقمية f[m,n] تحدد ماذا تم قياسه من شدة إضاءة في ذلك الموقع.",
+        c1PhantomLbl: "النموذج الطبي الحيوي",
+        c1Phantoms: { brain: "رنين مغناطيسي للدماغ (MRI)", chest: "أشعة سينية للصدر (X-Ray)", histology: "نسيج مجهري ملون (RGB)" },
+        c1StageLbl: "مرحلة التمثيل",
+        c1BtnCont: "مستمر f(x,y)",
+        c1BtnDig: "رقمي f[m,n]",
+        c1GridLbl: "أبعاد المصفوفة (M × N)",
+        c1ShowGridLbl: "إظهار الشبكة والقيم الرقمية",
+        c1ColorModeLbl: "قنوات الألوان (RGB)",
+
+        // Module 2
+        m2Title2D: "الصورة الرقمية بعد التقطيع والتكميم",
+        m2Title3D: "السطح ثلاثي الأبعاد للشدة z = f[m,n]",
+        m2Hint3D: "اسحب للتدوير • قرّب للتكبير",
+        m2Reset3D: "إعادة ضبط 3D",
+        m2SamplesLbl: "إجمالي البكسلات (M×N)",
+        m2LevelsLbl: "مستويات الرمادي (L=2ᵇ)",
+        m2StepLbl: "خطوة التكميم Δ",
+        m2SciNote: "التقطيع المكاني (M × N) يتحكم في كثافة الشبكة الأفقية والتفاصيل المكانية. أما التكميم (b بت، L = 2ᵇ) فيقسّم الارتفاع العمودي Z إلى مستويات منفصلة؛ وانخفاض العمق البتي يسبب تدرجاً زائفاً (Banding).",
+        c2PhantomLbl: "نوع الصورة الطبية",
+        c2SampleLbl: "كثافة التقطيع المكاني (M × N)",
+        c2BitLbl: "العمق البتي للتكميم (b)",
+        c2HeightLbl: "مقياس الارتفاع 3D",
+
+        // Module 3
+        m3HeaderTitle: "الدقة المكانية مقابل دقة الشدة في التصوير الطبي",
+        m3TargetLegend: "افحص: التكلسات الدقيقة (يمين) والآفة منخفضة التباين (يسار)",
+        m3RefLabel: "المرجع (256×256، 12-bit)",
+        m3TestLabel: "الالتقاط التجريبي",
+        m3AnalysisTitle: "تقييم الوضوح التشخيصي",
+        m3PixCountLbl: "العينات المكانية (M×N)",
+        m3GrayCountLbl: "مستويات الشدة (L)",
+        m3MicroTitle: "التراكيب الدقيقة (الدقة المكانية)",
+        m3LesionTitle: "الآفة منخفضة التباين (دقة الشدة)",
+        m3Pass: "واضح تشخيصياً",
+        m3Warn: "متدهور",
+        m3Fail: "مفقود",
+        m3MicroGood: "الكثافة المكانية العالية تحافظ على الحواف الحادة للأوعية والتكلسات الدقيقة.",
+        m3MicroBad: "انخفاض الدقة المكانية يسبب تكتل البكسلات ويطمس التراكيب التشريحية الدقيقة.",
+        m3LesionGood: "العمق البتي العالي يوفر تدريجات رمادية دقيقة قادرة على إظهار الفروق الطفيفة في الأنسجة الرخوة.",
+        m3LesionBad: "انخفاض العمق البتي يدمج الفروق الرمادية الطفيفة في مستوى واحد مما يخفي الآفة المرضية.",
+        m3KeyTakeaway: "مبدأ علمي: زيادة العمق البتي (b) تحسّن دقة الشدة دون زيادة عدد البكسلات. وزيادة (M × N) تحسّن التفاصيل المكانية دون زيادة مستويات الرمادي.",
+        c3SpatialLbl: "الدقة المكانية (M × N)",
+        c3BitLbl: "دقة الشدة (العمق البتي b)",
+        c3ContrastLbl: "تكبير نافذة التباين",
+        c3ContrastHint: "يضخّم الفروق الطفيفة في مستويات الرمادي لمحاكاة نافذة العرض الطبية.",
+        c3PresetsLbl: "سيناريوهات تشخيصية",
+        c3P1: "دقة مكانية عالية (256×256) + شدة منخفضة (3-bit)",
+        c3P2: "دقة مكانية منخفضة (32×32) + شدة عالية (12-bit)",
+        c3P3: "دقة سريرية مثالية (256×256 + 12-bit)",
+
+        // Module 4
+        m4CalcTitle: "حاسبة أبعاد الصورة والعمق البتي وحجم التخزين",
+        m4Eq1Label: "إجمالي العينات المكانية (البكسلات)",
+        m4Eq2Label: "عدد مستويات الشدة الممكنة",
+        m4Eq3Label: "التخزين الخام (بالبت)",
+        m4Eq4Label: "التخزين الخام (بايت و MiB)",
+        m4BarLabel: "حجم الذاكرة النسبي (مقارنة بمرجع 8 MiB)",
+        m4HeaderNote: "ملاحظة: المعادلة تحسب بيانات البكسل الخام غير المضغوطة (1 MiB = 1,048,576 بايت). ترويسات الملفات والضغط قد يغيران الحجم الفعلي.",
+        c4RowsLbl: "عدد الصفوف (M)",
+        c4ColsLbl: "عدد الأعمدة (N)",
+        c4BitLbl: "العمق البتي (b بت/بكسل)",
+        c4PresetsLbl: "أمثلة المحاضرة المحلولة",
+        m4QuizTitle: "اختبر فهمك العلمي",
+        quiz: [
+          {
+            q: "١. ما هو الفرق الأساسي بين التقطيع (Sampling) والتكميم (Quantization)؟",
+            opts: [
+              "التقطيع يحول الإحداثيات المكانية إلى مواقع منفصلة (M×N)، والتكميم يحول الشدة إلى مستويات محددة (L=2ᵇ).",
+              "التقطيع يحدد العمق البتي، والتكميم يحدد طول وعرض الصورة.",
+              "كلا العمليتين تُطبقان فقط على الصور الملونة RGB."
+            ],
+            ans: 0,
+            exp: "إجابة صحيحة! التقطيع يحدد مواقع العينات المكانية [m,n]، بينما التكميم يسند لكل عينة قيمة شدة رقمية ضمن L = 2ᵇ مستوى."
+          },
+          {
+            q: "٢. كم عدد مستويات الرمادي الممكنة في صورة طبية بعمق 10-bit؟",
+            opts: [
+              "512 مستوى (0–511)",
+              "1,024 مستوى (0–1023)",
+              "4,096 مستوى (0–4095)"
+            ],
+            ans: 1,
+            exp: "إجابة صحيحة! بتطبيق المعادلة L = 2ᵇ عندما b = 10 نحصل على L = 2¹⁰ = 1,024 مستوى شدة."
+          },
+          {
+            q: "٣. كم يبلغ إجمالي عدد البكسلات في صورة رقمية بأبعاد 512 × 512؟",
+            opts: [
+              "1,024 بكسل",
+              "262,144 بكسل",
+              "1,048,576 بكسل"
+            ],
+            ans: 1,
+            exp: "إجابة صحيحة! N_pixels = M × N = 512 × 512 = 262,144 بكسل."
+          },
+          {
+            q: "٤. احسب حجم التخزين الخام لصورة رمادية بأبعاد 512 × 512 وعمق 16 بت/بكسل:",
+            opts: [
+              "4,194,304 بت = 524,288 بايت (0.5 MiB)",
+              "2,097,152 بت = 262,144 بايت (0.25 MiB)",
+              "8,388,608 بت = 1,048,576 بايت (1.0 MiB)"
+            ],
+            ans: 0,
+            exp: "إجابة صحيحة! 512 × 512 × 16 = 4,194,304 بت. بالقسمة على 8 ينتج 524,288 بايت = 0.5 MiB."
+          },
+          {
+            q: "٥. لماذا يؤدي زيادة العمق البتي إلى تحسين دقة الشدة دون تحسين الدقة المكانية؟",
+            opts: [
+              "لأن العمق البتي يزيد عدد مستويات التدرج الرمادي لكل بكسل دون زيادة عدد العينات المكانية (M×N).",
+              "لأن العمق البتي يقلل الحجم الفيزيائي للبكسل تلقائياً.",
+              "لأن العمق البتي يضيف صفوفاً وأعمدة جديدة للصورة."
+            ],
+            ans: 0,
+            exp: "إجابة صحيحة! العمق البتي (b) يقسم نطاق الشدة إلى درجات أدق، بينما تعتمد التفاصيل المكانية على كثافة التقطيع (M × N)."
+          },
+          {
+            q: "٦. صورة طبية بأبعاد 2048 × 2048 وعمق 12 بت/بكسل، ما هو حجم تخزينها الخام بوحدة MiB؟",
+            opts: [
+              "4 MiB",
+              "6 MiB",
+              "12 MiB"
+            ],
+            ans: 1,
+            exp: "إجابة صحيحة! 2048 × 2048 × 12 = 50,331,648 بت = 6,291,456 بايت = 6 MiB."
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const GRID_SIZES = [16, 32, 64, 128, 256];
+    const MOD3_BITS = [2, 3, 4, 6, 8, 12];
+    const CALC_DIMS = [128, 256, 512, 1024, 2048, 4096];
+    const CALC_BITS = [1, 4, 8, 10, 12, 16];
+
+    const state = {
+      lang: 'en',
+      activeModule: 1,
+      drawerOpen: window.innerWidth >= 1024,
+      // Module 1
+      m1Phantom: 'brain',
+      m1Stage: 'digital', // 'continuous' | 'digital'
+      m1GridIdx: 1, // 32x32
+      m1ShowGrid: true,
+      m1ColorMode: false,
+      m1SelectedRow: 16,
+      m1SelectedCol: 16,
+      // Module 2
+      m2Phantom: 'brain',
+      m2SampleIdx: 2, // 64x64
+      m2BitDepth: 4, // b = 4 -> L = 16
+      m2HeightScale: 1.0,
+      // Module 3
+      m3SpatialIdx: 4, // 256x256
+      m3BitIdx: 5, // 12-bit
+      m3ContrastZoom: 8,
+      // Module 4
+      m4RowIdx: 3, // 1024
+      m4ColIdx: 3, // 1024
+      m4BitIdx: 2, // 8-bit
+      m4QuizIdx: 0,
+      m4QuizSelected: null
+    };
+
+    // =========================================================================
+    // 3. CONTINUOUS BIOMEDICAL PHANTOM GENERATOR f(x, y) in [0, 1]
+    // =========================================================================
+    function evaluateContinuousPhantom(type, u, v) {
+      // u, v normalized in [0, 1], center at (0.5, 0.5)
+      const cx = u - 0.5;
+      const cy = v - 0.5;
+
+      if (type === 'brain') {
+        // Axial Brain MRI: Outer skull, cortical ribbon, white matter, ventricles, and subtle lesion
+        const rSkull = Math.sqrt((cx * cx) / (0.41 * 0.41) + (cy * cy) / (0.46 * 0.46));
+        if (rSkull > 1.04) {
+          // Subtle background noise floor
+          return 0.03 + 0.015 * Math.sin(u * 40) * Math.cos(v * 40);
+        }
+        if (rSkull > 0.94) {
+          // Cranial bone / scalp rim
+          return 0.88 - 0.15 * Math.abs(rSkull - 0.98) * 15;
+        }
+        if (rSkull > 0.89) {
+          // CSF subarachnoid space (dark on T1)
+          return 0.14;
+        }
+
+        // Cortical gyri/sulci modulation
+        const angle = Math.atan2(cy, cx);
+        const gyri = 0.06 * Math.sin(angle * 14 + rSkull * 18) * Math.cos(angle * 9 - rSkull * 12);
+        let val = 0.56 + gyri;
+
+        // Inner white matter core (brighter on T1)
+        if (rSkull < 0.72) {
+          const smooth = 1.0 / (1.0 + Math.exp((rSkull - 0.68) * 35));
+          val += 0.16 * smooth;
+        }
+
+        // Lateral ventricles (butterfly dark CSF cavities)
+        const vxLeft = (u - 0.435) / 0.042;
+        const vyLeft = (v - 0.48) / 0.135;
+        const tiltL = vxLeft + 0.35 * vyLeft;
+        const dVentL = tiltL * tiltL + vyLeft * vyLeft;
+
+        const vxRight = (u - 0.565) / 0.042;
+        const vyRight = (v - 0.48) / 0.135;
+        const tiltR = vxRight - 0.35 * vyRight;
+        const dVentR = tiltR * tiltR + vyRight * vyRight;
+
+        if (dVentL < 1.0 || dVentR < 1.0) {
+          const vMin = Math.min(dVentL, dVentR);
+          val = val * Math.pow(vMin, 1.8) + 0.09 * (1 - Math.pow(vMin, 1.8));
+        }
+
+        // Subtle low-contrast focal lesion in left hemisphere (u=0.33, v=0.52)
+        const lx = (u - 0.33) / 0.065;
+        const ly = (v - 0.52) / 0.065;
+        const dLesion = lx * lx + ly * ly;
+        if (dLesion < 1.0) {
+          val += 0.075 * Math.exp(-2.2 * dLesion);
+        }
+
+        return Math.max(0, Math.min(1, val));
+      }
+
+      if (type === 'chest') {
+        // Chest X-Ray: Thoracic cage, lung fields, ribs, mediastinum/heart, diaphragm
+        const torso = (cx * cx) / (0.45 * 0.45) + ((v - 0.55) * (v - 0.55)) / (0.52 * 0.52);
+        if (torso > 1.0) return 0.06;
+
+        let val = 0.42; // Soft tissue baseline
+
+        // Lung fields (radiolucent = darker on X-ray)
+        const lungL = ((u - 0.34) * (u - 0.34)) / (0.14 * 0.14) + ((v - 0.46) * (v - 0.46)) / (0.28 * 0.28);
+        const lungR = ((u - 0.66) * (u - 0.66)) / (0.14 * 0.14) + ((v - 0.46) * (v - 0.46)) / (0.28 * 0.28);
+        const lungMask = Math.min(lungL, lungR);
+        if (lungMask < 1.05) {
+          const fade = Math.max(0, Math.min(1, (1.05 - lungMask) * 4));
+          val -= 0.26 * fade;
+        }
+
+        // Rib arcs (radiopaque = brighter)
+        const ribWave = Math.sin((v * 26) + Math.pow(cx * 2.2, 2) * 3.5);
+        if (ribWave > 0.72 && torso < 0.88 && v > 0.18 && v < 0.74) {
+          val += 0.16 * ((ribWave - 0.72) / 0.28);
+        }
+
+        // Spine & Mediastinum / Cardiac silhouette
+        const spine = Math.exp(-(cx * cx) / (0.032 * 0.032));
+        val += 0.34 * spine;
+
+        const heart = ((u - 0.55) * (u - 0.55)) / (0.12 * 0.12) + ((v - 0.56) * (v - 0.56)) / (0.15 * 0.15);
+        if (heart < 1.0) {
+          val += 0.28 * (1 - heart);
+        }
+
+        // Subtle pulmonary nodule in right lung (u=0.33, v=0.44)
+        const nod = ((u - 0.33) * (u - 0.33) + (v - 0.44) * (v - 0.44)) / (0.032 * 0.032);
+        if (nod < 1.0) {
+          val += 0.11 * (1 - nod);
+        }
+
+        return Math.max(0, Math.min(1, val));
+      }
+
+      // Histology Optical Phantom (H&E stained cellular tissue)
+      const cellGridX = Math.sin(u * 28) * Math.cos(v * 28);
+      const cellGridY = Math.cos(u * 22 + 1.1) * Math.sin(v * 25);
+      const nucleus = Math.exp(-((cellGridX * cellGridX + cellGridY * cellGridY) * 3.5));
+      const stroma = 0.68 + 0.14 * Math.sin(u * 12 + v * 9);
+      return Math.max(0, Math.min(1, stroma - 0.45 * nucleus));
+    }
+
+    function evaluateColorRGB(type, u, v) {
+      const gray = evaluateContinuousPhantom(type, u, v);
+      if (type === 'histology') {
+        // H&E stain: Eosin pink cytoplasm/stroma + Hematoxylin purple-blue nuclei
+        const r = Math.round(Math.min(255, Math.max(0, 110 + gray * 145)));
+        const g = Math.round(Math.min(255, Math.max(0, 45 + gray * 155)));
+        const b = Math.round(Math.min(255, Math.max(0, 145 + gray * 95)));
+        return [r, g, b];
+      }
+      // Pseudo-colored multi-channel representation for MRI/X-Ray optical inspection
+      const r = Math.round(Math.min(255, Math.max(0, gray * 255 * 0.92 + 18 * Math.sin(u * 6))));
+      const g = Math.round(Math.min(255, Math.max(0, gray * 255)));
+      const b = Math.round(Math.min(255, Math.max(0, Math.min(255, gray * 230 + 25))));
+      return [r, g, b];
+    }
+
+    // Diagnostic Phantom for Module 3 (12-bit dynamic range [0..4095])
+    // Contains: (1) High-frequency micro-calcifications on right, (2) Ultra-subtle low-contrast tumor on left
+    function evaluateDiagnosticPhantom12Bit(u, v) {
+      const cx = u - 0.5;
+      const cy = v - 0.5;
+      const r = Math.sqrt((cx * cx) / (0.43 * 0.43) + (cy * cy) / (0.45 * 0.45));
+      if (r > 1.0) return 120; // Background
+
+      // Smooth soft-tissue organ parenchyma centered around ~2048 (mid-gray in 12-bit)
+      let val = 1980 + 180 * (1 - r * r) + 35 * Math.sin(u * 10) * Math.cos(v * 10);
+
+      // Feature A (Left side u=0.34, v=0.50): Very subtle low-contrast soft-tissue lesion (+68 out of 4096 = ~1.6% contrast!)
+      // In 8-bit (256 levels), 68/16 = ~4 gray levels; in 3-bit (8 levels), step = 512 so it completely disappears!
+      const lx = (u - 0.34) / 0.085;
+      const ly = (v - 0.50) / 0.085;
+      const dLesion = lx * lx + ly * ly;
+      if (dLesion < 1.0) {
+        val += 76 * Math.pow(1 - dLesion, 1.5);
+      }
+
+      // Feature B (Right side u=0.66, v=0.50): Cluster of tiny high-contrast micro-calcifications (requiring high spatial M x N)
+      const dots = [
+        [0.64, 0.45], [0.68, 0.46], [0.66, 0.50],
+        [0.63, 0.54], [0.69, 0.53], [0.66, 0.56]
+      ];
+      for (let i = 0; i < dots.length; i++) {
+        const dx = u - dots[i][0];
+        const dy = v - dots[i][1];
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 0.00016) {
+          val += 1450 * (1 - d2 / 0.00016);
+        }
+      }
+
+      // Fine vascular line
+      const lineDist = Math.abs((v - 0.32) - 0.05 * Math.sin((u - 0.55) * 28));
+      if (u > 0.56 && u < 0.76 && lineDist < 0.006) {
+        val += 850 * (1 - lineDist / 0.006);
+      }
+
+      return Math.max(0, Math.min(4095, Math.round(val)));
+    }
+
+    // =========================================================================
+    // 4. MODULE 1 RENDERER: CONTINUOUS f(x,y) vs MATRIX f[m,n] & INSPECTOR
+    // =========================================================================
+    let m1MatrixData = []; // Stores 2D array [m][n] of { gray, rgb }
+
+    function renderModule1() {
+      const container = document.getElementById('m1CanvasContainer');
+      const canvas = document.getElementById('m1Canvas');
+      if (!container || !canvas) return;
+
+      const size = Math.max(240, container.clientWidth);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const N = GRID_SIZES[state.m1GridIdx];
+      state.m1SelectedRow = Math.min(N - 1, Math.max(0, state.m1SelectedRow));
+      state.m1SelectedCol = Math.min(N - 1, Math.max(0, state.m1SelectedCol));
+
+      // Compute sampled & quantized matrix f[m,n]
+      m1MatrixData = Array.from({ length: N }, () => new Array(N));
+      for (let m = 0; m < N; m++) {
+        const v = (m + 0.5) / N;
+        for (let n = 0; n < N; n++) {
+          const u = (n + 0.5) / N;
+          const cont = evaluateContinuousPhantom(state.m1Phantom, u, v);
+          const gray = Math.round(cont * 255);
+          const rgb = evaluateColorRGB(state.m1Phantom, u, v);
+          m1MatrixData[m][n] = { gray, rgb };
+        }
+      }
+
+      if (state.m1Stage === 'continuous') {
+        // Render smooth continuous field at full canvas resolution
+        const res = Math.min(size, 320);
+        const off = document.createElement('canvas');
+        off.width = res;
+        off.height = res;
+        const octx = off.getContext('2d');
+        const imgData = octx.createImageData(res, res);
+        for (let y = 0; y < res; y++) {
+          const v = y / res;
+          for (let x = 0; x < res; x++) {
+            const u = x / res;
+            const idx = (y * res + x) * 4;
+            if (state.m1ColorMode || state.m1Phantom === 'histology') {
+              const [r, g, b] = evaluateColorRGB(state.m1Phantom, u, v);
+              imgData.data[idx] = r;
+              imgData.data[idx + 1] = g;
+              imgData.data[idx + 2] = b;
+            } else {
+              const val = Math.round(evaluateContinuousPhantom(state.m1Phantom, u, v) * 255);
+              imgData.data[idx] = val;
+              imgData.data[idx + 1] = val;
+              imgData.data[idx + 2] = val;
+            }
+            imgData.data[idx + 3] = 255;
+          }
+        }
+        octx.putImageData(imgData, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(off, 0, 0, size, size);
+      } else {
+        // Render discrete pixel blocks f[m,n]
+        const cellW = size / N;
+        for (let m = 0; m < N; m++) {
+          for (let n = 0; n < N; n++) {
+            const cell = m1MatrixData[m][n];
+            if (state.m1ColorMode || state.m1Phantom === 'histology') {
+              ctx.fillStyle = `rgb(${cell.rgb[0]},${cell.rgb[1]},${cell.rgb[2]})`;
+            } else {
+              ctx.fillStyle = `rgb(${cell.gray},${cell.gray},${cell.gray})`;
+            }
+            ctx.fillRect(n * cellW, m * cellW, Math.ceil(cellW), Math.ceil(cellW));
+          }
+        }
+
+        // Draw grid lines & inline pixel values when zoomed/coarse enough
+        if (state.m1ShowGrid && N <= 64) {
+          ctx.strokeStyle = 'rgba(20, 184, 166, 0.28)';
+          ctx.lineWidth = N <= 32 ? 1 : 0.5;
+          for (let i = 1; i < N; i++) {
+            const pos = i * cellW;
+            ctx.beginPath();
+            ctx.moveTo(pos, 0);
+            ctx.lineTo(pos, size);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, pos);
+            ctx.lineTo(size, pos);
+            ctx.stroke();
+          }
+
+          // Draw numerical intensities inside pixels if cell is >= 18px
+          if (cellW >= 18) {
+            ctx.font = `600 ${Math.floor(cellW * 0.34)}px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let m = 0; m < N; m++) {
+              for (let n = 0; n < N; n++) {
+                const gVal = m1MatrixData[m][n].gray;
+                ctx.fillStyle = gVal > 135 ? '#0B1F3A' : '#F8FAFC';
+                ctx.fillText(String(gVal), (n + 0.5) * cellW, (m + 0.5) * cellW);
+              }
+            }
+          }
+        }
+      }
+
+      // Highlight selected pixel (m, n)
+      const cellW = size / N;
+      const sx = state.m1SelectedCol * cellW;
+      const sy = state.m1SelectedRow * cellW;
+      ctx.strokeStyle = '#14B8A6';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(sx, sy, cellW, cellW);
+
+      // Update Inspector Telemetry
+      updateModule1Inspector();
+    }
+
+    function updateModule1Inspector() {
+      const N = GRID_SIZES[state.m1GridIdx];
+      const m = state.m1SelectedRow;
+      const n = state.m1SelectedCol;
+      const cell = m1MatrixData[m]?.[n] || { gray: 0, rgb: [0, 0, 0] };
+
+      document.getElementById('m1DimBadge').textContent = `${N} × ${N}`;
+      document.getElementById('m1ValM').textContent = m;
+      document.getElementById('m1ValN').textContent = n;
+      document.getElementById('m1ValIntensity').textContent = cell.gray;
+      document.getElementById('m1ValBinary').textContent = cell.gray.toString(2).padStart(8, '0');
+      document.getElementById('m1SwatchBar').style.width = `${(cell.gray / 255) * 100}%`;
+      document.getElementById('m1SwatchBar').style.backgroundColor = `rgb(${cell.gray},${cell.gray},${cell.gray})`;
+
+      const isRgb = state.m1ColorMode || state.m1Phantom === 'histology';
+      document.getElementById('m1GrayTelemetry').classList.toggle('hidden', isRgb);
+      document.getElementById('m1RgbTelemetry').classList.toggle('hidden', !isRgb);
+      if (isRgb) {
+        document.getElementById('m1ValR').textContent = cell.rgb[0];
+        document.getElementById('m1ValG').textContent = cell.rgb[1];
+        document.getElementById('m1ValB').textContent = cell.rgb[2];
+        document.getElementById('m1HoverPill').textContent = `(m, n) = (${m}, ${n}) | RGB = [${cell.rgb.join(', ')}]`;
+      } else {
+        document.getElementById('m1HoverPill').textContent = `(m, n) = (${m}, ${n}) | f[m,n] = ${cell.gray}`;
+      }
+
+      // Render 5x5 Local Neighborhood Matrix
+      const gridEl = document.getElementById('m1MatrixGrid');
+      gridEl.innerHTML = '';
+      for (let dm = -2; dm <= 2; dm++) {
+        for (let dn = -2; dn <= 2; dn++) {
+          const rm = m + dm;
+          const cn = n + dn;
+          const div = document.createElement('div');
+          const isCenter = dm === 0 && dn === 0;
+          if (rm >= 0 && rm < N && cn >= 0 && cn < N) {
+            const val = m1MatrixData[rm][cn].gray;
+            div.textContent = val;
+            div.className = isCenter
+              ? 'py-1.5 rounded-lg font-bold bg-[#0D9488] text-white ring-2 ring-[#0B1F3A]'
+              : 'py-1.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200';
+          } else {
+            div.textContent = '—';
+            div.className = 'py-1.5 rounded-lg bg-slate-50 text-slate-300 border border-slate-100';
+          }
+          gridEl.appendChild(div);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MODULE 2 RENDERER: SAMPLING vs QUANTIZATION + 3D THREE.JS SURFACE
+    // =========================================================================
+    let threeScene, threeCamera, threeRenderer, threeMesh, threeWireframe;
+    let isDragging3D = false, prevPointer3D = { x: 0, y: 0 };
+    let camSpherical = { radius: 2.35, theta: 0.65, phi: 0.92 };
+
+    function initThreeJS() {
+      const container = document.getElementById('m2Canvas3DContainer');
+      const canvas = document.getElementById('m2Canvas3D');
+      if (!container || !canvas || threeRenderer) return;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x071324);
+
+      threeCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      updateThreeCameraPosition();
+
+      threeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      // Lighting for crisp 3D surface shading
+      const ambient = new THREE.AmbientLight(0xffffff, 0.62);
+      threeScene.add(ambient);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight1.position.set(2.5, 4.0, 2.0);
+      threeScene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x14b8a6, 0.35);
+      dirLight2.position.set(-2.5, 2.0, -2.0);
+      threeScene.add(dirLight2);
+
+      // Base reference grid plane
+      const gridHelper = new THREE.GridHelper(1.6, 16, 0x1e3a5f, 0x112540);
+      gridHelper.position.y = -0.01;
+      threeScene.add(gridHelper);
+
+      // Orbit & Zoom Pointer Controls
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging3D = true;
+        prevPointer3D = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDragging3D) return;
+        const dx = e.clientX - prevPointer3D.x;
+        const dy = e.clientY - prevPointer3D.y;
+        prevPointer3D = { x: e.clientX, y: e.clientY };
+
+        camSpherical.theta -= dx * 0.008;
+        camSpherical.phi = Math.max(0.22, Math.min(1.48, camSpherical.phi - dy * 0.008));
+        updateThreeCameraPosition();
+        if (threeRenderer && threeScene && threeCamera) {
+          threeRenderer.render(threeScene, threeCamera);
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => { isDragging3D = false; });
+      canvas.addEventListener('pointercancel', () => { isDragging3D = false; });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camSpherical.radius = Math.max(1.2, Math.min(4.2, camSpherical.radius + e.deltaY * 0.0015));
+        updateThreeCameraPosition();
+        threeRenderer.render(threeScene, threeCamera);
+      }, { passive: false });
+
+      document.getElementById('m2ResetCamBtn').addEventListener('click', () => {
+        camSpherical = { radius: 2.35, theta: 0.65, phi: 0.92 };
+        updateThreeCameraPosition();
+        threeRenderer.render(threeScene, threeCamera);
+      });
+    }
+
+    function updateThreeCameraPosition() {
+      if (!threeCamera) return;
+      const { radius, theta, phi } = camSpherical;
+      threeCamera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+      threeCamera.position.y = radius * Math.cos(phi) + 0.25;
+      threeCamera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+      threeCamera.lookAt(0, 0.22, 0);
+    }
+
+    function quantizeValue(normVal, bitDepth) {
+      const levels = Math.pow(2, bitDepth);
+      const qIdx = Math.min(levels - 1, Math.floor(normVal * levels));
+      return levels === 1 ? 0 : qIdx / (levels - 1);
+    }
+
+    function renderModule2() {
+      const N = GRID_SIZES[state.m2SampleIdx];
+      const b = state.m2BitDepth;
+      const L = Math.pow(2, b);
+      const step = (256 / L).toFixed(1);
+
+      // Update badges & metrics
+      document.getElementById('m2BadgeMN').textContent = `${N}×${N}`;
+      document.getElementById('m2BadgeL').textContent = `b=${b} (L=${L})`;
+      document.getElementById('m2MetricSamplesVal').textContent = (N * N).toLocaleString();
+      document.getElementById('m2MetricLevelsVal').textContent = L.toLocaleString();
+      document.getElementById('m2MetricStepVal').textContent = step;
+
+      // 1. Render 2D Canvas
+      const canvas2D = document.getElementById('m2Canvas2D');
+      const wrap2D = canvas2D.parentElement;
+      const size2D = Math.max(220, wrap2D.clientWidth);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas2D.width = size2D * dpr;
+      canvas2D.height = size2D * dpr;
+      canvas2D.style.width = size2D + 'px';
+      canvas2D.style.height = size2D + 'px';
+
+      const ctx = canvas2D.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const cellW = size2D / N;
+      const gridNorm = Array.from({ length: N }, () => new Float32Array(N));
+
+      for (let m = 0; m < N; m++) {
+        const v = (m + 0.5) / N;
+        for (let n = 0; n < N; n++) {
+          const u = (n + 0.5) / N;
+          const raw = evaluateContinuousPhantom(state.m2Phantom, u, v);
+          const q = quantizeValue(raw, b);
+          gridNorm[m][n] = q;
+          const g = Math.round(q * 255);
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          ctx.fillRect(n * cellW, m * cellW, Math.ceil(cellW), Math.ceil(cellW));
+        }
+      }
+
+      // 2. Render 3D Surface Heightfield z = f[m,n]
+      initThreeJS();
+      const wrap3D = document.getElementById('m2Canvas3DContainer');
+      const size3D = Math.max(220, wrap3D.clientWidth);
+      threeRenderer.setSize(size3D, size3D);
+      threeCamera.aspect = 1;
+      threeCamera.updateProjectionMatrix();
+
+      if (threeMesh) {
+        threeScene.remove(threeMesh);
+        threeMesh.geometry.dispose();
+        threeMesh.material.dispose();
+      }
+      if (threeWireframe) {
+        threeScene.remove(threeWireframe);
+        threeWireframe.geometry.dispose();
+        threeWireframe.material.dispose();
+      }
+
+      // Cap 3D mesh segments at 128 for smooth 60fps mobile/desktop interaction
+      const seg = Math.min(N - 1, 127);
+      const geom = new THREE.PlaneGeometry(1.5, 1.5, seg, seg);
+      geom.rotateX(-Math.PI / 2);
+
+      const posAttr = geom.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i); // [-0.75, 0.75]
+        const z = posAttr.getZ(i); // [-0.75, 0.75]
+        const u = Math.max(0, Math.min(0.999, (x + 0.75) / 1.5));
+        const v = Math.max(0, Math.min(0.999, (z + 0.75) / 1.5));
+
+        const m = Math.floor(v * N);
+        const n = Math.floor(u * N);
+        const qVal = gridNorm[m][n];
+
+        posAttr.setY(i, qVal * 0.65 * state.m2HeightScale);
+
+        // Scientific Teal-to-White elevation colormap
+        colors[i * 3] = 0.06 + qVal * 0.90;
+        colors[i * 3 + 1] = 0.16 + qVal * 0.82;
+        colors[i * 3 + 2] = 0.28 + qVal * 0.70;
+      }
+
+      geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geom.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.55,
+        metalness: 0.08,
+        flatShading: N <= 64
+      });
+
+      threeMesh = new THREE.Mesh(geom, mat);
+      threeScene.add(threeMesh);
+
+      if (N <= 64) {
+        const wireGeo = new THREE.WireframeGeometry(geom);
+        const wireMat = new THREE.LineBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.22 });
+        threeWireframe = new THREE.LineSegments(wireGeo, wireMat);
+        threeScene.add(threeWireframe);
+      }
+
+      threeRenderer.render(threeScene, threeCamera);
+    }
+
+    // =========================================================================
+    // 6. MODULE 3 RENDERER: SPATIAL vs INTENSITY RESOLUTION DIAGNOSTICS
+    // =========================================================================
+    function renderDiagnosticCanvas(canvasId, N, bits, contrastGain) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const wrap = canvas.parentElement;
+      const size = Math.max(180, wrap.clientWidth);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const L = Math.pow(2, bits);
+      const cellW = size / N;
+
+      for (let m = 0; m < N; m++) {
+        const v = (m + 0.5) / N;
+        for (let n = 0; n < N; n++) {
+          const u = (n + 0.5) / N;
+          const raw12 = evaluateDiagnosticPhantom12Bit(u, v); // 0..4095
+          // Quantize to b bits
+          const qLevel = Math.min(L - 1, Math.floor((raw12 / 4096) * L));
+          const quantizedNorm = qLevel / (L - 1);
+
+          // Apply soft-tissue window amplification around mid-parenchyma (0.49) to inspect subtle differences
+          const windowed = 0.5 + (quantizedNorm - 0.49) * contrastGain;
+          const g = Math.max(0, Math.min(255, Math.round(windowed * 255)));
+
+          ctx.fillStyle = `rgb(${g},${g},${g})`;
+          ctx.fillRect(n * cellW, m * cellW, Math.ceil(cellW), Math.ceil(cellW));
+        }
+      }
+    }
+
+    function renderModule3() {
+      const dict = I18N[state.lang];
+      const N = GRID_SIZES[state.m3SpatialIdx];
+      const bits = MOD3_BITS[state.m3BitIdx];
+      const L = Math.pow(2, bits);
+      const gain = state.m3ContrastZoom;
+
+      document.getElementById('m3TestSpecs').textContent = `${N}×${N} | ${bits}-bit`;
+      document.getElementById('m3PixCountVal').textContent = (N * N).toLocaleString();
+      document.getElementById('m3GrayCountVal').textContent = L.toLocaleString();
+
+      renderDiagnosticCanvas('m3RefCanvas', 128, 12, gain);
+      renderDiagnosticCanvas('m3TestCanvas', N, bits, gain);
+
+      // Evaluate diagnostic status of Micro-structures (Spatial) vs Subtle Lesion (Intensity)
+      const spatialGood = N >= 128;
+      const spatialWarn = N === 64;
+      const microBox = document.getElementById('m3StatusSpatialBox');
+      const microBadge = document.getElementById('m3MicroBadge');
+      const microDesc = document.getElementById('m3MicroDesc');
+
+      if (spatialGood) {
+        microBox.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs space-y-1';
+        microBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white';
+        microBadge.textContent = dict.m3Pass;
+        microDesc.textContent = dict.m3MicroGood;
+      } else if (spatialWarn) {
+        microBox.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50/70 text-xs space-y-1';
+        microBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white';
+        microBadge.textContent = dict.m3Warn;
+        microDesc.textContent = dict.m3MicroBad;
+      } else {
+        microBox.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-1';
+        microBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white';
+        microBadge.textContent = dict.m3Fail;
+        microDesc.textContent = dict.m3MicroBad;
+      }
+
+      const intensityGood = bits >= 8;
+      const intensityWarn = bits === 6;
+      const lesionBox = document.getElementById('m3StatusIntensityBox');
+      const lesionBadge = document.getElementById('m3LesionBadge');
+      const lesionDesc = document.getElementById('m3LesionDesc');
+
+      if (intensityGood) {
+        lesionBox.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs space-y-1';
+        lesionBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white';
+        lesionBadge.textContent = dict.m3Pass;
+        lesionDesc.textContent = dict.m3LesionGood;
+      } else if (intensityWarn) {
+        lesionBox.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50/70 text-xs space-y-1';
+        lesionBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white';
+        lesionBadge.textContent = dict.m3Warn;
+        lesionDesc.textContent = dict.m3LesionBad;
+      } else {
+        lesionBox.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50/70 text-xs space-y-1';
+        lesionBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white';
+        lesionBadge.textContent = dict.m3Fail;
+        lesionDesc.textContent = dict.m3LesionBad;
+      }
+    }
+
+    // =========================================================================
+    // 7. MODULE 4: STORAGE CALCULATOR & INTERACTIVE KNOWLEDGE CHECK
+    // =========================================================================
+    function renderModule4() {
+      const M = CALC_DIMS[state.m4RowIdx];
+      const N = CALC_DIMS[state.m4ColIdx];
+      const b = CALC_BITS[state.m4BitIdx];
+
+      const totalPixels = M * N;
+      const levels = Math.pow(2, b);
+      const totalBits = totalPixels * b;
+      const totalBytes = totalBits / 8;
+      const mib = totalBytes / (1024 * 1024);
+      const kib = totalBytes / 1024;
+
+      document.getElementById('m4ValPixels').textContent = totalPixels.toLocaleString();
+      document.getElementById('m4ValLevels').textContent = `${levels.toLocaleString()} (0–${(levels - 1).toLocaleString()})`;
+      document.getElementById('m4ValBits').textContent = `${totalBits.toLocaleString()} bits`;
+
+      const sizeText = mib >= 1
+        ? `${totalBytes.toLocaleString()} B (${mib.toFixed(2)} MiB)`
+        : `${totalBytes.toLocaleString()} B (${kib.toFixed(1)} KiB)`;
+      document.getElementById('m4ValBytes').textContent = sizeText;
+
+      // Relative bar vs 2048x2048 @ 16-bit (8 MiB)
+      const refBytes = 2048 * 2048 * 2;
+      const pct = Math.min(100, Math.max(1.5, (totalBytes / refBytes) * 100));
+      document.getElementById('m4MemoryBar').style.width = `${pct}%`;
+      document.getElementById('m4BarPct').textContent = `${((totalBytes / refBytes) * 100).toFixed(1)}%`;
+
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const dict = I18N[state.lang];
+      const qList = dict.quiz;
+      const item = qList[state.m4QuizIdx];
+
+      document.getElementById('m4QuizCounter').textContent = `${state.m4QuizIdx + 1} / ${qList.length}`;
+      document.getElementById('m4QuizQuestion').textContent = item.q;
+
+      const optsEl = document.getElementById('m4QuizOptions');
+      optsEl.innerHTML = '';
+
+      item.opts.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = optText;
+        let cls = 'w-full text-start p-2.5 rounded-xl text-xs font-medium border transition cursor-pointer ';
+        if (state.m4QuizSelected === null) {
+          cls += 'bg-slate-50 hover:bg-teal-50/70 border-slate-200 text-slate-800';
+        } else if (idx === item.ans) {
+          cls += 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
+        } else if (idx === state.m4QuizSelected) {
+          cls += 'bg-rose-50 border-rose-400 text-rose-900';
+        } else {
+          cls += 'bg-slate-50 border-slate-200 text-slate-400';
+        }
+        btn.className = cls;
+        btn.addEventListener('click', () => {
+          state.m4QuizSelected = idx;
+          renderQuiz();
+        });
+        optsEl.appendChild(btn);
+      });
+
+      const fbEl = document.getElementById('m4QuizFeedback');
+      if (state.m4QuizSelected !== null) {
+        const isRight = state.m4QuizSelected === item.ans;
+        fbEl.classList.remove('hidden');
+        fbEl.className = isRight
+          ? 'p-3 rounded-xl text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-900'
+          : 'p-3 rounded-xl text-xs leading-relaxed border bg-amber-50 border-amber-200 text-amber-900';
+        fbEl.textContent = item.exp;
+      } else {
+        fbEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 8. UI SYNCHRONIZATION, LANGUAGE SWITCHING & DRAWER MANAGEMENT
+    // =========================================================================
+    function applyLanguage() {
+      const dict = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+
+      document.getElementById('langToggleBtn').textContent = dict.langBtn;
+      document.getElementById('toggleControlsText').textContent = state.drawerOpen ? dict.controlsHide : dict.controlsShow;
+      document.getElementById('drawerHeaderTitle').textContent = dict.drawerTitle;
+
+      // Render Module Nav Tabs
+      const nav = document.getElementById('moduleNav');
+      nav.innerHTML = '';
+      dict.modules.forEach((mod) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = mod.short;
+        const active = state.activeModule === mod.id;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#14B8A6] text-[#0B1F3A] whitespace-nowrap cursor-pointer shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer';
+        btn.addEventListener('click', () => switchModule(mod.id));
+        nav.appendChild(btn);
+      });
+
+      // Module 1 Labels
+      document.getElementById('m1ModeLabel').textContent = state.m1Stage === 'continuous' ? dict.m1Continuous : dict.m1Digital;
+      document.getElementById('m1HintText').textContent = dict.m1Hint;
+      document.getElementById('m1Step1Title').textContent = dict.m1Step1;
+      document.getElementById('m1Step2Title').textContent = dict.m1Step2;
+      document.getElementById('m1Step3Title').textContent = dict.m1Step3;
+      document.getElementById('m1InspectorTitle').firstElementChild.textContent = dict.m1Inspector;
+      document.getElementById('m1RowLabel').textContent = dict.m1Row;
+      document.getElementById('m1ColLabel').textContent = dict.m1Col;
+      document.getElementById('m1IntensityLabel').textContent = dict.m1Intensity;
+      document.getElementById('m1BinaryLabel').textContent = dict.m1Binary;
+      document.getElementById('m1RgbChannelsLabel').textContent = dict.m1RgbLabel;
+      document.getElementById('m1MatrixTitle').textContent = dict.m1MatrixTitle;
+      document.getElementById('m1ConceptNote').textContent = dict.m1ConceptNote;
+
+      document.getElementById('c1PhantomLbl').textContent = dict.c1PhantomLbl;
+      const p1Sel = document.getElementById('c1PhantomSelect');
+      p1Sel.options[0].text = dict.c1Phantoms.brain;
+      p1Sel.options[1].text = dict.c1Phantoms.chest;
+      p1Sel.options[2].text = dict.c1Phantoms.histology;
+      document.getElementById('c1StageLbl').textContent = dict.c1StageLbl;
+      document.querySelector('[data-stage="continuous"]').textContent = dict.c1BtnCont;
+      document.querySelector('[data-stage="digital"]').textContent = dict.c1BtnDig;
+      document.getElementById('c1GridLbl').textContent = dict.c1GridLbl;
+      document.getElementById('c1ShowGridLbl').textContent = dict.c1ShowGridLbl;
+      document.getElementById('c1ColorModeLbl').textContent = dict.c1ColorModeLbl;
+
+      // Module 2 Labels
+      document.getElementById('m2Title2D').textContent = dict.m2Title2D;
+      document.getElementById('m2Title3D').textContent = dict.m2Title3D;
+      document.getElementById('m2Hint3D').textContent = dict.m2Hint3D;
+      document.getElementById('m2ResetCamBtn').textContent = dict.m2Reset3D;
+      document.getElementById('m2MetricSamplesLbl').textContent = dict.m2SamplesLbl;
+      document.getElementById('m2MetricLevelsLbl').textContent = dict.m2LevelsLbl;
+      document.getElementById('m2MetricStepLbl').textContent = dict.m2StepLbl;
+      document.getElementById('m2SciNote').textContent = dict.m2SciNote;
+
+      document.getElementById('c2PhantomLbl').textContent = dict.c2PhantomLbl;
+      const p2Sel = document.getElementById('c2PhantomSelect');
+      p2Sel.options[0].text = dict.c1Phantoms.brain;
+      p2Sel.options[1].text = dict.c1Phantoms.chest;
+      document.getElementById('c2SampleLbl').textContent = dict.c2SampleLbl;
+      document.getElementById('c2BitLbl').textContent = dict.c2BitLbl;
+      document.getElementById('c2HeightLbl').textContent = dict.c2HeightLbl;
+
+      // Module 3 Labels
+      document.getElementById('m3HeaderTitle').textContent = dict.m3HeaderTitle;
+      document.getElementById('m3TargetLegend').textContent = dict.m3TargetLegend;
+      document.getElementById('m3RefLabel').textContent = dict.m3RefLabel;
+      document.getElementById('m3TestLabel').textContent = dict.m3TestLabel;
+      document.getElementById('m3AnalysisTitle').textContent = dict.m3AnalysisTitle;
+      document.getElementById('m3PixCountLbl').textContent = dict.m3PixCountLbl;
+      document.getElementById('m3GrayCountLbl').textContent = dict.m3GrayCountLbl;
+      document.getElementById('m3MicroTitle').textContent = dict.m3MicroTitle;
+      document.getElementById('m3LesionTitle').textContent = dict.m3LesionTitle;
+      document.getElementById('m3KeyTakeaway').textContent = dict.m3KeyTakeaway;
+
+      document.getElementById('c3SpatialLbl').textContent = dict.c3SpatialLbl;
+      document.getElementById('c3BitLbl').textContent = dict.c3BitLbl;
+      document.getElementById('c3ContrastLbl').textContent = dict.c3ContrastLbl;
+      document.getElementById('c3ContrastHint').textContent = dict.c3ContrastHint;
+      document.getElementById('c3PresetsLbl').textContent = dict.c3PresetsLbl;
+      document.querySelector('[data-preset="highS_lowI"]').textContent = dict.c3P1;
+      document.querySelector('[data-preset="lowS_highI"]').textContent = dict.c3P2;
+      document.querySelector('[data-preset="highS_highI"]').textContent = dict.c3P3;
+
+      // Module 4 Labels
+      document.getElementById('m4CalcTitle').textContent = dict.m4CalcTitle;
+      document.getElementById('m4Eq1Label').textContent = dict.m4Eq1Label;
+      document.getElementById('m4Eq2Label').textContent = dict.m4Eq2Label;
+      document.getElementById('m4Eq3Label').textContent = dict.m4Eq3Label;
+      document.getElementById('m4Eq4Label').textContent = dict.m4Eq4Label;
+      document.getElementById('m4BarLabel').textContent = dict.m4BarLabel;
+      document.getElementById('m4HeaderNote').textContent = dict.m4HeaderNote;
+      document.getElementById('m4QuizTitle').textContent = dict.m4QuizTitle;
+
+      document.getElementById('c4RowsLbl').textContent = dict.c4RowsLbl;
+      document.getElementById('c4ColsLbl').textContent = dict.c4ColsLbl;
+      document.getElementById('c4BitLbl').textContent = dict.c4BitLbl;
+      document.getElementById('c4PresetsLbl').textContent = dict.c4PresetsLbl;
+
+      updateDrawerPosition();
+      renderActiveModule();
+    }
+
+    function updateDrawerPosition() {
+      const drawer = document.getElementById('controlDrawer');
+      const main = document.getElementById('mainStage');
+      const dict = I18N[state.lang];
+      const isRtl = state.lang === 'ar';
+
+      document.getElementById('toggleControlsText').textContent = state.drawerOpen ? dict.controlsHide : dict.controlsShow;
+
+      if (state.drawerOpen) {
+        drawer.style.transform = 'translateX(0)';
+        drawer.style.opacity = '1';
+        drawer.style.pointerEvents = 'auto';
+        if (window.innerWidth >= 1024) {
+          main.style.paddingRight = isRtl ? '' : '21rem';
+          main.style.paddingLeft = isRtl ? '21rem' : '';
+        } else {
+          main.style.paddingRight = '';
+          main.style.paddingLeft = '';
+        }
+      } else {
+        drawer.style.transform = isRtl ? 'translateX(-105%)' : 'translateX(105%)';
+        drawer.style.opacity = '0';
+        drawer.style.pointerEvents = 'none';
+        main.style.paddingRight = '';
+        main.style.paddingLeft = '';
+      }
+
+      // Re-render canvases after layout reflow so visualization expands cleanly
+      setTimeout(() => renderActiveModule(), 260);
+    }
+
+    function switchModule(modId) {
+      state.activeModule = modId;
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`mod${i}View`).classList.toggle('hidden', i !== modId);
+        document.getElementById(`ctrlMod${i}`).classList.toggle('hidden', i !== modId);
+      }
+      applyLanguage();
+    }
+
+    function renderActiveModule() {
+      if (state.activeModule === 1) renderModule1();
+      if (state.activeModule === 2) renderModule2();
+      if (state.activeModule === 3) renderModule3();
+      if (state.activeModule === 4) renderModule4();
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Top Bar Toggles
+      document.getElementById('toggleControlsBtn').addEventListener('click', () => {
+        state.drawerOpen = !state.drawerOpen;
+        updateDrawerPosition();
+      });
+
+      document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+        state.drawerOpen = false;
+        updateDrawerPosition();
+      });
+
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'en' ? 'ar' : 'en';
+        applyLanguage();
+      });
+
+      // Module 1 Canvas Pointer Inspection
+      const m1Canvas = document.getElementById('m1Canvas');
+      const handleM1Pointer = (e) => {
+        const rect = m1Canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(rect.width - 1, e.clientX - rect.left));
+        const y = Math.max(0, Math.min(rect.height - 1, e.clientY - rect.top));
+        const N = GRID_SIZES[state.m1GridIdx];
+        const col = Math.floor((x / rect.width) * N);
+        const row = Math.floor((y / rect.height) * N);
+        if (row !== state.m1SelectedRow || col !== state.m1SelectedCol) {
+          state.m1SelectedRow = row;
+          state.m1SelectedCol = col;
+          renderModule1();
+        }
+      };
+
+      let m1Down = false;
+      m1Canvas.addEventListener('pointerdown', (e) => { m1Down = true; handleM1Pointer(e); });
+      m1Canvas.addEventListener('pointermove', (e) => { if (m1Down || e.pointerType === 'mouse') handleM1Pointer(e); });
+      window.addEventListener('pointerup', () => { m1Down = false; });
+
+      // Module 1 Controls
+      document.getElementById('c1PhantomSelect').addEventListener('change', (e) => {
+        state.m1Phantom = e.target.value;
+        if (state.m1Phantom === 'histology') {
+          state.m1ColorMode = true;
+          document.getElementById('c1ColorModeCheck').checked = true;
+        }
+        renderModule1();
+      });
+
+      document.querySelectorAll('.c1-stage-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.m1Stage = btn.dataset.stage;
+          syncStageButtons();
+          applyLanguage();
+        });
+      });
+
+      document.getElementById('c1GridSlider').addEventListener('input', (e) => {
+        state.m1GridIdx = parseInt(e.target.value, 10);
+        const N = GRID_SIZES[state.m1GridIdx];
+        document.getElementById('c1GridVal').textContent = `${N} × ${N}`;
+        renderModule1();
+      });
+
+      document.getElementById('c1ShowGridCheck').addEventListener('change', (e) => {
+        state.m1ShowGrid = e.target.checked;
+        renderModule1();
+      });
+
+      document.getElementById('c1ColorModeCheck').addEventListener('change', (e) => {
+        state.m1ColorMode = e.target.checked;
+        renderModule1();
+      });
+
+      // Module 2 Controls
+      document.getElementById('c2PhantomSelect').addEventListener('change', (e) => {
+        state.m2Phantom = e.target.value;
+        renderModule2();
+      });
+
+      document.getElementById('c2SampleSlider').addEventListener('input', (e) => {
+        state.m2SampleIdx = parseInt(e.target.value, 10);
+        const N = GRID_SIZES[state.m2SampleIdx];
+        document.getElementById('c2SampleVal').textContent = `${N} × ${N}`;
+        renderModule2();
+      });
+
+      document.getElementById('c2BitSlider').addEventListener('input', (e) => {
+        state.m2BitDepth = parseInt(e.target.value, 10);
+        const L = Math.pow(2, state.m2BitDepth);
+        document.getElementById('c2BitVal').textContent = `${state.m2BitDepth}-bit (L=${L})`;
+        renderModule2();
+      });
+
+      document.getElementById('c2HeightSlider').addEventListener('input', (e) => {
+        state.m2HeightScale = parseFloat(e.target.value);
+        document.getElementById('c2HeightVal').textContent = `${state.m2HeightScale.toFixed(1)}×`;
+        renderModule2();
+      });
+
+      // Module 3 Controls
+      document.getElementById('c3SpatialSlider').addEventListener('input', (e) => {
+        state.m3SpatialIdx = parseInt(e.target.value, 10);
+        const N = GRID_SIZES[state.m3SpatialIdx];
+        document.getElementById('c3SpatialVal').textContent = `${N} × ${N}`;
+        renderModule3();
+      });
+
+      document.getElementById('c3BitSlider').addEventListener('input', (e) => {
+        state.m3BitIdx = parseInt(e.target.value, 10);
+        const bits = MOD3_BITS[state.m3BitIdx];
+        document.getElementById('c3BitVal').textContent = `${bits}-bit (${Math.pow(2, bits)})`;
+        renderModule3();
+      });
+
+      document.getElementById('c3ContrastSlider').addEventListener('input', (e) => {
+        state.m3ContrastZoom = parseInt(e.target.value, 10);
+        document.getElementById('c3ContrastVal').textContent = `${state.m3ContrastZoom}×`;
+        renderModule3();
+      });
+
+      document.querySelectorAll('.c3-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'highS_lowI') { state.m3SpatialIdx = 4; state.m3BitIdx = 1; }
+          if (p === 'lowS_highI') { state.m3SpatialIdx = 1; state.m3BitIdx = 5; }
+          if (p === 'highS_highI') { state.m3SpatialIdx = 4; state.m3BitIdx = 5; }
+          syncMod3Controls();
+          renderModule3();
+        });
+      });
+
+      // Module 4 Controls
+      document.getElementById('c4RowsSlider').addEventListener('input', (e) => {
+        state.m4RowIdx = parseInt(e.target.value, 10);
+        document.getElementById('c4RowsVal').textContent = CALC_DIMS[state.m4RowIdx];
+        renderModule4();
+      });
+
+      document.getElementById('c4ColsSlider').addEventListener('input', (e) => {
+        state.m4ColIdx = parseInt(e.target.value, 10);
+        document.getElementById('c4ColsVal').textContent = CALC_DIMS[state.m4ColIdx];
+        renderModule4();
+      });
+
+      document.getElementById('c4BitSlider').addEventListener('input', (e) => {
+        state.m4BitIdx = parseInt(e.target.value, 10);
+        document.getElementById('c4BitVal').textContent = `${CALC_BITS[state.m4BitIdx]} bits`;
+        renderModule4();
+      });
+
+      document.querySelectorAll('.c4-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.calc;
+          if (c === '1024_8') { state.m4RowIdx = 3; state.m4ColIdx = 3; state.m4BitIdx = 2; }
+          if (c === '2048_12') { state.m4RowIdx = 4; state.m4ColIdx = 4; state.m4BitIdx = 4; }
+          if (c === '512_16') { state.m4RowIdx = 2; state.m4ColIdx = 2; state.m4BitIdx = 5; }
+          syncMod4Controls();
+          renderModule4();
+        });
+      });
+
+      // Quiz Navigation
+      document.getElementById('m4PrevQBtn').addEventListener('click', () => {
+        const len = I18N[state.lang].quiz.length;
+        state.m4QuizIdx = (state.m4QuizIdx - 1 + len) % len;
+        state.m4QuizSelected = null;
+        renderQuiz();
+      });
+
+      document.getElementById('m4NextQBtn').addEventListener('click', () => {
+        const len = I18N[state.lang].quiz.length;
+        state.m4QuizIdx = (state.m4QuizIdx + 1) % len;
+        state.m4QuizSelected = null;
+        renderQuiz();
+      });
+
+      // Responsive Resize Handler
+      let resizeTimer;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          updateDrawerPosition();
+          renderActiveModule();
+        }, 120);
+      });
+    }
+
+    function syncStageButtons() {
+      document.querySelectorAll('.c1-stage-btn').forEach((btn) => {
+        const active = btn.dataset.stage === state.m1Stage;
+        btn.className = active
+          ? 'c1-stage-btn py-2 px-2 rounded-xl text-xs font-bold border border-[#0D9488] bg-[#0D9488] text-white transition cursor-pointer'
+          : 'c1-stage-btn py-2 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+      });
+    }
+
+    function syncMod3Controls() {
+      document.getElementById('c3SpatialSlider').value = state.m3SpatialIdx;
+      document.getElementById('c3SpatialVal').textContent = `${GRID_SIZES[state.m3SpatialIdx]} × ${GRID_SIZES[state.m3SpatialIdx]}`;
+      document.getElementById('c3BitSlider').value = state.m3BitIdx;
+      const b = MOD3_BITS[state.m3BitIdx];
+      document.getElementById('c3BitVal').textContent = `${b}-bit (${Math.pow(2, b)})`;
+      document.getElementById('c3ContrastSlider').value = state.m3ContrastZoom;
+      document.getElementById('c3ContrastVal').textContent = `${state.m3ContrastZoom}×`;
+    }
+
+    function syncMod4Controls() {
+      document.getElementById('c4RowsSlider').value = state.m4RowIdx;
+      document.getElementById('c4RowsVal').textContent = CALC_DIMS[state.m4RowIdx];
+      document.getElementById('c4ColsSlider').value = state.m4ColIdx;
+      document.getElementById('c4ColsVal').textContent = CALC_DIMS[state.m4ColIdx];
+      document.getElementById('c4BitSlider').value = state.m4BitIdx;
+      document.getElementById('c4BitVal').textContent = `${CALC_BITS[state.m4BitIdx]} bits`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      syncStageButtons();
+      syncMod3Controls();
+      syncMod4Controls();
+      applyLanguage();
+    });
+  </script>
+</body>
+</html>
