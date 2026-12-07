@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZMS | BME Learning</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js for genuine 3D surface elevation and 3D RGB Color Cube -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & Cairo for clean English and Arabic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#071426',
+              900: '#0B1F3A',
+              800: '#0F294A',
+              700: '#163A66',
+              600: '#1E4E88'
+            },
+            teal: {
+              700: '#0F766E',
+              600: '#0D9488',
+              500: '#14B8A6',
+              100: '#CCFBF1',
+              50: '#F0FDFA'
+            },
+            clinical: {
+              bg: '#F4F7FA',
+              border: '#E2E8F0',
+              text: '#1E293B',
+              muted: '#64748B'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #F4F7FA;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    [dir="rtl"] body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    [dir="ltr"] body {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+    .font-code {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    /* Custom subtle range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #CBD5E1;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0D9488;
+      cursor: pointer;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(11, 31, 58, 0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .canvas-checker {
+      background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+
+  <!-- THIN PLATFORM BRANDING HEADER (ONLY "ZMS | BME Learning", Language Toggle, and Controls Drawer Toggle) -->
+  <header class="sticky top-0 z-40 h-12 bg-navy-900 text-white border-b border-navy-700 px-3 sm:px-5 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-block w-2 h-2 rounded-full bg-teal-500"></span>
+      <span class="font-semibold tracking-wide text-sm sm:text-base text-white" dir="ltr">ZMS | BME Learning</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Language Toggle -->
+      <button id="langToggleBtn" type="button"
+        class="px-2.5 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-navy-700 text-teal-100 border border-navy-600 transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+        <span id="langToggleLabel">العربية</span>
+      </button>
+
+      <!-- Minimal Control Panel Toggle -->
+      <button id="controlsToggleBtn" type="button"
+        class="px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-500 text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+        </svg>
+        <span id="controlsToggleLabel">Controls</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- COMPACT MODULE NAVIGATION BAR -->
+  <nav class="bg-white border-b border-clinical-border px-2 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+    <button data-module="0" class="mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-navy-900 text-white">
+      1. f(x, y) &amp; Matrix
+    </button>
+    <button data-module="1" class="mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-clinical-muted hover:bg-slate-100">
+      2. Image Types &amp; Biomedical
+    </button>
+    <button data-module="2" class="mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-clinical-muted hover:bg-slate-100">
+      3. Bit Depth (L = 2^k)
+    </button>
+    <button data-module="3" class="mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-clinical-muted hover:bg-slate-100">
+      4. RGB Color Space
+    </button>
+    <button data-module="4" class="mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-clinical-muted hover:bg-slate-100">
+      5. Storage &amp; Problems
+    </button>
+  </nav>
+
+  <!-- MAIN INTERACTIVE WORKSPACE -->
+  <div class="relative flex-1 flex overflow-hidden">
+
+    <!-- PRIMARY EXPANDABLE VISUALIZATION CANVAS AREA -->
+    <main id="mainWorkspace" class="flex-1 overflow-y-auto p-3 sm:p-5 transition-all duration-200">
+      <!-- Dynamic module content rendered here -->
+    </main>
+
+    <!-- HIDEABLE MINIMAL FLOATING / SLIDE-OVER CONTROL PANEL -->
+    <aside id="controlDrawer"
+      class="fixed sm:static top-12 bottom-0 ltr:right-0 rtl:left-0 z-30 w-72 sm:w-80 bg-white border-clinical-border ltr:border-l rtl:border-r shadow-lg sm:shadow-none flex flex-col transition-all duration-200">
+      <div class="px-3.5 py-2.5 bg-slate-50 border-b border-clinical-border flex items-center justify-between">
+        <span id="drawerTitle" class="text-xs font-semibold uppercase tracking-wider text-navy-900">Parameters</span>
+        <button id="closeDrawerBtn" type="button" aria-label="Hide Controls"
+          class="p-1 rounded-md text-slate-500 hover:text-navy-900 hover:bg-slate-200/70 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="drawerBody" class="p-3.5 overflow-y-auto flex-1 space-y-4 text-xs sm:text-sm">
+        <!-- Module-specific minimal controls injected here -->
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- MESSAGE TOAST (NO alert() OR confirm()) -->
+  <div id="toastBox" class="fixed bottom-4 ltr:left-4 rtl:right-4 z-50 hidden bg-navy-900 text-white text-xs px-3.5 py-2.5 rounded-lg shadow-lg border border-teal-500/40"></div>
+
+  <script>
+    /**
+     * ZMS | BME Learning - Interactive Image Processing Simulation
+     * Covers the entire curriculum:
+     * 1. Digitalization recap (Sampling & Quantization) & Digital Image Function f(x, y) + 3D Intensity Surface
+     * 2. Main Digital Image Types (Binary 1-bit, Gray-Scale 8-bit, RGB Color 24-bit) & Biomedical Modalities
+     * 3. Bit Depth & Intensity Levels (L = 2^k: 1, 4, 8, 12, 16 bits) with Medical Contrast & False Contouring
+     * 4. Color Images & RGB Pixel Vector [R, G, B] (8+8+8 = 24 bits/pixel = 3 bytes/pixel) + Interactive 3D RGB Color Cube
+     * 5. Image Storage Calculations: Storage(bits) = M × N × b, Storage(bytes) = (M × N × b)/8 + Worked Problems 1, 2, 3 & Check
+     */
+
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (100% EN / AR SCIENTIFIC TERMINOLOGY)
+    // =========================================================================
+    const I18N = {
+      en: {
+        langBtn: 'العربية',
+        controls: 'Controls',
+        hideControls: 'Hide Panel',
+        parameters: 'Interactive Parameters',
+        tabs: [
+          '1. f(x, y) & Matrix',
+          '2. Image Types & Biomedical',
+          '3. Bit Depth (L = 2^k)',
+          '4. RGB Color Space',
+          '5. Storage & Problems'
+        ],
+        // Module 1
+        m1_heading: 'Digital Image Function f(x, y) & Matrix Representation',
+        m1_desc: 'Sampling discretizes spatial coordinates (x, y) into a grid of pixels, while quantization assigns discrete numerical values f(x, y). Click any pixel to inspect or edit its value.',
+        m1_preset: 'Matrix Dataset',
+        m1_preset_gray4: '4×4 Gray-Scale Matrix (0–255)',
+        m1_preset_bin5: '5×5 Binary Tumor Mask (0 or 1)',
+        m1_preset_grad: '8×8 Biomedical Phantom Grid',
+        m1_viewMode: 'Display Mode',
+        m1_view_hybrid: 'Hybrid (Intensity + Value)',
+        m1_view_matrix: 'Numerical Matrix Only',
+        m1_view_visual: 'Pixel Grid Only',
+        m1_polarity: 'Intensity Convention',
+        m1_pol_std: 'Standard (0 = Black, Max = White)',
+        m1_pol_inv: 'Inverted (0 = White, Max = Black)',
+        m1_editVal: 'Selected Pixel Value f(x, y)',
+        m1_selectedPixel: 'Inspected Pixel',
+        m1_row: 'Row (x)',
+        m1_col: 'Col (y)',
+        m1_val: 'Value f(x, y)',
+        m1_norm: 'Normalized',
+        m1_3dTitle: '3D Intensity Surface Elevation z = f(x, y)',
+        m1_3dHint: 'Drag to rotate • Scroll to zoom • Height z represents pixel value f(x, y)',
+        m1_recapTitle: 'From Continuous Signal to Digital Matrix',
+        m1_sampling: 'Sampling: Continuous spatial coordinates → discrete (x, y) pixel grid.',
+        m1_quantization: 'Quantization: Continuous intensity → discrete numerical levels.',
+
+        // Module 2
+        m2_heading: 'Main Types of Digital Images & Biomedical Modalities',
+        m2_desc: 'The image type determines the information stored per pixel: 1-bit binary state, single scalar gray intensity, or 3-component RGB color vector.',
+        m2_category: 'Image Representation Type',
+        m2_cat_all: 'Side-by-Side Comparison',
+        m2_cat_binary: 'Binary Image (1-bit)',
+        m2_cat_gray: 'Gray-Scale Image (8-bit)',
+        m2_cat_color: 'RGB Color Image (24-bit)',
+        m2_binApp: 'Biomedical Binary Mask',
+        m2_bin_tumor: 'Tumor / Background Mask',
+        m2_bin_bone: 'Bone / Background Mask',
+        m2_bin_vessel: 'Vessel / Background Mask',
+        m2_thresh: 'Segmentation Threshold T',
+        m2_binInvert: 'Reverse Convention (0=White, 1=Black)',
+        m2_grayApp: 'Radiological Modality',
+        m2_gray_xray: 'Chest / Bone X-Ray',
+        m2_gray_ct: 'Brain CT Slice',
+        m2_gray_mri: 'Brain MRI (T1 Intensity)',
+        m2_gray_us: 'Ultrasound Intensity Scan',
+        m2_colorApp: 'Clinical Color Modality',
+        m2_col_endo: 'Endoscopy View',
+        m2_col_histo: 'Histopathology (H&E Stain)',
+        m2_col_derm: 'Dermatology Lesion',
+        m2_col_micro: 'Color Microscopy',
+        m2_rgbChannels: 'Active RGB Channels',
+        m2_loupeTitle: 'Live Pixel Inspector (Hover or Tap Image)',
+        m2_compTableTitle: 'Comparison of Digital Image Types',
+        m2_th_feature: 'Feature',
+        m2_th_bin: 'Binary',
+        m2_th_gray: 'Gray-Scale',
+        m2_th_rgb: 'RGB Color',
+        m2_r_info: 'Information / pixel',
+        m2_r_info_b: 'One binary state',
+        m2_r_info_g: 'One intensity value',
+        m2_r_info_c: 'Three components [R,G,B]',
+        m2_r_bits: 'Typical bits / pixel',
+        m2_r_vals: 'Typical values',
+        m2_r_ex: 'Biomedical example',
+        m2_r_ex_b: 'Segmentation mask (Tumor/Bone/Vessel)',
+        m2_r_ex_g: 'X-ray / CT / MRI / Ultrasound',
+        m2_r_ex_c: 'Endoscopy / Histopathology / Dermatology',
+
+        // Module 3
+        m3_heading: 'Bit Depth & Intensity Resolution (L = 2^k)',
+        m3_desc: 'Bit depth k defines how many bits encode each pixel intensity, yielding L = 2^k discrete gray levels from 0 to 2^k − 1.',
+        m3_bitSlider: 'Bit Depth k (bits/pixel)',
+        m3_presets: 'Quick Standard Presets',
+        m3_modality: 'Medical Phantom',
+        m3_mod_ct: 'CT Soft-Tissue Lesion',
+        m3_mod_mri: 'Brain MRI White/Gray Matter',
+        m3_mod_xray: 'Chest X-Ray Gradient',
+        m3_roiZoom: 'ROI Magnification',
+        m3_levels: 'Intensity Levels (L = 2^k)',
+        m3_range: 'Numerical Range',
+        m3_stepSize: 'Quantization Step Δ',
+        m3_clinicalNote: 'Biomedical Significance: Higher bit depth (such as 12-bit = 4,096 levels in CT/MRI) preserves subtle tissue contrast and prevents false contouring artifacts.',
+        m3_origLabel: 'Reference High-Precision Scan',
+        m3_quantLabel: 'Quantized Output',
+
+        // Module 4
+        m4_heading: 'RGB Color Representation & 3D Color Cube',
+        m4_desc: 'Each RGB pixel stores a 3-component vector Pixel = [R, G, B]. With 8 bits per channel, each channel spans 0–255, requiring 8 + 8 + 8 = 24 bits/pixel (3 bytes/pixel).',
+        m4_red: 'Red Channel (R)',
+        m4_green: 'Green Channel (G)',
+        m4_blue: 'Blue Channel (B)',
+        m4_presetDefault: 'Default Pixel [120, 200, 80]',
+        m4_tissueSample: 'Sample from Biomedical Slide',
+        m4_slide_histo: 'Histopathology Slide',
+        m4_slide_endo: 'Endoscopy Mucosa',
+        m4_slideHint: 'Click anywhere on the slide to sample [R, G, B]',
+        m4_cubeTitle: '3D RGB Color Space Vector [R, G, B]',
+        m4_cubeHint: 'Drag to rotate 3D RGB cube • Marker shows [R, G, B] position',
+        m4_bitsPerChannel: '8 bits / channel',
+        m4_totalBits: '24 bits / pixel (3 bytes / pixel)',
+        m4_binaryLayout: '24-Bit Pixel Memory Word',
+
+        // Module 5
+        m5_heading: 'Uncompressed Image Storage & Worked Problems',
+        m5_desc: 'For an M × N pixel image with b bits per pixel: Storage (bits) = M × N × b, and Storage (bytes) = (M × N × b) / 8.',
+        m5_width: 'Width M (pixels)',
+        m5_height: 'Height N (pixels)',
+        m5_typeSelect: 'Image Type / Bit Depth (b)',
+        m5_t_bin: 'Binary Image (b = 1 bit/pixel)',
+        m5_t_gray8: '8-Bit Gray-Scale (b = 8 bits/pixel)',
+        m5_t_med12: '12-Bit Medical Gray-Scale (b = 12 bits/pixel)',
+        m5_t_rgb24: '24-Bit RGB Color (b = 24 bits/pixel)',
+        m5_workedTitle: 'Interactive Worked Problems & Self-Check',
+        m5_wp1_btn: 'Problem 1: 12-Bit Levels',
+        m5_wp2_btn: 'Problem 2: 1024×1024 Gray',
+        m5_wp3_btn: 'Problem 3: 640×480 RGB',
+        m5_totalPixels: 'Total Pixels (M × N)',
+        m5_totalBits: 'Storage (bits)',
+        m5_totalBytes: 'Storage (bytes)',
+        m5_decimalMB: 'Decimal MB (÷ 10⁶)',
+        m5_binaryMiB: 'Binary MiB (÷ 2²⁰)',
+        m5_compareBar: 'Storage Comparison at Current M × N Resolution',
+        m5_quizTitle: 'Quick Knowledge Check',
+        m5_q1: 'An uncompressed 512 × 512 medical image uses 16 bits/pixel. How many bytes does it require?',
+        m5_q1_opts: ['262,144 bytes', '524,288 bytes', '4,194,304 bytes', '1,572,864 bytes'],
+        m5_q1_ans: 1,
+        m5_q1_exp: '512 × 512 = 262,144 pixels. At 16 bits/pixel (2 bytes/pixel): (262,144 × 16) / 8 = 524,288 bytes.'
+      },
+      ar: {
+        langBtn: 'English',
+        controls: 'لوحة التحكم',
+        hideControls: 'إخفاء اللوحة',
+        parameters: 'معاملات المحاكاة',
+        tabs: [
+          '١. الدالة f(x, y) والمصفوفة',
+          '٢. أنواع الصور والتطبيقات الطبية',
+          '٣. العمق البتّي (L = 2^k)',
+          '٤. الفضاء اللوني RGB',
+          '٥. حساب السعة التخزينية والمسائل'
+        ],
+        // Module 1
+        m1_heading: 'تمثيل الصورة الرقمية كدالة f(x, y) ومصفوفة عناصر',
+        m1_desc: 'تُحوِّل عملية أخذ العينات (Sampling) الإحداثيات المكانية المستمرة (x, y) إلى شبكة نقطية متقطعة، بينما تُحوِّل التكمية (Quantization) الشدة الضوئية إلى قيم رقمية محددة. انقر على أي بكسل لمعاينته أو تعديل قيمته.',
+        m1_preset: 'نموذج المصفوفة',
+        m1_preset_gray4: 'مصفوفة تدرج رمادي 4×4 (0–255)',
+        m1_preset_bin5: 'قناع ورم ثنائي 5×5 (0 أو 1)',
+        m1_preset_grad: 'شبكة فانتوم طبي 8×8',
+        m1_viewMode: 'نمط العرض',
+        m1_view_hybrid: 'مدمج (الشدة + القيمة الرقمية)',
+        m1_view_matrix: 'المصفوفة الرقمية فقط',
+        m1_view_visual: 'الشبكة البصرية فقط',
+        m1_polarity: 'اصطلاح الشدة الضوئية',
+        m1_pol_std: 'قياسي (0 = أسود، الأعلى = أبيض)',
+        m1_pol_inv: 'معكوس (0 = أبيض، الأعلى = أسود)',
+        m1_editVal: 'قيمة البكسل المحدد f(x, y)',
+        m1_selectedPixel: 'البكسل المحدد للمعاينة',
+        m1_row: 'الصف (x)',
+        m1_col: 'العمود (y)',
+        m1_val: 'القيمة f(x, y)',
+        m1_norm: 'القيمة المطبّعة',
+        m1_3dTitle: 'السطح ثلاثي الأبعاد للشدة الضوئية z = f(x, y)',
+        m1_3dHint: 'اسحب للتدوير • مرر للتكبير • الارتفاع z يمثل قيمة البكسل f(x, y)',
+        m1_recapTitle: 'من الإشارة المستمرة إلى التمثيل الرقمي',
+        m1_sampling: 'أخذ العينات (Sampling): تحويل الإحداثيات المكانية المستمرة إلى شبكة بكسل (x, y).',
+        m1_quantization: 'التكمية (Quantization): تحويل قيم الشدة المستمرة إلى مستويات رقمية متقطعة.',
+
+        // Module 2
+        m2_heading: 'الأنواع الرئيسية للصور الرقمية والتطبيقات الطبية الحيوية',
+        m2_desc: 'يحدد نوع الصورة طبيعة المعلومات المخزنة في كل بكسل: حالة ثنائية (1 بت)، أو قيمة شدة رمادية واحدة، أو ثلاثة مركبات لونية [R, G, B].',
+        m2_category: 'نوع تمثيل الصورة',
+        m2_cat_all: 'مقارنة شاملة جنباً إلى جنب',
+        m2_cat_binary: 'الصورة الثنائية (1-bit)',
+        m2_cat_gray: 'الصورة الرمادية (8-bit)',
+        m2_cat_color: 'الصورة الملونة (24-bit RGB)',
+        m2_binApp: 'قناع التجزئة الطبي الثنائي',
+        m2_bin_tumor: 'قناع عزل الورم / الخلفية',
+        m2_bin_bone: 'قناع عزل العظم / الخلفية',
+        m2_bin_vessel: 'قناع عزل الأوعية الدموية / الخلفية',
+        m2_thresh: 'عتبة التجزئة (Threshold T)',
+        m2_binInvert: 'عكس الاصطلاح (0 = أبيض، 1 = أسود)',
+        m2_grayApp: 'التصوير الطبي بالشدة الرمادية',
+        m2_gray_xray: 'تصوير الأشعة السينية (X-Ray)',
+        m2_gray_ct: 'التصوير المقطعي المحوسب (CT)',
+        m2_gray_mri: 'الرنين المغناطيسي للدماغ (MRI)',
+        m2_gray_us: 'التصوير بالموجات فوق الصوتية (Ultrasound)',
+        m2_colorApp: 'التصوير الطبي الملون',
+        m2_col_endo: 'التنظير الداخلي (Endoscopy)',
+        m2_col_histo: 'علم الأنسجة المرضية (Histopathology)',
+        m2_col_derm: 'الأمراض الجلدية (Dermatology)',
+        m2_col_micro: 'المجهر الضوئي الملون (Color Microscopy)',
+        m2_rgbChannels: 'القنوات اللونية النشطة (RGB)',
+        m2_loupeTitle: 'فاحص البكسل المباشر (مرر المؤشر أو المس الصورة)',
+        m2_compTableTitle: 'مقارنة بين أنواع الصور الرقمية',
+        m2_th_feature: 'الخاصية',
+        m2_th_bin: 'ثنائية (Binary)',
+        m2_th_gray: 'رمادية (Gray-Scale)',
+        m2_th_rgb: 'ملونة (RGB)',
+        m2_r_info: 'المعلومة لكل بكسل',
+        m2_r_info_b: 'حالة ثنائية واحدة (0 أو 1)',
+        m2_r_info_g: 'قيمة شدة ضوئية واحدة',
+        m2_r_info_c: 'ثلاث مركبات [R, G, B]',
+        m2_r_bits: 'عدد البتات النموذجي / بكسل',
+        m2_r_vals: 'القيم النموذجية',
+        m2_r_ex: 'التطبيق الطبي الحيوي',
+        m2_r_ex_b: 'أقنعة التجزئة (ورم / عظم / وعاء دموي)',
+        m2_r_ex_g: 'الأشعة السينية / CT / MRI / السونار',
+        m2_r_ex_c: 'التنظير / الأنسجة المرضية / الجلدية',
+
+        // Module 3
+        m3_heading: 'العمق البتّي وعدد مستويات الشدة (L = 2^k)',
+        m3_desc: 'يحدد العمق البتّي k عدد البتات المخصصة لتمثيل شدة كل بكسل، مما ينتج عنه L = 2^k مستوى رمادي متميز ضمن المدى من 0 إلى 2^k − 1.',
+        m3_bitSlider: 'العمق البتّي k (بت / بكسل)',
+        m3_presets: 'قيم قياسية سريعة',
+        m3_modality: 'النموذج الطبي',
+        m3_mod_ct: 'مقطع CT لأنسجة رخوة وآفة',
+        m3_mod_mri: 'رنين مغناطيسي MRI للمادة البيضاء والرمادية',
+        m3_mod_xray: 'تدرج كثافة الأشعة السينية X-Ray',
+        m3_roiZoom: 'تكبير منطقة الاهتمام (ROI)',
+        m3_levels: 'مستويات الشدة (L = 2^k)',
+        m3_range: 'المدى الرقمي للشدة',
+        m3_stepSize: 'خطوة التكمية Δ',
+        m3_clinicalNote: 'الأهمية الطبية الحيوية: العمق البتّي الأعلى (مثل 12-bit = 4,096 مستوى في CT و MRI) يحافظ على فروق التباين الدقيقة بين الأنسجة ويمنع التدرج الكاذب.',
+        m3_origLabel: 'الصورة المرجعية عالية الدقة',
+        m3_quantLabel: 'الناتج بعد التكمية البتّية',
+
+        // Module 4
+        m4_heading: 'التمثيل اللوني RGB والمكعب اللوني ثلاثي الأبعاد',
+        m4_desc: 'يخزن كل بكسل في الصورة الملونة متجهاً من ثلاثة مكونات Pixel = [R, G, B]. عند استخدام 8 بتات لكل قناة، تأخذ كل قناة قيماً من 0 إلى 255 بمجموع 24 بت/بكسل (3 بايت/بكسل).',
+        m4_red: 'قناة الأحمر (R)',
+        m4_green: 'قناة الأخضر (G)',
+        m4_blue: 'قناة الأزرق (B)',
+        m4_presetDefault: 'المثال القياسي [120, 200, 80]',
+        m4_tissueSample: 'التقاط عينة من شريحة طبية',
+        m4_slide_histo: 'شريحة أنسجة مرضية (H&E)',
+        m4_slide_endo: 'غشاء مخاطي بالتنظير',
+        m4_slideHint: 'انقر في أي موضع على الشريحة لاستخراج [R, G, B]',
+        m4_cubeTitle: 'متجه البكسل في مكعب الألوان ثلاثي الأبعاد [R, G, B]',
+        m4_cubeHint: 'اسحب لتدوير المكعب ثلاثي الأبعاد • النقطة تمثل إحداثيات [R, G, B]',
+        m4_bitsPerChannel: '8 بت / قناة',
+        m4_totalBits: '24 بت / بكسل (3 بايت / بكسل)',
+        m4_binaryLayout: 'تمثيل البتات الـ 24 للبكسل الواحد',
+
+        // Module 5
+        m5_heading: 'حساب السعة التخزينية للصورة غير المضغوطة والمسائل المحلولة',
+        m5_desc: 'لصورة أبعادها M × N بكسل وبعمق b بت لكل بكسل: السعة بالبتات = M × N × b، والسعة بالبايت = (M × N × b) / 8.',
+        m5_width: 'العرض M (بكسل)',
+        m5_height: 'الارتفاع N (بكسل)',
+        m5_typeSelect: 'نوع الصورة / العمق البتّي (b)',
+        m5_t_bin: 'صورة ثنائية (b = 1 بت/بكسل)',
+        m5_t_gray8: 'صورة رمادية 8-بت (b = 8 بت/بكسل)',
+        m5_t_med12: 'صورة طبية رمادية 12-بت (b = 12 بت/بكسل)',
+        m5_t_rgb24: 'صورة ملونة 24-بت RGB (b = 24 بت/بكسل)',
+        m5_workedTitle: 'المسائل المحلولة التفاعلية والاختبار الذاتي',
+        m5_wp1_btn: 'مسألة ١: مستويات 12-بت',
+        m5_wp2_btn: 'مسألة ٢: رمادية 1024×1024',
+        m5_wp3_btn: 'مسألة ٣: ملونة 640×480',
+        m5_totalPixels: 'إجمالي عدد البكسلات (M × N)',
+        m5_totalBits: 'السعة بالبتات (bits)',
+        m5_totalBytes: 'السعة بالبايت (bytes)',
+        m5_decimalMB: 'ميجابايت عشري MB (÷ 10⁶)',
+        m5_binaryMiB: 'ميبيبايت ثنائي MiB (÷ 2²⁰)',
+        m5_compareBar: 'مقارنة السعة التخزينية لنفس الأبعاد M × N',
+        m5_quizTitle: 'اختبر فهمك السريع',
+        m5_q1: 'صورة طبية غير مضغوطة بأبعاد 512 × 512 تستخدم 16 بت لكل بكسل. كم بايت تبلغ سعتها التخزينية؟',
+        m5_q1_opts: ['262,144 بايت', '524,288 بايت', '4,194,304 بايت', '1,572,864 بايت'],
+        m5_q1_ans: 1,
+        m5_q1_exp: 'عدد البكسلات = 512 × 512 = 262,144 بكسل. وبما أن كل بكسل يأخذ 16 بت (2 بايت): (262,144 × 16) / 8 = 524,288 بايت.'
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const PRESET_MATRICES = {
+      gray4: {
+        maxVal: 255,
+        isBinary: false,
+        data: [
+          [15, 40, 75, 120],
+          [25, 60, 100, 160],
+          [35, 80, 135, 200],
+          [50, 95, 170, 240]
+        ],
+        defaultSel: { r: 1, c: 2 } // Row 2, Col 3 (1-indexed) = 100 from Slide 9
+      },
+      bin5: {
+        maxVal: 1,
+        isBinary: true,
+        data: [
+          [0, 0, 0, 0, 0],
+          [0, 1, 1, 1, 0],
+          [0, 1, 1, 1, 0],
+          [0, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0]
+        ],
+        defaultSel: { r: 2, c: 2 }
+      },
+      grad8: {
+        maxVal: 255,
+        isBinary: false,
+        data: [
+          [10, 20, 35, 50, 50, 35, 20, 10],
+          [20, 45, 85, 110, 110, 85, 45, 20],
+          [35, 85, 165, 210, 210, 165, 85, 35],
+          [50, 110, 210, 250, 250, 210, 110, 50],
+          [50, 110, 210, 250, 250, 210, 110, 50],
+          [35, 85, 165, 210, 210, 165, 85, 35],
+          [20, 45, 85, 110, 110, 85, 45, 20],
+          [10, 20, 35, 50, 50, 35, 20, 10]
+        ],
+        defaultSel: { r: 3, c: 3 }
+      }
+    };
+
+    const state = {
+      lang: 'en',
+      drawerOpen: true,
+      activeModule: 0,
+
+      // Module 1
+      m1Preset: 'gray4',
+      m1Matrix: JSON.parse(JSON.stringify(PRESET_MATRICES.gray4.data)),
+      m1MaxVal: 255,
+      m1IsBinary: false,
+      m1Selected: { r: 1, c: 2 },
+      m1ViewMode: 'hybrid', // 'hybrid' | 'matrix' | 'visual'
+      m1Inverted: false,
+
+      // Module 2
+      m2Category: 'all', // 'all' | 'binary' | 'gray' | 'color'
+      m2BinApp: 'tumor', // 'tumor' | 'bone' | 'vessel'
+      m2Threshold: 135,
+      m2BinInvert: false,
+      m2GrayApp: 'ct', // 'xray' | 'ct' | 'mri' | 'us'
+      m2ColorApp: 'histo', // 'endo' | 'histo' | 'derm' | 'micro'
+      m2Channels: { r: true, g: true, b: true },
+      m2Inspected: { type: 'gray', x: 64, y: 64, val: '142' },
+
+      // Module 3
+      m3Bits: 4, // 1 to 16
+      m3Modality: 'ct', // 'ct' | 'mri' | 'xray'
+      m3Zoom: 2,
+
+      // Module 4
+      m4R: 120,
+      m4G: 200,
+      m4B: 80,
+      m4SlideType: 'histo', // 'histo' | 'endo'
+
+      // Module 5
+      m5M: 1024,
+      m5N: 1024,
+      m5B: 8,
+      m5ActiveProblem: 2,
+      m5QuizChoice: null
+    };
+
+    // Active Three.js cleanup reference
+    let activeThreeCleanup = null;
+
+    function t(key) {
+      return I18N[state.lang][key] || key;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // 3. SYNTHETIC BIOMEDICAL IMAGE GENERATORS (MATHEMATICALLY ACCURATE PHANTOMS)
+    // =========================================================================
+    // Generates deterministic procedural biomedical images on offscreen canvases
+    const phantomCache = {};
+
+    function getBiomedicalGrayPhantom(modality, size = 180) {
+      const key = `${modality}_${size}`;
+      if (phantomCache[key]) return phantomCache[key];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+      const data = imgData.data;
+
+      for (let y = 0; y < size; y++) {
+        const ny = (y / size) * 2 - 1; // -1 to 1
+        for (let x = 0; x < size; x++) {
+          const nx = (x / size) * 2 - 1;
+          let intensity = 0;
+
+          if (modality === 'ct') {
+            // Shepp-Logan inspired Head CT phantom with skull, brain parenchyma, ventricles, and subtle hyperdense lesion
+            const skullOuter = (nx * nx) / 0.68 + (ny * ny) / 0.86;
+            const skullInner = (nx * nx) / 0.56 + (ny * ny) / 0.74;
+            if (skullOuter <= 1.0) {
+              if (skullInner > 1.0) {
+                intensity = 242; // High attenuation bone
+              } else {
+                // Brain soft tissue with subtle radial gradient
+                intensity = 102 + 14 * Math.cos(nx * 3.2) * Math.sin(ny * 3.2);
+                // Left & right lateral ventricles (CSF = dark)
+                const vL = ((nx + 0.16) ** 2) / 0.015 + ((ny + 0.05) ** 2) / 0.075;
+                const vR = ((nx - 0.16) ** 2) / 0.015 + ((ny + 0.05) ** 2) / 0.075;
+                if (vL < 1.0 || vR < 1.0) {
+                  intensity = 34;
+                }
+                // Subtle hyperdense focal lesion (ideal for bit-depth comparison)
+                const lesionDist = Math.sqrt((nx - 0.24) ** 2 + (ny - 0.22) ** 2);
+                if (lesionDist < 0.19) {
+                  intensity += (1 - lesionDist / 0.19) * 38;
+                }
+              }
+            } else {
+              intensity = 10; // Air background
+            }
+          } else if (modality === 'mri') {
+            // T1-weighted Brain MRI with cortical sulci gyri patterns, white matter brighter than gray matter
+            const head = (nx * nx) / 0.72 + (ny * ny) / 0.88;
+            if (head <= 1.0) {
+              const cortex = (nx * nx) / 0.62 + (ny * ny) / 0.78;
+              if (cortex > 1.0) {
+                intensity = 65; // Scalp/CSF rim
+              } else {
+                const fold = Math.sin(nx * 14 + Math.cos(ny * 10)) * Math.cos(ny * 14);
+                const wm = (nx * nx) / 0.42 + (ny * ny) / 0.54;
+                intensity = wm < 1.0 ? 175 + fold * 18 : 122 + fold * 22;
+                // Ventricles dark on T1
+                const vent = ((Math.abs(nx) - 0.13) ** 2) / 0.012 + ((ny) ** 2) / 0.065;
+                if (vent < 1.0) intensity = 24;
+                // Focal pathology
+                const tumor = ((nx + 0.22) ** 2 + (ny - 0.18) ** 2) / 0.025;
+                if (tumor < 1.0) intensity = 225 - tumor * 35;
+              }
+            } else {
+              intensity = 8;
+            }
+          } else if (modality === 'xray') {
+            // Chest / Thoracic X-Ray phantom: rib cage arcs, lungs (radiolucent dark), spine & heart (radiopaque bright)
+            const body = (nx * nx) / 0.85 + (ny * ny) / 0.95;
+            if (body < 1.0) {
+              intensity = 115;
+              // Lungs
+              const lungL = ((nx + 0.34) ** 2) / 0.14 + ((ny + 0.05) ** 2) / 0.42;
+              const lungR = ((nx - 0.34) ** 2) / 0.14 + ((ny + 0.05) ** 2) / 0.42;
+              if (lungL < 1.0 || lungR < 1.0) {
+                intensity = 45 + 18 * Math.sin(ny * 22 + nx * 4); // Ribs traversing lung field
+              }
+              // Central spine & mediastinum
+              if (Math.abs(nx) < 0.13) {
+                intensity = 195 - Math.abs(nx) * 260;
+              }
+              // Cardiac silhouette
+              const heart = ((nx - 0.12) ** 2) / 0.07 + ((ny - 0.18) ** 2) / 0.09;
+              if (heart < 1.0) intensity = Math.max(intensity, 175);
+            } else {
+              intensity = 14;
+            }
+          } else if (modality === 'us') {
+            // Sector Ultrasound fan with speckle texture and anechoic cyst
+            const r = Math.sqrt(nx * nx + (ny + 0.95) ** 2);
+            const theta = Math.atan2(nx, ny + 0.95);
+            if (r > 0.25 && r < 1.85 && Math.abs(theta) < 0.58) {
+              const speckle = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+              const tissueBand = 95 + 35 * Math.sin(r * 9.0) + (speckle - 0.5) * 65;
+              intensity = tissueBand;
+              // Anechoic cyst
+              const cyst = ((nx - 0.05) ** 2) / 0.045 + ((ny - 0.05) ** 2) / 0.035;
+              if (cyst < 1.0) intensity = 16 + speckle * 10;
+            } else {
+              intensity = 6;
+            }
+          }
+
+          intensity = Math.max(0, Math.min(255, Math.round(intensity)));
+          const idx = (y * size + x) * 4;
+          data[idx] = intensity;
+          data[idx + 1] = intensity;
+          data[idx + 2] = intensity;
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      phantomCache[key] = canvas;
+      return canvas;
+    }
+
+    function getBiomedicalColorPhantom(modality, size = 180) {
+      const key = `color_${modality}_${size}`;
+      if (phantomCache[key]) return phantomCache[key];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+      const data = imgData.data;
+
+      for (let y = 0; y < size; y++) {
+        const ny = (y / size) * 2 - 1;
+        for (let x = 0; x < size; x++) {
+          const nx = (x / size) * 2 - 1;
+          let r = 20, g = 20, b = 25;
+
+          if (modality === 'histo') {
+            // H&E Histopathology: Eosinophilic pink cytoplasm background + dark purple hematoxylin cell nuclei
+            const wave = Math.sin(nx * 6) * Math.cos(ny * 6);
+            r = 232 + wave * 12;
+            g = 175 + wave * 18;
+            b = 208 + wave * 14;
+            // Grid of cell nuclei with deterministic organic jitter
+            const gx = Math.floor((nx + 1) * 5.5);
+            const gy = Math.floor((ny + 1) * 5.5);
+            const cx = -1 + (gx + 0.5 + 0.25 * Math.sin(gx * 7 + gy * 3)) / 5.5;
+            const cy = -1 + (gy + 0.5 + 0.25 * Math.cos(gx * 5 + gy * 9)) / 5.5;
+            const d = Math.sqrt((nx - cx) ** 2 + (ny - cy) ** 2);
+            if (d < 0.055) {
+              r = 92;
+              g = 48;
+              b = 142;
+            }
+          } else if (modality === 'endo') {
+            // Endoscopy circular fiber-optic lumen view: warm mucosal reds/oranges with central dark lumen & vascular vessels
+            const rad = Math.sqrt(nx * nx + ny * ny);
+            if (rad <= 0.96) {
+              const depth = Math.min(1, rad / 0.85);
+              r = 120 + depth * 125;
+              g = 35 + depth * 82;
+              b = 30 + depth * 65;
+              // Submucosal blood vessel
+              const vessel = Math.abs(ny - 0.28 * Math.sin(nx * 4.5));
+              if (vessel < 0.022 && rad > 0.25) {
+                r = 165;
+                g = 18;
+                b = 24;
+              }
+            } else {
+              r = 10; g = 14; b = 22;
+            }
+          } else if (modality === 'derm') {
+            // Dermatology skin surface with pigmented melanocytic lesion
+            r = 228 + 8 * Math.sin(nx * 15);
+            g = 184 + 8 * Math.cos(ny * 15);
+            b = 158;
+            const lesion = (nx * nx) / 0.18 + (ny * ny) / 0.13 + 0.04 * Math.sin(nx * 9) * Math.cos(ny * 9);
+            if (lesion < 1.0) {
+              const tVal = 1 - lesion;
+              r = Math.round(r * (1 - tVal * 0.62));
+              g = Math.round(g * (1 - tVal * 0.72));
+              b = Math.round(b * (1 - tVal * 0.76));
+            }
+          } else if (modality === 'micro') {
+            // Fluorescence / Color Microscopy: cyan-green stained cell membranes and red-stained organelles
+            r = 18; g = 34; b = 46;
+            const cell1 = ((nx + 0.32) ** 2 + (ny + 0.15) ** 2) / 0.14;
+            const cell2 = ((nx - 0.30) ** 2 + (ny - 0.20) ** 2) / 0.16;
+            if (cell1 < 1.0) {
+              g = cell1 > 0.72 ? 225 : 110;
+              b = cell1 > 0.72 ? 190 : 145;
+              if (cell1 < 0.22) { r = 235; g = 65; b = 85; }
+            }
+            if (cell2 < 1.0) {
+              g = cell2 > 0.72 ? 225 : 110;
+              b = cell2 > 0.72 ? 190 : 145;
+              if (cell2 < 0.22) { r = 235; g = 65; b = 85; }
+            }
+          }
+
+          const idx = (y * size + x) * 4;
+          data[idx] = Math.max(0, Math.min(255, Math.round(r)));
+          data[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+          data[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      phantomCache[key] = canvas;
+      return canvas;
+    }
+
+    function getBinarySourcePhantom(binApp, size = 180) {
+      // Returns underlying intensity field before thresholding for Tumor, Bone, or Blood Vessel segmentation
+      const key = `binsrc_${binApp}_${size}`;
+      if (phantomCache[key]) return phantomCache[key];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+      const data = imgData.data;
+
+      for (let y = 0; y < size; y++) {
+        const ny = (y / size) * 2 - 1;
+        for (let x = 0; x < size; x++) {
+          const nx = (x / size) * 2 - 1;
+          let val = 45;
+
+          if (binApp === 'tumor') {
+            // Soft background with high-intensity irregular tumor mass
+            val = 55 + 15 * Math.sin(nx * 5) * Math.cos(ny * 5);
+            const r = Math.sqrt((nx - 0.08) ** 2 + (ny + 0.05) ** 2);
+            const angle = Math.atan2(ny + 0.05, nx - 0.08);
+            const boundary = 0.42 + 0.06 * Math.sin(angle * 4) + 0.04 * Math.cos(angle * 7);
+            if (r < boundary) {
+              val = 215 - (r / boundary) * 45;
+            }
+          } else if (binApp === 'bone') {
+            // Femur / cortical bone cross-section
+            val = 40;
+            const outer = ((nx) ** 2) / 0.34 + ((ny) ** 2) / 0.44;
+            const inner = ((nx) ** 2) / 0.14 + ((ny) ** 2) / 0.19;
+            if (outer < 1.0 && inner > 1.0) {
+              val = 235;
+            } else if (inner <= 1.0) {
+              val = 95; // Marrow cavity
+            }
+          } else if (binApp === 'vessel') {
+            // Bifurcating angiogram blood vessel tree
+            val = 38;
+            const mainTrunk = Math.abs(nx - 0.08 * Math.sin(ny * 3));
+            const branchL = ny < 0.1 ? Math.abs((nx + 0.38 * (0.1 - ny)) - 0.03 * Math.sin(ny * 8)) : 99;
+            const branchR = ny < 0.05 ? Math.abs((nx - 0.42 * (0.05 - ny)) + 0.03 * Math.cos(ny * 8)) : 99;
+            if ((ny >= 0.05 && mainTrunk < 0.085) || branchL < 0.055 || branchR < 0.05) {
+              val = 225;
+            }
+          }
+
+          val = Math.max(0, Math.min(255, Math.round(val)));
+          const idx = (y * size + x) * 4;
+          data[idx] = val;
+          data[idx + 1] = val;
+          data[idx + 2] = val;
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      phantomCache[key] = canvas;
+      return canvas;
+    }
+
+    // =========================================================================
+    // 4. MODULE 1: DIGITAL IMAGE FUNCTION f(x, y) & 3D SURFACE ELEVATION
+    // =========================================================================
+    function renderModule1(workspace, drawer) {
+      const mat = state.m1Matrix;
+      const rows = mat.length;
+      const cols = mat[0].length;
+      const selR = Math.min(state.m1Selected.r, rows - 1);
+      const selC = Math.min(state.m1Selected.c, cols - 1);
+      state.m1Selected = { r: selR, c: selC };
+      const selVal = mat[selR][selC];
+
+      // Drawer Controls
+      drawer.innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m1_preset')}</label>
+            <select id="m1PresetSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-teal-600 focus:outline-none">
+              <option value="gray4" ${state.m1Preset === 'gray4' ? 'selected' : ''}>${t('m1_preset_gray4')}</option>
+              <option value="bin5" ${state.m1Preset === 'bin5' ? 'selected' : ''}>${t('m1_preset_bin5')}</option>
+              <option value="grad8" ${state.m1Preset === 'grad8' ? 'selected' : ''}>${t('m1_preset_grad')}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m1_viewMode')}</label>
+            <select id="m1ViewSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-teal-600 focus:outline-none">
+              <option value="hybrid" ${state.m1ViewMode === 'hybrid' ? 'selected' : ''}>${t('m1_view_hybrid')}</option>
+              <option value="matrix" ${state.m1ViewMode === 'matrix' ? 'selected' : ''}>${t('m1_view_matrix')}</option>
+              <option value="visual" ${state.m1ViewMode === 'visual' ? 'selected' : ''}>${t('m1_view_visual')}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m1_polarity')}</label>
+            <select id="m1PolSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-teal-600 focus:outline-none">
+              <option value="std" ${!state.m1Inverted ? 'selected' : ''}>${t('m1_pol_std')}</option>
+              <option value="inv" ${state.m1Inverted ? 'selected' : ''}>${t('m1_pol_inv')}</option>
+            </select>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-navy-900">${t('m1_editVal')}</label>
+              <span id="m1SliderValBadge" class="font-code text-xs font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">${selVal}</span>
+            </div>
+            <input id="m1PixelSlider" type="range" min="0" max="${state.m1MaxVal}" step="1" value="${selVal}" class="w-full" />
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-xs text-slate-600">
+            <div class="font-semibold text-navy-900">${t('m1_recapTitle')}</div>
+            <p>• ${t('m1_sampling')}</p>
+            <p>• ${t('m1_quantization')}</p>
+          </div>
+        </div>
+      `;
+
+      // Workspace UI
+      workspace.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <!-- Concept Header Strip -->
+          <div class="bg-white rounded-xl border border-clinical-border p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-navy-900">${t('m1_heading')}</h2>
+              <p class="text-xs text-clinical-muted mt-0.5 leading-relaxed">${t('m1_desc')}</p>
+            </div>
+            <div class="shrink-0 bg-navy-900 text-white px-3.5 py-2 rounded-lg font-code text-xs sm:text-sm flex items-center gap-2">
+              <span class="text-teal-400 font-semibold">f(${selR + 1}, ${selC + 1})</span>
+              <span>=</span>
+              <span id="m1HeaderVal" class="font-bold text-base">${selVal}</span>
+            </div>
+          </div>
+
+          <!-- Two-Column Visualization Grid: 2D Interactive Matrix + 3D Surface Elevation -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left 6 cols: Interactive 2D Pixel Grid f(x, y) -->
+            <div class="lg:col-span-6 bg-white rounded-xl border border-clinical-border p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-navy-800">2D Discrete Grid f(x, y) [${rows}×${cols}]</span>
+                  <span class="text-xs font-code text-slate-500">0 .. ${state.m1MaxVal}</span>
+                </div>
+
+                <!-- Axis Labels + Matrix Grid -->
+                <div class="flex flex-col items-center justify-center py-2">
+                  <div class="text-[11px] font-code text-teal-700 font-semibold mb-1.5">y → (Column / العمود)</div>
+                  <div class="flex items-center gap-2">
+                    <div class="text-[11px] font-code text-teal-700 font-semibold [writing-mode:vertical-rl] rotate-180">x ↓ (Row / الصف)</div>
+                    <div id="m1GridContainer" class="grid gap-1.5 p-2 bg-slate-100 rounded-xl border border-slate-200"
+                      style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inspected Pixel Telemetry -->
+              <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-4 gap-2 text-center">
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[11px] text-slate-500">${t('m1_row')}</div>
+                  <div class="font-code font-bold text-navy-900 text-sm">${selR + 1}</div>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[11px] text-slate-500">${t('m1_col')}</div>
+                  <div class="font-code font-bold text-navy-900 text-sm">${selC + 1}</div>
+                </div>
+                <div class="bg-teal-50 border border-teal-200 rounded-lg p-2">
+                  <div class="text-[11px] text-teal-700">${t('m1_val')}</div>
+                  <div id="m1TelemetryVal" class="font-code font-bold text-teal-800 text-sm">${selVal}</div>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-2">
+                  <div class="text-[11px] text-slate-500">${t('m1_norm')}</div>
+                  <div id="m1TelemetryNorm" class="font-code font-bold text-navy-900 text-sm">${(selVal / state.m1MaxVal).toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 6 cols: Genuine Interactive 3D Surface Elevation z = f(x, y) -->
+            <div class="lg:col-span-6 bg-white rounded-xl border border-clinical-border p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-navy-800">${t('m1_3dTitle')}</span>
+                <span class="text-[11px] text-teal-700 font-medium">WebGL 3D</span>
+              </div>
+              <div id="m1ThreeHost" class="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden bg-navy-950 border border-navy-800 cursor-grab active:cursor-grabbing"></div>
+              <p class="text-[11px] text-slate-500 mt-2 text-center">${t('m1_3dHint')}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Populate Interactive 2D Cells
+      const gridContainer = document.getElementById('m1GridContainer');
+      const cellSizeClass = cols <= 5 ? 'w-12 h-12 sm:w-14 sm:h-14 text-xs sm:text-sm' : 'w-8 h-8 sm:w-9 sm:h-9 text-[11px]';
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const val = mat[r][c];
+          const ratio = val / state.m1MaxVal;
+          const displayRatio = state.m1Inverted ? (1 - ratio) : ratio;
+          const lum = Math.round(displayRatio * 255);
+          const isSelected = r === selR && c === selC;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `${cellSizeClass} rounded-lg font-code font-semibold flex items-center justify-center transition cursor-pointer relative ${
+            isSelected ? 'ring-2 ring-teal-500 ring-offset-2 z-10 scale-105' : 'hover:ring-1 hover:ring-navy-600'
+          }`;
+
+          if (state.m1ViewMode === 'matrix') {
+            btn.style.backgroundColor = '#FFFFFF';
+            btn.style.color = '#0B1F3A';
+            btn.style.border = '1px solid #CBD5E1';
+            btn.textContent = val;
+          } else if (state.m1ViewMode === 'visual') {
+            btn.style.backgroundColor = `rgb(${lum},${lum},${lum})`;
+            btn.style.border = '1px solid rgba(148,163,184,0.4)';
+            btn.textContent = '';
+          } else {
+            // Hybrid
+            btn.style.backgroundColor = `rgb(${lum},${lum},${lum})`;
+            btn.style.color = lum > 130 ? '#0B1F3A' : '#FFFFFF';
+            btn.style.border = '1px solid rgba(148,163,184,0.45)';
+            btn.textContent = val;
+          }
+
+          btn.addEventListener('click', () => {
+            state.m1Selected = { r, c };
+            renderActiveModule();
+          });
+          gridContainer.appendChild(btn);
+        }
+      }
+
+      // Bind Drawer Events
+      document.getElementById('m1PresetSel').addEventListener('change', (e) => {
+        const key = e.target.value;
+        state.m1Preset = key;
+        state.m1Matrix = JSON.parse(JSON.stringify(PRESET_MATRICES[key].data));
+        state.m1MaxVal = PRESET_MATRICES[key].maxVal;
+        state.m1IsBinary = PRESET_MATRICES[key].isBinary;
+        state.m1Selected = { ...PRESET_MATRICES[key].defaultSel };
+        renderActiveModule();
+      });
+
+      document.getElementById('m1ViewSel').addEventListener('change', (e) => {
+        state.m1ViewMode = e.target.value;
+        renderActiveModule();
+      });
+
+      document.getElementById('m1PolSel').addEventListener('change', (e) => {
+        state.m1Inverted = e.target.value === 'inv';
+        renderActiveModule();
+      });
+
+      const pixelSlider = document.getElementById('m1PixelSlider');
+      pixelSlider.addEventListener('input', (e) => {
+        const newVal = parseInt(e.target.value, 10);
+        state.m1Matrix[selR][selC] = newVal;
+        renderActiveModule();
+      });
+
+      // Initialize 3D Surface Bar/Elevation Scene
+      initModule1ThreeScene(document.getElementById('m1ThreeHost'));
+    }
+
+    function initModule1ThreeScene(container) {
+      if (!container || typeof THREE === 'undefined') return;
+      const width = container.clientWidth || 360;
+      const height = container.clientHeight || 260;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x071426);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      let theta = 0.65;
+      let phi = 0.88;
+      let radius = 11.5;
+
+      function updateCam() {
+        camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+        camera.position.y = radius * Math.cos(phi);
+        camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+        camera.lookAt(0, 1.0, 0);
+      }
+      updateCam();
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(6, 12, 8);
+      scene.add(dirLight);
+
+      // Grid base
+      const gridHelper = new THREE.GridHelper(7, 7, 0x14b8a6, 0x163a66);
+      scene.add(gridHelper);
+
+      // Build 3D columns for each f(x, y)
+      const mat = state.m1Matrix;
+      const rows = mat.length;
+      const cols = mat[0].length;
+      const spacing = 5.4 / Math.max(rows, cols);
+      const barWidth = spacing * 0.82;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const val = mat[r][c];
+          const norm = val / state.m1MaxVal;
+          const dispNorm = state.m1Inverted ? (1 - norm) : norm;
+          const barH = Math.max(0.12, dispNorm * 3.4);
+
+          const isSel = r === state.m1Selected.r && c === state.m1Selected.c;
+          const geo = new THREE.BoxGeometry(barWidth, barH, barWidth);
+
+          const color = new THREE.Color();
+          if (isSel) {
+            color.setHex(0x14b8a6);
+          } else {
+            // Navy to bright gray/white gradient based on intensity
+            color.setRGB(0.15 + dispNorm * 0.8, 0.25 + dispNorm * 0.72, 0.38 + dispNorm * 0.6);
+          }
+
+          const material = new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.35,
+            metalness: 0.1
+          });
+
+          const mesh = new THREE.Mesh(geo, material);
+          mesh.position.x = (c - (cols - 1) / 2) * spacing;
+          mesh.position.z = (r - (rows - 1) / 2) * spacing;
+          mesh.position.y = barH / 2;
+          scene.add(mesh);
+        }
+      }
+
+      // Pointer Orbit Controls (Mouse & Touch)
+      let dragging = false;
+      let prevX = 0, prevY = 0;
+
+      const onDown = (x, y) => { dragging = true; prevX = x; prevY = y; };
+      const onMove = (x, y) => {
+        if (!dragging) return;
+        theta -= (x - prevX) * 0.01;
+        phi = Math.max(0.25, Math.min(1.45, phi - (y - prevY) * 0.01));
+        prevX = x;
+        prevY = y;
+        updateCam();
+      };
+      const onUp = () => { dragging = false; };
+
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      dom.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      dom.addEventListener('touchend', onUp);
+
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        radius = Math.max(6, Math.min(18, radius + e.deltaY * 0.01));
+        updateCam();
+      }, { passive: false });
+
+      let frameId;
+      function animate() {
+        frameId = requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      const onResize = () => {
+        if (!container.clientWidth) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      };
+      window.addEventListener('resize', onResize);
+
+      activeThreeCleanup = () => {
+        cancelAnimationFrame(frameId);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('resize', onResize);
+        renderer.dispose();
+      };
+    }
+
+    // =========================================================================
+    // 5. MODULE 2: MAIN TYPES OF DIGITAL IMAGES & BIOMEDICAL MODALITIES
+    // =========================================================================
+    function renderModule2(workspace, drawer) {
+      drawer.innerHTML = `
+        <div class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m2_category')}</label>
+            <select id="m2CatSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800">
+              <option value="all" ${state.m2Category === 'all' ? 'selected' : ''}>${t('m2_cat_all')}</option>
+              <option value="binary" ${state.m2Category === 'binary' ? 'selected' : ''}>${t('m2_cat_binary')}</option>
+              <option value="gray" ${state.m2Category === 'gray' ? 'selected' : ''}>${t('m2_cat_gray')}</option>
+              <option value="color" ${state.m2Category === 'color' ? 'selected' : ''}>${t('m2_cat_color')}</option>
+            </select>
+          </div>
+
+          <!-- Binary Controls -->
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="text-xs font-semibold text-navy-900">${t('m2_binApp')}</div>
+            <select id="m2BinAppSel" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+              <option value="tumor" ${state.m2BinApp === 'tumor' ? 'selected' : ''}>${t('m2_bin_tumor')}</option>
+              <option value="bone" ${state.m2BinApp === 'bone' ? 'selected' : ''}>${t('m2_bin_bone')}</option>
+              <option value="vessel" ${state.m2BinApp === 'vessel' ? 'selected' : ''}>${t('m2_bin_vessel')}</option>
+            </select>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span>${t('m2_thresh')}</span>
+                <span id="m2ThreshVal" class="font-code font-bold text-teal-700">${state.m2Threshold}</span>
+              </div>
+              <input id="m2ThreshSlider" type="range" min="10" max="245" value="${state.m2Threshold}" class="w-full" />
+            </div>
+            <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer pt-1">
+              <input id="m2BinInvChk" type="checkbox" ${state.m2BinInvert ? 'checked' : ''} class="rounded text-teal-600" />
+              <span>${t('m2_binInvert')}</span>
+            </label>
+          </div>
+
+          <!-- Gray-Scale Controls -->
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="text-xs font-semibold text-navy-900">${t('m2_grayApp')}</div>
+            <select id="m2GrayAppSel" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+              <option value="xray" ${state.m2GrayApp === 'xray' ? 'selected' : ''}>${t('m2_gray_xray')}</option>
+              <option value="ct" ${state.m2GrayApp === 'ct' ? 'selected' : ''}>${t('m2_gray_ct')}</option>
+              <option value="mri" ${state.m2GrayApp === 'mri' ? 'selected' : ''}>${t('m2_gray_mri')}</option>
+              <option value="us" ${state.m2GrayApp === 'us' ? 'selected' : ''}>${t('m2_gray_us')}</option>
+            </select>
+          </div>
+
+          <!-- Color Controls -->
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="text-xs font-semibold text-navy-900">${t('m2_colorApp')}</div>
+            <select id="m2ColorAppSel" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+              <option value="endo" ${state.m2ColorApp === 'endo' ? 'selected' : ''}>${t('m2_col_endo')}</option>
+              <option value="histo" ${state.m2ColorApp === 'histo' ? 'selected' : ''}>${t('m2_col_histo')}</option>
+              <option value="derm" ${state.m2ColorApp === 'derm' ? 'selected' : ''}>${t('m2_col_derm')}</option>
+              <option value="micro" ${state.m2ColorApp === 'micro' ? 'selected' : ''}>${t('m2_col_micro')}</option>
+            </select>
+            <div class="text-[11px] font-medium text-slate-600 pt-1">${t('m2_rgbChannels')}</div>
+            <div class="flex gap-1.5">
+              <button type="button" data-ch="r" class="ch-btn flex-1 py-1 rounded text-xs font-code font-bold border ${state.m2Channels.r ? 'bg-red-600 text-white border-red-600' : 'bg-white text-slate-500 border-slate-300'}">R</button>
+              <button type="button" data-ch="g" class="ch-btn flex-1 py-1 rounded text-xs font-code font-bold border ${state.m2Channels.g ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-500 border-slate-300'}">G</button>
+              <button type="button" data-ch="b" class="ch-btn flex-1 py-1 rounded text-xs font-code font-bold border ${state.m2Channels.b ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-500 border-slate-300'}">B</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const showBin = state.m2Category === 'all' || state.m2Category === 'binary';
+      const showGray = state.m2Category === 'all' || state.m2Category === 'gray';
+      const showCol = state.m2Category === 'all' || state.m2Category === 'color';
+      const gridCols = state.m2Category === 'all' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 max-w-xl mx-auto';
+
+      workspace.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-border p-3.5 sm:p-4">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">${t('m2_heading')}</h2>
+            <p class="text-xs text-clinical-muted mt-0.5">${t('m2_desc')}</p>
+          </div>
+
+          <!-- Interactive Modality Canvases -->
+          <div class="grid ${gridCols} gap-4">
+            ${showBin ? `
+              <div class="bg-white rounded-xl border border-clinical-border p-3.5 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-navy-900">${t('m2_cat_binary')}</span>
+                  <span class="font-code text-[11px] bg-slate-100 text-navy-800 px-2 py-0.5 rounded">1 bit/px</span>
+                </div>
+                <canvas id="m2BinCanvas" width="180" height="180" class="w-48 h-48 sm:w-52 sm:h-52 rounded-xl border border-slate-300 cursor-crosshair"></canvas>
+                <div class="w-full mt-2.5 flex items-center justify-between text-[11px] text-slate-600">
+                  <span>${t('m2_bin_' + state.m2BinApp)}</span>
+                  <span class="font-code">T = ${state.m2Threshold}</span>
+                </div>
+              </div>
+            ` : ''}
+
+            ${showGray ? `
+              <div class="bg-white rounded-xl border border-clinical-border p-3.5 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-navy-900">${t('m2_cat_gray')}</span>
+                  <span class="font-code text-[11px] bg-slate-100 text-navy-800 px-2 py-0.5 rounded">8 bits/px</span>
+                </div>
+                <canvas id="m2GrayCanvas" width="180" height="180" class="w-48 h-48 sm:w-52 sm:h-52 rounded-xl border border-slate-300 cursor-crosshair"></canvas>
+                <div class="w-full mt-2.5 flex items-center justify-between text-[11px] text-slate-600">
+                  <span>${t('m2_gray_' + state.m2GrayApp)}</span>
+                  <span class="font-code">0 – 255</span>
+                </div>
+              </div>
+            ` : ''}
+
+            ${showCol ? `
+              <div class="bg-white rounded-xl border border-clinical-border p-3.5 flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-navy-900">${t('m2_cat_color')}</span>
+                  <span class="font-code text-[11px] bg-slate-100 text-navy-800 px-2 py-0.5 rounded">24 bits/px</span>
+                </div>
+                <canvas id="m2ColorCanvas" width="180" height="180" class="w-48 h-48 sm:w-52 sm:h-52 rounded-xl border border-slate-300 cursor-crosshair"></canvas>
+                <div class="w-full mt-2.5 flex items-center justify-between text-[11px] text-slate-600">
+                  <span>${t('m2_col_' + state.m2ColorApp)}</span>
+                  <span class="font-code">[R, G, B]</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Live Pixel Readout Strip -->
+          <div class="bg-navy-900 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-teal-400 font-medium">${t('m2_loupeTitle')}</span>
+            <span id="m2PixelReadout" class="font-code text-white">x: 64, y: 64 | f(x, y) = 142</span>
+          </div>
+
+          <!-- Comparison Summary Table (Slide 13) -->
+          <div class="bg-white rounded-xl border border-clinical-border overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-clinical-border text-xs font-bold text-navy-900">
+              ${t('m2_compTableTitle')}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-start border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/50 text-navy-800">
+                    <th class="p-2.5 font-semibold text-start">${t('m2_th_feature')}</th>
+                    <th class="p-2.5 font-semibold text-start">${t('m2_th_bin')}</th>
+                    <th class="p-2.5 font-semibold text-start">${t('m2_th_gray')}</th>
+                    <th class="p-2.5 font-semibold text-start">${t('m2_th_rgb')}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="p-2.5 font-medium text-navy-900">${t('m2_r_info')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_info_b')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_info_g')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_info_c')}</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-medium text-navy-900">${t('m2_r_bits')}</td>
+                    <td class="p-2.5 font-code text-teal-700 font-semibold">1</td>
+                    <td class="p-2.5 font-code text-teal-700 font-semibold">8</td>
+                    <td class="p-2.5 font-code text-teal-700 font-semibold">24 (8+8+8)</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-medium text-navy-900">${t('m2_r_vals')}</td>
+                    <td class="p-2.5 font-code">0, 1</td>
+                    <td class="p-2.5 font-code">0 – 255</td>
+                    <td class="p-2.5 font-code">R, G, B each 0 – 255</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-medium text-navy-900">${t('m2_r_ex')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_ex_b')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_ex_g')}</td>
+                    <td class="p-2.5 text-slate-600">${t('m2_r_ex_c')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render Canvases & Attach Pixel Hover Inspection
+      function attachInspector(canvas, formatFn) {
+        if (!canvas) return;
+        const inspect = (clientX, clientY) => {
+          const rect = canvas.getBoundingClientRect();
+          const x = Math.max(0, Math.min(179, Math.floor(((clientX - rect.left) / rect.width) * 180)));
+          const y = Math.max(0, Math.min(179, Math.floor(((clientY - rect.top) / rect.height) * 180)));
+          const px = canvas.getContext('2d').getImageData(x, y, 1, 1).data;
+          const readout = document.getElementById('m2PixelReadout');
+          if (readout) readout.textContent = `x: ${x}, y: ${y} | ${formatFn(px)}`;
+        };
+        canvas.addEventListener('mousemove', (e) => inspect(e.clientX, e.clientY));
+        canvas.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1) inspect(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+      }
+
+      if (showBin) {
+        const binC = document.getElementById('m2BinCanvas');
+        const ctx = binC.getContext('2d');
+        const src = getBinarySourcePhantom(state.m2BinApp, 180);
+        ctx.drawImage(src, 0, 0);
+        const img = ctx.getImageData(0, 0, 180, 180);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const stateBit = img.data[i] >= state.m2Threshold ? 1 : 0;
+          const dispBit = state.m2BinInvert ? (1 - stateBit) : stateBit;
+          const c = dispBit * 255;
+          img.data[i] = c;
+          img.data[i + 1] = c;
+          img.data[i + 2] = c;
+        }
+        ctx.putImageData(img, 0, 0);
+        attachInspector(binC, (px) => {
+          const dispBit = px[0] > 127 ? 1 : 0;
+          const logicalBit = state.m2BinInvert ? (1 - dispBit) : dispBit;
+          return `Binary State f(x, y) = ${logicalBit}`;
+        });
+      }
+
+      if (showGray) {
+        const grayC = document.getElementById('m2GrayCanvas');
+        const ctx = grayC.getContext('2d');
+        ctx.drawImage(getBiomedicalGrayPhantom(state.m2GrayApp, 180), 0, 0);
+        attachInspector(grayC, (px) => `Intensity f(x, y) = ${px[0]} (8-bit)`);
+      }
+
+      if (showCol) {
+        const colC = document.getElementById('m2ColorCanvas');
+        const ctx = colC.getContext('2d');
+        ctx.drawImage(getBiomedicalColorPhantom(state.m2ColorApp, 180), 0, 0);
+        const img = ctx.getImageData(0, 0, 180, 180);
+        for (let i = 0; i < img.data.length; i += 4) {
+          if (!state.m2Channels.r) img.data[i] = 0;
+          if (!state.m2Channels.g) img.data[i + 1] = 0;
+          if (!state.m2Channels.b) img.data[i + 2] = 0;
+        }
+        ctx.putImageData(img, 0, 0);
+        attachInspector(colC, (px) => `Pixel = [R: ${px[0]}, G: ${px[1]}, B: ${px[2]}]`);
+      }
+
+      // Bind Drawer Controls
+      document.getElementById('m2CatSel').addEventListener('change', (e) => {
+        state.m2Category = e.target.value;
+        renderActiveModule();
+      });
+      document.getElementById('m2BinAppSel').addEventListener('change', (e) => {
+        state.m2BinApp = e.target.value;
+        renderActiveModule();
+      });
+      document.getElementById('m2ThreshSlider').addEventListener('input', (e) => {
+        state.m2Threshold = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m2BinInvChk').addEventListener('change', (e) => {
+        state.m2BinInvert = e.target.checked;
+        renderActiveModule();
+      });
+      document.getElementById('m2GrayAppSel').addEventListener('change', (e) => {
+        state.m2GrayApp = e.target.value;
+        renderActiveModule();
+      });
+      document.getElementById('m2ColorAppSel').addEventListener('change', (e) => {
+        state.m2ColorApp = e.target.value;
+        renderActiveModule();
+      });
+      document.querySelectorAll('.ch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = btn.dataset.ch;
+          state.m2Channels[ch] = !state.m2Channels[ch];
+          renderActiveModule();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. MODULE 3: BIT DEPTH & INTENSITY RESOLUTION (L = 2^k)
+    // =========================================================================
+    function renderModule3(workspace, drawer) {
+      const k = state.m3Bits;
+      const L = Math.pow(2, k);
+      const maxLevel = L - 1;
+      const stepSize = (256 / L).toFixed(k >= 8 ? 3 : 2);
+
+      drawer.innerHTML = `
+        <div class="space-y-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-navy-900">${t('m3_bitSlider')}</label>
+              <span class="font-code text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">k = ${k}</span>
+            </div>
+            <input id="m3BitRange" type="range" min="1" max="16" step="1" value="${k}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="text-xs font-semibold text-navy-900 mb-1.5">${t('m3_presets')}</div>
+            <div class="grid grid-cols-5 gap-1">
+              ${[1, 4, 8, 12, 16].map(b => `
+                <button type="button" data-bits="${b}" class="m3-preset py-1.5 rounded-lg font-code text-xs font-semibold border transition cursor-pointer ${
+                  k === b ? 'bg-navy-900 text-white border-navy-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }">${b}b</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m3_modality')}</label>
+            <select id="m3ModSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+              <option value="ct" ${state.m3Modality === 'ct' ? 'selected' : ''}>${t('m3_mod_ct')}</option>
+              <option value="mri" ${state.m3Modality === 'mri' ? 'selected' : ''}>${t('m3_mod_mri')}</option>
+              <option value="xray" ${state.m3Modality === 'xray' ? 'selected' : ''}>${t('m3_mod_xray')}</option>
+            </select>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-teal-50/80 border border-teal-200 text-[11px] text-navy-900 leading-relaxed">
+            ${t('m3_clinicalNote')}
+          </div>
+        </div>
+      `;
+
+      workspace.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-border p-3.5 sm:p-4">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">${t('m3_heading')}</h2>
+            <p class="text-xs text-clinical-muted mt-0.5">${t('m3_desc')}</p>
+          </div>
+
+          <!-- Live Mathematical Readout Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-navy-900 text-white rounded-xl p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] text-teal-300 uppercase tracking-wider font-semibold">${t('m3_levels')}</span>
+              <div class="font-code text-lg sm:text-xl font-bold mt-1">
+                L = 2<sup>${k}</sup> = <span class="text-teal-400">${L.toLocaleString()}</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-clinical-border p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">${t('m3_range')}</span>
+              <div class="font-code text-base sm:text-lg font-bold text-navy-900 mt-1">
+                0 — ${maxLevel.toLocaleString()}
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-clinical-border p-3.5 flex flex-col justify-between">
+              <span class="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">${t('m3_stepSize')}</span>
+              <div class="font-code text-base sm:text-lg font-bold text-teal-700 mt-1">
+                ${k >= 8 ? '≤ 1 (Full 8-bit display)' : stepSize + ' levels/step'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Ramp + Side-by-Side Medical Phantom Quantization -->
+          <div class="bg-white rounded-xl border border-clinical-border p-4 space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-navy-900 mb-1.5">
+                <span>Discrete Intensity Staircase (0 → ${maxLevel.toLocaleString()})</span>
+                <span class="font-code text-teal-700">${L.toLocaleString()} levels</span>
+              </div>
+              <canvas id="m3RampCanvas" width="512" height="36" class="w-full h-9 rounded-lg border border-slate-300"></canvas>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div class="flex flex-col items-center bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <span class="text-xs font-semibold text-navy-900 mb-2">${t('m3_origLabel')}</span>
+                <canvas id="m3OrigCanvas" width="200" height="200" class="w-48 h-48 sm:w-56 sm:h-56 rounded-xl border border-slate-300"></canvas>
+              </div>
+              <div class="flex flex-col items-center bg-slate-50 rounded-xl p-3 border border-teal-200">
+                <span class="text-xs font-semibold text-teal-800 mb-2">${t('m3_quantLabel')} (${k}-bit, L = ${L.toLocaleString()})</span>
+                <canvas id="m3QuantCanvas" width="200" height="200" class="w-48 h-48 sm:w-56 sm:h-56 rounded-xl border border-teal-400"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render Intensity Ramp
+      const rampC = document.getElementById('m3RampCanvas');
+      const rCtx = rampC.getContext('2d');
+      const displayLevels = Math.min(L, 256);
+      for (let x = 0; x < 512; x++) {
+        const norm = x / 511;
+        const qIdx = Math.min(displayLevels - 1, Math.floor(norm * displayLevels));
+        const gray = displayLevels === 1 ? 0 : Math.round((qIdx / (displayLevels - 1)) * 255);
+        rCtx.fillStyle = `rgb(${gray},${gray},${gray})`;
+        rCtx.fillRect(x, 0, 1, 36);
+      }
+
+      // Render Reference & Quantized Medical Image
+      const src = getBiomedicalGrayPhantom(state.m3Modality, 200);
+      const origC = document.getElementById('m3OrigCanvas');
+      origC.getContext('2d').drawImage(src, 0, 0);
+
+      const quantC = document.getElementById('m3QuantCanvas');
+      const qCtx = quantC.getContext('2d');
+      qCtx.drawImage(src, 0, 0);
+      const qImg = qCtx.getImageData(0, 0, 200, 200);
+      const levels = Math.min(L, 256);
+      for (let i = 0; i < qImg.data.length; i += 4) {
+        const norm = qImg.data[i] / 255;
+        const qLevel = Math.min(levels - 1, Math.floor(norm * levels));
+        const outVal = levels <= 1 ? 0 : Math.round((qLevel / (levels - 1)) * 255);
+        qImg.data[i] = outVal;
+        qImg.data[i + 1] = outVal;
+        qImg.data[i + 2] = outVal;
+      }
+      qCtx.putImageData(qImg, 0, 0);
+
+      // Events
+      document.getElementById('m3BitRange').addEventListener('input', (e) => {
+        state.m3Bits = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.querySelectorAll('.m3-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.m3Bits = parseInt(btn.dataset.bits, 10);
+          renderActiveModule();
+        });
+      });
+      document.getElementById('m3ModSel').addEventListener('change', (e) => {
+        state.m3Modality = e.target.value;
+        renderActiveModule();
+      });
+    }
+
+    // =========================================================================
+    // 7. MODULE 4: RGB COLOR SPACE & 3D RGB CUBE INSPECTOR
+    // =========================================================================
+    function renderModule4(workspace, drawer) {
+      const { m4R: R, m4G: G, m4B: B } = state;
+      const toBin8 = (n) => n.toString(2).padStart(8, '0');
+
+      drawer.innerHTML = `
+        <div class="space-y-3.5">
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-red-700 mb-1">
+              <span>${t('m4_red')}</span>
+              <span class="font-code font-bold">${R}</span>
+            </div>
+            <input id="m4SliderR" type="range" min="0" max="255" value="${R}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-emerald-700 mb-1">
+              <span>${t('m4_green')}</span>
+              <span class="font-code font-bold">${G}</span>
+            </div>
+            <input id="m4SliderG" type="range" min="0" max="255" value="${G}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-blue-700 mb-1">
+              <span>${t('m4_blue')}</span>
+              <span class="font-code font-bold">${B}</span>
+            </div>
+            <input id="m4SliderB" type="range" min="0" max="255" value="${B}" class="w-full" />
+          </div>
+
+          <button id="m4ResetBtn" type="button"
+            class="w-full py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 font-code text-xs font-semibold transition cursor-pointer">
+            ${t('m4_presetDefault')}
+          </button>
+
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <div class="text-xs font-semibold text-navy-900">${t('m4_tissueSample')}</div>
+            <select id="m4SlideSel" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+              <option value="histo" ${state.m4SlideType === 'histo' ? 'selected' : ''}>${t('m4_slide_histo')}</option>
+              <option value="endo" ${state.m4SlideType === 'endo' ? 'selected' : ''}>${t('m4_slide_endo')}</option>
+            </select>
+            <div class="flex flex-col items-center">
+              <canvas id="m4SlideCanvas" width="140" height="140" class="w-36 h-36 rounded-lg border border-slate-300 cursor-crosshair"></canvas>
+              <span class="text-[10px] text-slate-500 mt-1 text-center">${t('m4_slideHint')}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      workspace.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-border p-3.5 sm:p-4">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">${t('m4_heading')}</h2>
+            <p class="text-xs text-clinical-muted mt-0.5">${t('m4_desc')}</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left 6 Cols: Pixel Vector Breakdown [R, G, B] & 24-Bit Representation -->
+            <div class="lg:col-span-6 bg-white rounded-xl border border-clinical-border p-4 space-y-4">
+              <!-- Synthesized Pixel Swatch + Vector Notation -->
+              <div class="flex items-center gap-4">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-slate-300 shadow-inner shrink-0"
+                  style="background-color: rgb(${R}, ${G}, ${B});"></div>
+                <div class="space-y-1">
+                  <div class="text-xs text-slate-500 font-medium">Pixel Vector</div>
+                  <div class="font-code text-base sm:text-lg font-bold text-navy-900">
+                    Pixel = [${R}, ${G}, ${B}]
+                  </div>
+                  <div class="inline-block font-code text-xs bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-md font-semibold">
+                    ${t('m4_totalBits')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3 Individual Component Cards (Slide 12 Layout) -->
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-xl border border-red-200 bg-red-50/60 p-2.5 text-center">
+                  <div class="text-xs font-bold text-red-700">Red</div>
+                  <div class="font-code text-sm font-bold text-navy-900 mt-0.5">R = ${R}</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">${t('m4_bitsPerChannel')}</div>
+                </div>
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 text-center">
+                  <div class="text-xs font-bold text-emerald-700">Green</div>
+                  <div class="font-code text-sm font-bold text-navy-900 mt-0.5">G = ${G}</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">${t('m4_bitsPerChannel')}</div>
+                </div>
+                <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-2.5 text-center">
+                  <div class="text-xs font-bold text-blue-700">Blue</div>
+                  <div class="font-code text-sm font-bold text-navy-900 mt-0.5">B = ${B}</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">${t('m4_bitsPerChannel')}</div>
+                </div>
+              </div>
+
+              <!-- 24-Bit Binary Word Breakdown -->
+              <div class="bg-navy-900 text-white rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-teal-300 font-semibold">${t('m4_binaryLayout')}</span>
+                  <span class="font-code text-slate-300">8 + 8 + 8 = 24 bits</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 font-code text-xs text-center">
+                  <div class="bg-red-950/80 border border-red-500/40 rounded py-1.5 text-red-200">${toBin8(R)}</div>
+                  <div class="bg-emerald-950/80 border border-emerald-500/40 rounded py-1.5 text-emerald-200">${toBin8(G)}</div>
+                  <div class="bg-blue-950/80 border border-blue-500/40 rounded py-1.5 text-blue-200">${toBin8(B)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 6 Cols: Interactive 3D RGB Color Cube -->
+            <div class="lg:col-span-6 bg-white rounded-xl border border-clinical-border p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-navy-800">${t('m4_cubeTitle')}</span>
+                <span class="font-code text-xs text-teal-700 font-semibold">[${R}, ${G}, ${B}]</span>
+              </div>
+              <div id="m4ThreeHost" class="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden bg-navy-950 border border-navy-800 cursor-grab active:cursor-grabbing"></div>
+              <p class="text-[11px] text-slate-500 mt-2 text-center">${t('m4_cubeHint')}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Render Biomedical Slide in Drawer for Pixel Sampling
+      const slideC = document.getElementById('m4SlideCanvas');
+      const sCtx = slideC.getContext('2d');
+      sCtx.drawImage(getBiomedicalColorPhantom(state.m4SlideType, 140), 0, 0);
+
+      slideC.addEventListener('click', (e) => {
+        const rect = slideC.getBoundingClientRect();
+        const x = Math.max(0, Math.min(139, Math.floor(((e.clientX - rect.left) / rect.width) * 140)));
+        const y = Math.max(0, Math.min(139, Math.floor(((e.clientY - rect.top) / rect.height) * 140)));
+        const px = sCtx.getImageData(x, y, 1, 1).data;
+        state.m4R = px[0];
+        state.m4G = px[1];
+        state.m4B = px[2];
+        renderActiveModule();
+      });
+
+      // Bind Sliders
+      document.getElementById('m4SliderR').addEventListener('input', (e) => {
+        state.m4R = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m4SliderG').addEventListener('input', (e) => {
+        state.m4G = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m4SliderB').addEventListener('input', (e) => {
+        state.m4B = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m4ResetBtn').addEventListener('click', () => {
+        state.m4R = 120;
+        state.m4G = 200;
+        state.m4B = 80;
+        renderActiveModule();
+      });
+      document.getElementById('m4SlideSel').addEventListener('change', (e) => {
+        state.m4SlideType = e.target.value;
+        renderActiveModule();
+      });
+
+      // Initialize 3D RGB Color Cube
+      initModule4ThreeCube(document.getElementById('m4ThreeHost'));
+    }
+
+    function initModule4ThreeCube(container) {
+      if (!container || typeof THREE === 'undefined') return;
+      const width = container.clientWidth || 360;
+      const height = container.clientHeight || 260;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x071426);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      let theta = 0.72;
+      let phi = 1.05;
+      let radius = 6.2;
+
+      function updateCam() {
+        camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+        camera.position.y = radius * Math.cos(phi);
+        camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+        camera.lookAt(0, 0, 0);
+      }
+      updateCam();
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Wireframe Cube of size 2 centered at origin (-1..1 corresponds to 0..255)
+      const boxGeo = new THREE.BoxGeometry(2, 2, 2);
+      const edges = new THREE.EdgesGeometry(boxGeo);
+      const wire = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x64748b }));
+      scene.add(wire);
+
+      // Primary R, G, B Axes from corner (-1, -1, -1)
+      const origin = new THREE.Vector3(-1, -1, -1);
+      const addAxis = (dir, hex) => {
+        const pts = [origin, origin.clone().add(dir)];
+        const g = new THREE.BufferGeometry().setFromPoints(pts);
+        scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: hex })));
+      };
+      addAxis(new THREE.Vector3(2.2, 0, 0), 0xef4444); // R axis
+      addAxis(new THREE.Vector3(0, 2.2, 0), 0x10b981); // G axis
+      addAxis(new THREE.Vector3(0, 0, 2.2), 0x3b82f6); // B axis
+
+      // Corner Vertex Spheres (Black, Red, Green, Blue, Yellow, Cyan, Magenta, White)
+      const corners = [
+        [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1],
+        [1, 1, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1]
+      ];
+      corners.forEach(([r, g, b]) => {
+        const s = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 14, 14),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) })
+        );
+        s.position.set(r * 2 - 1, g * 2 - 1, b * 2 - 1);
+        scene.add(s);
+      });
+
+      // Selected [R, G, B] Vector Sphere & Projection Lines
+      const nr = (state.m4R / 255) * 2 - 1;
+      const ng = (state.m4G / 255) * 2 - 1;
+      const nb = (state.m4B / 255) * 2 - 1;
+
+      const targetPos = new THREE.Vector3(nr, ng, nb);
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 24, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(state.m4R / 255, state.m4G / 255, state.m4B / 255) })
+      );
+      marker.position.copy(targetPos);
+      scene.add(marker);
+
+      // White ring outline around marker for visibility
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.15, 0.19, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      ring.position.copy(targetPos);
+      scene.add(ring);
+
+      // Vector line from (0,0,0) black corner to [R,G,B]
+      const vecGeo = new THREE.BufferGeometry().setFromPoints([origin, targetPos]);
+      scene.add(new THREE.Line(vecGeo, new THREE.LineBasicMaterial({ color: 0x14b8a6 })));
+
+      // Mouse / Touch Orbit
+      let dragging = false, prevX = 0, prevY = 0;
+      const onDown = (x, y) => { dragging = true; prevX = x; prevY = y; };
+      const onMove = (x, y) => {
+        if (!dragging) return;
+        theta -= (x - prevX) * 0.012;
+        phi = Math.max(0.2, Math.min(2.9, phi - (y - prevY) * 0.012));
+        prevX = x; prevY = y;
+        updateCam();
+      };
+      const onUp = () => { dragging = false; };
+
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+      dom.addEventListener('touchstart', (e) => { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      dom.addEventListener('touchmove', (e) => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      dom.addEventListener('touchend', onUp);
+
+      let frameId;
+      function animate() {
+        frameId = requestAnimationFrame(animate);
+        ring.lookAt(camera.position);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      activeThreeCleanup = () => {
+        cancelAnimationFrame(frameId);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        renderer.dispose();
+      };
+    }
+
+    // =========================================================================
+    // 8. MODULE 5: IMAGE STORAGE CALCULATOR & WORKED PROBLEMS (SLIDES 14–17)
+    // =========================================================================
+    function renderModule5(workspace, drawer) {
+      const M = state.m5M;
+      const N = state.m5N;
+      const b = state.m5B;
+
+      const totalPixels = M * N;
+      const totalBits = totalPixels * b;
+      const totalBytes = totalBits / 8;
+      const decimalMB = totalBytes / 1_000_000;
+      const binaryMiB = totalBytes / (1024 * 1024);
+
+      drawer.innerHTML = `
+        <div class="space-y-3.5">
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-navy-900 mb-1">
+              <span>${t('m5_width')}</span>
+              <span class="font-code text-teal-700 font-bold">${M}</span>
+            </div>
+            <input id="m5SliderM" type="range" min="64" max="2048" step="64" value="${M}" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-navy-900 mb-1">
+              <span>${t('m5_height')}</span>
+              <span class="font-code text-teal-700 font-bold">${N}</span>
+            </div>
+            <input id="m5SliderN" type="range" min="64" max="2048" step="64" value="${N}" class="w-full" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">${t('m5_typeSelect')}</label>
+            <select id="m5TypeSel" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+              <option value="1" ${b === 1 ? 'selected' : ''}>${t('m5_t_bin')}</option>
+              <option value="8" ${b === 8 ? 'selected' : ''}>${t('m5_t_gray8')}</option>
+              <option value="12" ${b === 12 ? 'selected' : ''}>${t('m5_t_med12')}</option>
+              <option value="24" ${b === 24 ? 'selected' : ''}>${t('m5_t_rgb24')}</option>
+            </select>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <div class="text-xs font-semibold text-navy-900 mb-1">${t('m5_workedTitle')}</div>
+            <button type="button" id="wpBtn1" class="w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              state.m5ActiveProblem === 1 ? 'bg-navy-900 text-white border-navy-900' : 'bg-slate-50 text-navy-900 border-slate-200 hover:bg-slate-100'
+            }">${t('m5_wp1_btn')}</button>
+            <button type="button" id="wpBtn2" class="w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              state.m5ActiveProblem === 2 ? 'bg-navy-900 text-white border-navy-900' : 'bg-slate-50 text-navy-900 border-slate-200 hover:bg-slate-100'
+            }">${t('m5_wp2_btn')}</button>
+            <button type="button" id="wpBtn3" class="w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              state.m5ActiveProblem === 3 ? 'bg-navy-900 text-white border-navy-900' : 'bg-slate-50 text-navy-900 border-slate-200 hover:bg-slate-100'
+            }">${t('m5_wp3_btn')}</button>
+          </div>
+        </div>
+      `;
+
+      // Worked Problem Detailed Derivation Card (Slides 15, 16, 17)
+      const workedDetails = {
+        1: state.lang === 'en'
+          ? `<strong>Worked Problem 1 (12-Bit Gray Levels):</strong><br/>An image uses 12 bits/pixel. Possible intensity levels: <span class="font-code font-bold text-teal-700">L = 2<sup>12</sup> = 4,096</span> (range <span class="font-code">0 – 4,095</span>). Higher intensity resolution preserves subtle tissue contrast in medical imaging.`
+          : `<strong>المسألة المحلولة ١ (مستويات الشدة لعمق 12 بت):</strong><br/>صورة مُمثَّلة باستخدام 12 بت/بكسل. عدد مستويات الشدة الممكنة: <span class="font-code font-bold text-teal-700">L = 2<sup>12</sup> = 4,096</span> (المدى <span class="font-code">0 – 4,095</span>). الدقة الأعلى للشدة تحافظ على الفروق الدقيقة في التصوير الطبي.`,
+        2: state.lang === 'en'
+          ? `<strong>Worked Problem 2 (1024 × 1024 Gray-Scale Storage):</strong><br/>Pixels = <span class="font-code">1024 × 1024 = 1,048,576</span> • Bits = <span class="font-code">1,048,576 × 8 = 8,388,608 bits</span> • Bytes = <span class="font-code">8,388,608 / 8 = 1,048,576 bytes ≈ 1.05 MB</span> (≈ 1 MB decimal / 1 MiB binary).`
+          : `<strong>المسألة المحلولة ٢ (السعة التخزينية لصورة رمادية 1024 × 1024):</strong><br/>عدد البكسلات = <span class="font-code">1024 × 1024 = 1,048,576</span> • البتات = <span class="font-code">1,048,576 × 8 = 8,388,608 bits</span> • البايتات = <span class="font-code">8,388,608 / 8 = 1,048,576 bytes ≈ 1 MB</span>.`,
+        3: state.lang === 'en'
+          ? `<strong>Worked Problem 3 (640 × 480 RGB Storage):</strong><br/>Pixels = <span class="font-code">640 × 480 = 307,200</span> • Bits/pixel = <span class="font-code">8 + 8 + 8 = 24 bits</span> • Total bits = <span class="font-code">307,200 × 24 = 7,372,800 bits</span> • Total bytes = <span class="font-code">921,600 bytes ≈ 0.92 MB</span> uncompressed.`
+          : `<strong>المسألة المحلولة ٣ (السعة التخزينية لصورة ملونة RGB بأبعاد 640 × 480):</strong><br/>عدد البكسلات = <span class="font-code">640 × 480 = 307,200</span> • البتات/بكسل = <span class="font-code">8 + 8 + 8 = 24 bits</span> • إجمالي البتات = <span class="font-code">307,200 × 24 = 7,372,800 bits</span> • إجمالي البايتات = <span class="font-code">921,600 bytes ≈ 0.92 MB</span> غير مضغوطة.`
+      };
+
+      const qOpts = t('m5_q1_opts');
+      const qCorrect = t('m5_q1_ans');
+
+      workspace.innerHTML = `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="bg-white rounded-xl border border-clinical-border p-3.5 sm:p-4">
+            <h2 class="text-sm sm:text-base font-bold text-navy-900">${t('m5_heading')}</h2>
+            <p class="text-xs text-clinical-muted mt-0.5">${t('m5_desc')}</p>
+          </div>
+
+          <!-- Core Equations Banner -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-navy-900 text-white rounded-xl p-3.5 font-code text-xs sm:text-sm flex items-center justify-between">
+              <span class="text-teal-300">Storage (bits)</span>
+              <span class="font-bold">M × N × b = ${totalBits.toLocaleString()} bits</span>
+            </div>
+            <div class="bg-navy-800 text-white rounded-xl p-3.5 font-code text-xs sm:text-sm flex items-center justify-between">
+              <span class="text-teal-300">Storage (bytes)</span>
+              <span class="font-bold">(M × N × b) / 8 = ${totalBytes.toLocaleString()} B</span>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Metrics Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white rounded-xl border border-clinical-border p-3">
+              <div class="text-[11px] text-slate-500">${t('m5_totalPixels')}</div>
+              <div class="font-code text-sm sm:text-base font-bold text-navy-900 mt-1">${totalPixels.toLocaleString()}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-clinical-border p-3">
+              <div class="text-[11px] text-slate-500">${t('m5_totalBytes')}</div>
+              <div class="font-code text-sm sm:text-base font-bold text-navy-900 mt-1">${totalBytes.toLocaleString()}</div>
+            </div>
+            <div class="bg-teal-50 rounded-xl border border-teal-200 p-3">
+              <div class="text-[11px] text-teal-800 font-medium">${t('m5_decimalMB')}</div>
+              <div class="font-code text-sm sm:text-base font-bold text-teal-900 mt-1">${decimalMB.toFixed(2)} MB</div>
+            </div>
+            <div class="bg-white rounded-xl border border-clinical-border p-3">
+              <div class="text-[11px] text-slate-500">${t('m5_binaryMiB')}</div>
+              <div class="font-code text-sm sm:text-base font-bold text-navy-900 mt-1">${binaryMiB.toFixed(2)} MiB</div>
+            </div>
+          </div>
+
+          <!-- Relative Storage Comparison Bars for the same M x N -->
+          <div class="bg-white rounded-xl border border-clinical-border p-4 space-y-2.5">
+            <div class="text-xs font-bold text-navy-900">${t('m5_compareBar')} (${M} × ${N})</div>
+            ${[
+              { label: 'Binary (1 bit/px)', bits: 1, color: 'bg-slate-600' },
+              { label: 'Gray-Scale (8 bits/px)', bits: 8, color: 'bg-teal-600' },
+              { label: 'RGB Color (24 bits/px)', bits: 24, color: 'bg-navy-800' }
+            ].map(item => {
+              const bytes = (M * N * item.bits) / 8;
+              const pct = Math.max(4, Math.round((item.bits / 24) * 100));
+              return `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="font-medium text-slate-700">${item.label}</span>
+                    <span class="font-code text-slate-600">${bytes.toLocaleString()} bytes (${(bytes / 1e6).toFixed(2)} MB)</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="${item.color} h-full rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Active Worked Problem Solution Box + Interactive Knowledge Check -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-teal-50/70 rounded-xl border border-teal-200 p-4 text-xs text-navy-900 leading-relaxed">
+              ${workedDetails[state.m5ActiveProblem]}
+            </div>
+
+            <div class="bg-white rounded-xl border border-clinical-border p-4 space-y-2.5">
+              <div class="text-xs font-bold text-navy-900">${t('m5_quizTitle')}</div>
+              <p class="text-xs text-slate-700">${t('m5_q1')}</p>
+              <div class="grid grid-cols-2 gap-2">
+                ${qOpts.map((opt, idx) => {
+                  let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100';
+                  if (state.m5QuizChoice !== null) {
+                    if (idx === qCorrect) cls = 'bg-emerald-600 border-emerald-600 text-white font-semibold';
+                    else if (idx === state.m5QuizChoice) cls = 'bg-red-600 border-red-600 text-white';
+                  }
+                  return `<button type="button" data-qidx="${idx}" class="m5-quiz-opt px-2.5 py-1.5 rounded-lg border text-xs font-code transition cursor-pointer ${cls}">${opt}</button>`;
+                }).join('')}
+              </div>
+              ${state.m5QuizChoice !== null ? `
+                <div class="text-[11px] text-teal-800 bg-teal-50 p-2 rounded-lg border border-teal-200">
+                  ${t('m5_q1_exp')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bind Events
+      document.getElementById('m5SliderM').addEventListener('input', (e) => {
+        state.m5M = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m5SliderN').addEventListener('input', (e) => {
+        state.m5N = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+      document.getElementById('m5TypeSel').addEventListener('change', (e) => {
+        state.m5B = parseInt(e.target.value, 10);
+        renderActiveModule();
+      });
+
+      document.getElementById('wpBtn1').addEventListener('click', () => {
+        state.m5ActiveProblem = 1;
+        state.m5B = 12;
+        renderActiveModule();
+      });
+      document.getElementById('wpBtn2').addEventListener('click', () => {
+        state.m5ActiveProblem = 2;
+        state.m5M = 1024;
+        state.m5N = 1024;
+        state.m5B = 8;
+        renderActiveModule();
+      });
+      document.getElementById('wpBtn3').addEventListener('click', () => {
+        state.m5ActiveProblem = 3;
+        state.m5M = 640;
+        state.m5N = 480;
+        state.m5B = 24;
+        renderActiveModule();
+      });
+
+      document.querySelectorAll('.m5-quiz-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.m5QuizChoice = parseInt(btn.dataset.qidx, 10);
+          renderActiveModule();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. MASTER RENDER & SHELL CONTROLS (LANGUAGE + HIDEABLE DRAWER)
+    // =========================================================================
+    function updateChrome() {
+      const html = document.documentElement;
+      html.lang = state.lang;
+      html.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+
+      document.getElementById('langToggleLabel').textContent = t('langBtn');
+      document.getElementById('controlsToggleLabel').textContent = state.drawerOpen ? t('hideControls') : t('controls');
+      document.getElementById('drawerTitle').textContent = t('parameters');
+
+      const tabLabels = t('tabs');
+      document.querySelectorAll('.mod-tab').forEach((btn, idx) => {
+        btn.textContent = tabLabels[idx];
+        if (idx === state.activeModule) {
+          btn.className = 'mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-navy-900 text-white shadow-xs';
+        } else {
+          btn.className = 'mod-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-clinical-muted hover:bg-slate-100';
+        }
+      });
+
+      const drawer = document.getElementById('controlDrawer');
+      if (state.drawerOpen) {
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function renderActiveModule() {
+      if (activeThreeCleanup) {
+        activeThreeCleanup();
+        activeThreeCleanup = null;
+      }
+      updateChrome();
+
+      const workspace = document.getElementById('mainWorkspace');
+      const drawerBody = document.getElementById('drawerBody');
+
+      switch (state.activeModule) {
+        case 0:
+          renderModule1(workspace, drawerBody);
+          break;
+        case 1:
+          renderModule2(workspace, drawerBody);
+          break;
+        case 2:
+          renderModule3(workspace, drawerBody);
+          break;
+        case 3:
+          renderModule4(workspace, drawerBody);
+          break;
+        case 4:
+          renderModule5(workspace, drawerBody);
+          break;
+      }
+    }
+
+    window.onload = function () {
+      // Collapse drawer by default on narrow mobile screens so main visualization is unobstructed
+      if (window.innerWidth < 640) {
+        state.drawerOpen = false;
+      }
+
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'en' ? 'ar' : 'en';
+        renderActiveModule();
+      });
+
+      const toggleDrawer = () => {
+        state.drawerOpen = !state.drawerOpen;
+        updateChrome();
+        // Trigger resize so WebGL canvases adapt smoothly when drawer hides/opens
+        window.dispatchEvent(new Event('resize'));
+      };
+
+      document.getElementById('controlsToggleBtn').addEventListener('click', toggleDrawer);
+      document.getElementById('closeDrawerBtn').addEventListener('click', toggleDrawer);
+
+      document.querySelectorAll('.mod-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeModule = parseInt(btn.dataset.module, 10);
+          renderActiveModule();
+        });
+      });
+
+      renderActiveModule();
+    };
+  </script>
+</body>
+</html>
