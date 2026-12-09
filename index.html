@@ -1,140 +1,684 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <meta name="google-site-verification" content="Xla3j96DHm2DOepjWLwcCYld7vHgJGYNVxUcE_Lh82Q" />
+<meta name="google-site-verification" content="Xla3j96DHm2DOepjWLwcCYld7vHgJGYNVxUcE_Lh82Q" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="ZMS is an interactive learning platform designed to make Biomedical Engineering easier to explore and understand through scientific knowledge and interactive experiences.">
+<meta name="description" content="ZMS is an interactive learning platform designed to make Biomedical Engineering easier to understand through scientific knowledge and interactive experiences.">
 <title>ZMS | BME Learning</title>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{--navy:#10283f;--teal:#26b8aa;--light:#f2f8f8;--muted:#657786}
-body{font-family:Arial,sans-serif;background:#fff;color:var(--navy);line-height:1.6}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 8%;border-bottom:1px solid #e7eeee}
-.logo{font-size:27px;font-weight:800;letter-spacing:2px;color:var(--teal)}
-nav{display:flex;gap:22px;align-items:center}
-nav a{color:var(--navy);text-decoration:none;font-size:14px}
-nav a:hover{color:var(--teal)}
-.lang{border:1px solid var(--teal);background:white;color:var(--navy);padding:8px 15px;border-radius:20px;cursor:pointer}
-.hero{padding:85px 8%;display:grid;grid-template-columns:1.1fr .9fr;gap:45px;align-items:center;background:linear-gradient(120deg,#f2f9f8,#fff)}
-.eyebrow{color:var(--teal);font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
-.creator{font-size:13px;color:var(--muted);margin:12px 0 20px}
-h1{font-size:clamp(38px,5vw,62px);line-height:1.12;margin-bottom:20px}
-h1 span{color:var(--teal)}
-.hero p{color:var(--muted);max-width:520px;margin-bottom:28px}
-.btn{display:inline-block;background:var(--teal);color:white;text-decoration:none;padding:13px 24px;border-radius:30px;font-weight:bold}
-.cards{display:grid;gap:14px}
-.feature{padding:24px;border-radius:18px;background:white;box-shadow:0 12px 35px #10283f12;border:1px solid #e8f0ef}
-.feature strong{display:block;font-size:18px;margin-bottom:5px}
-.feature p{font-size:14px;margin:0}
-.symbol{font-size:25px;margin-bottom:8px}
-section{padding:75px 8%}
-.section-title{text-align:center;font-size:32px;margin-bottom:12px}
-.section-sub{text-align:center;color:var(--muted);margin:0 auto 38px;max-width:600px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.item{padding:27px;border:1px solid #e5eeee;border-radius:18px;background:#fff;transition:.2s;height:100%}
-.item:hover{transform:translateY(-5px);box-shadow:0 12px 30px #10283f12}
-.item .symbol{color:var(--teal)}
-.item h3{margin-bottom:9px}
-.item p{font-size:14px;color:var(--muted);margin-bottom:15px}
-.item a{color:#159b91;text-decoration:none;font-weight:bold;font-size:14px}
-.soft{background:var(--light)}
-.about{max-width:760px;margin:auto;text-align:center}
-.about p{color:var(--muted);margin-top:15px}
-footer{background:var(--navy);color:white;text-align:center;padding:30px 15px}
-footer p{font-size:13px;color:#c4d3dd;margin-top:7px}
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+}
+
+:root{
+ --navy:#10283f;
+ --teal:#26b8aa;
+ --light:#f2f8f8;
+ --muted:#657786;
+}
+
+body{
+ font-family:Arial,sans-serif;
+ background:#fff;
+ color:var(--navy);
+ line-height:1.6;
+}
+
+/* TOP STRIP */
+.parent-strip{
+ background:var(--navy);
+ padding:9px 8%;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:15px;
+ min-height:65px;
+}
+
+.parent-info{
+ display:flex;
+ flex-direction:column;
+ gap:2px;
+}
+
+.parent-title{
+ color:white;
+ font-size:13px;
+ font-weight:bold;
+ line-height:1.4;
+}
+
+.parent-subtitle{
+ color:#c4d3dd;
+ font-size:11px;
+ line-height:1.4;
+}
+
+.top-actions{
+ display:flex;
+ align-items:center;
+ gap:10px;
+}
+
+.back-link{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ background:var(--teal);
+ color:var(--navy);
+ text-decoration:none;
+ padding:9px 17px;
+ border-radius:8px;
+ font-size:13px;
+ font-weight:bold;
+ white-space:nowrap;
+ transition:.2s;
+}
+
+.back-link:hover{
+ background:#42d1c3;
+ transform:translateY(-1px);
+}
+
+.lang{
+ border:1px solid var(--teal);
+ background:transparent;
+ color:white;
+ padding:8px 14px;
+ border-radius:20px;
+ cursor:pointer;
+ font-size:12px;
+ white-space:nowrap;
+ transition:.2s;
+}
+
+.lang:hover{
+ background:var(--teal);
+ color:var(--navy);
+}
+
+/* MAIN HEADER */
+header{
+ position:relative;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:20px 8%;
+ border-bottom:1px solid #e7eeee;
+}
+
+.logo{
+ font-size:27px;
+ font-weight:800;
+ letter-spacing:2px;
+ color:var(--teal);
+}
+
+.header-logo{
+ position:absolute;
+ left:50%;
+ transform:translateX(-50%);
+}
+
+nav{
+ display:flex;
+ gap:22px;
+ align-items:center;
+}
+
+nav a{
+ color:var(--navy);
+ text-decoration:none;
+ font-size:14px;
+}
+
+nav a:hover{
+ color:var(--teal);
+}
+
+/* HERO */
+.hero{
+ padding:85px 8%;
+ display:grid;
+ grid-template-columns:1.1fr .9fr;
+ gap:45px;
+ align-items:center;
+ background:linear-gradient(120deg,#f2f9f8,#fff);
+}
+
+.eyebrow{
+ color:var(--teal);
+ font-size:13px;
+ font-weight:bold;
+ letter-spacing:2px;
+ text-transform:uppercase;
+}
+
+.creator{
+ font-size:13px;
+ color:var(--muted);
+ margin:12px 0 20px;
+}
+
+h1{
+ font-size:clamp(38px,5vw,62px);
+ line-height:1.12;
+ margin-bottom:20px;
+}
+
+h1 span{
+ color:var(--teal);
+}
+
+.hero p{
+ color:var(--muted);
+ max-width:520px;
+ margin-bottom:28px;
+}
+
+.btn{
+ display:inline-block;
+ background:var(--teal);
+ color:white;
+ text-decoration:none;
+ padding:13px 24px;
+ border-radius:30px;
+ font-weight:bold;
+}
+
+.cards{
+ display:grid;
+ gap:14px;
+}
+
+.feature{
+ padding:24px;
+ border-radius:18px;
+ background:white;
+ box-shadow:0 12px 35px #10283f12;
+ border:1px solid #e8f0ef;
+}
+
+.feature strong{
+ display:block;
+ font-size:18px;
+ margin-bottom:5px;
+}
+
+.feature p{
+ font-size:14px;
+ margin:0;
+}
+
+.symbol{
+ font-size:25px;
+ margin-bottom:8px;
+}
+
+/* SECTIONS */
+section{
+ padding:75px 8%;
+}
+
+.section-title{
+ text-align:center;
+ font-size:32px;
+ margin-bottom:12px;
+}
+
+.section-sub{
+ text-align:center;
+ color:var(--muted);
+ margin:0 auto 38px;
+ max-width:600px;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:20px;
+}
+
+.item{
+ padding:27px;
+ border:1px solid #e5eeee;
+ border-radius:18px;
+ background:#fff;
+ transition:.2s;
+ height:100%;
+}
+
+.item:hover{
+ transform:translateY(-5px);
+ box-shadow:0 12px 30px #10283f12;
+}
+
+.item .symbol{
+ color:var(--teal);
+}
+
+.item h3{
+ margin-bottom:9px;
+}
+
+.item p{
+ font-size:14px;
+ color:var(--muted);
+ margin-bottom:15px;
+}
+
+.item a{
+ color:#159b91;
+ text-decoration:none;
+ font-weight:bold;
+ font-size:14px;
+}
+
+.soft{
+ background:var(--light);
+}
+
+.about{
+ max-width:760px;
+ margin:auto;
+ text-align:center;
+}
+
+.about p{
+ color:var(--muted);
+ margin-top:15px;
+}
+
+/* FOOTER */
+footer{
+ background:var(--navy);
+ color:white;
+ text-align:center;
+ padding:30px 15px;
+}
+
+footer .logo{
+ display:block;
+ margin:auto;
+}
+
+footer p{
+ font-size:13px;
+ color:#c4d3dd;
+ margin-top:7px;
+}
+
+/* MOBILE */
 @media(max-width:800px){
- header{padding:16px 5%;flex-wrap:wrap;gap:15px}
- nav{order:3;width:100%;overflow:auto;gap:16px}
- .hero{grid-template-columns:1fr;padding:60px 6%}
- section{padding:60px 6%}
- .grid{grid-template-columns:1fr}
+
+ .parent-strip{
+  padding:9px 5%;
+  min-height:60px;
+  gap:8px;
+ }
+
+ .parent-title{
+  font-size:11px;
+ }
+
+ .parent-subtitle{
+  font-size:9px;
+ }
+
+ .top-actions{
+  gap:7px;
+ }
+
+ .back-link{
+  font-size:12px;
+  padding:8px 12px;
+ }
+
+ .lang{
+  font-size:11px;
+  padding:7px 10px;
+ }
+
+ header{
+  padding:16px 5%;
+  flex-wrap:wrap;
+  gap:15px;
+ }
+
+ .header-logo{
+  position:static;
+  transform:none;
+  order:-1;
+  width:100%;
+  text-align:center;
+ }
+
+ nav{
+  order:3;
+  width:100%;
+  overflow:auto;
+  gap:16px;
+  justify-content:center;
+ }
+
+ .hero{
+  grid-template-columns:1fr;
+  padding:60px 6%;
+ }
+
+ section{
+  padding:60px 6%;
+ }
+
+ .grid{
+  grid-template-columns:1fr;
+ }
+}
+
+@media(max-width:390px){
+
+ .parent-strip{
+  gap:5px;
+ }
+
+ .parent-title{
+  font-size:10px;
+ }
+
+ .parent-subtitle{
+  font-size:8px;
+ }
+
+ .back-link{
+  font-size:11px;
+  padding:7px 9px;
+ }
+
+ .lang{
+  font-size:10px;
+  padding:6px 8px;
+ }
 }
 </style>
 </head>
+
 <body>
 
+<!-- TOP STRIP -->
+<div class="parent-strip">
+
+ <div class="parent-info">
+
+  <div class="parent-title"
+   data-en="Part of Something Bigger."
+   data-ar="جزء من عالم ZMS الأوسع.">
+   Part of Something Bigger.
+  </div>
+
+  <div class="parent-subtitle"
+   data-en="A connected world of learning."
+   data-ar="معرفة مترابطة ومجالات تعليمية متعددة.">
+   A connected world of learning.
+  </div>
+
+ </div>
+
+ <div class="top-actions">
+
+  <a class="back-link"
+   href="https://zahraaalobaiidii-crypto.github.io/ZMS/">
+   <span data-en="← Back to ZMS" data-ar="العودة إلى ZMS ←">
+    ← Back to ZMS
+   </span>
+  </a>
+
+  <button class="lang" onclick="toggleLanguage()">عربي</button>
+
+ </div>
+
+</div>
+
+<!-- MAIN HEADER -->
 <header>
- <div class="logo">ZMS</div>
+
  <nav>
   <a href="#home" data-en="Home" data-ar="الرئيسية">Home</a>
   <a href="#simulations" data-en="Simulations" data-ar="المحاكاة">Simulations</a>
   <a href="#lectures" data-en="Lectures" data-ar="المحاضرات">Lectures</a>
   <a href="#about" data-en="About" data-ar="حول الموقع">About</a>
-  <button class="lang" onclick="toggleLanguage()">عربي</button>
  </nav>
+
+ <div class="logo header-logo">ZMS</div>
+
 </header>
 
 <main>
+
 <section class="hero" id="home">
+
  <div>
-  <div class="eyebrow" data-en="Biomedical Engineering Learning Platform" data-ar="منصة تعليم هندسة الطب الحياتي">Biomedical Engineering Learning Platform</div>
+
+  <div class="eyebrow"
+   data-en="Biomedical Engineering Learning Platform"
+   data-ar="منصة تعليم هندسة الطب الحياتي">
+   Biomedical Engineering Learning Platform
+  </div>
+
   <div class="creator">Created by Zahraa Alobaidi</div>
-  <h1 data-en="Explore the world of <span>Biomedical</span> Engineering." data-ar="اكتشفي عالم <span>هندسة الطب الحياتي</span>.">Explore the world of <span>Biomedical</span> Engineering.</h1>
-  <p data-en="Learn, explore and understand biomedical engineering through interactive learning, educational resources and visual simulations." data-ar="تعلّمي واستكشفي وافهمي هندسة الطب الحياتي من خلال التعلم التفاعلي والمصادر التعليمية والمحاكاة المرئية.">Learn, explore and understand biomedical engineering through interactive learning, educational resources and visual simulations.</p>
-  <a class="btn" href="#simulations" data-en="Start Exploring" data-ar="ابدئي الاستكشاف">Start Exploring</a>
+
+  <h1
+   data-en="Explore the world of <span>Biomedical</span> Engineering."
+   data-ar="عالم <span>هندسة الطب الحياتي</span> بين المعرفة والتطبيق.">
+   Explore the world of <span>Biomedical</span> Engineering.
+  </h1>
+
+  <p
+   data-en="Learn and understand biomedical engineering through interactive learning, educational resources and visual simulations."
+   data-ar="محتوى تعليمي لفهم هندسة الطب الحياتي من خلال التعلم التفاعلي والمصادر العلمية والمحاكاة المرئية.">
+   Learn and understand biomedical engineering through interactive learning, educational resources and visual simulations.
+  </p>
+
+  <a class="btn" href="#simulations"
+   data-en="Start Exploring"
+   data-ar="ابدأ من هنا">
+   Start Exploring
+  </a>
+
  </div>
+
  <div class="cards">
-  <div class="feature"><div class="symbol">🫀</div><strong data-en="Human Anatomy" data-ar="تشريح جسم الإنسان">Human Anatomy</strong><p data-en="Discover the structure of the human body." data-ar="اكتشفي تركيب جسم الإنسان.">Discover the structure of the human body.</p></div>
-  <div class="feature"><div class="symbol">〰️</div><strong data-en="Medical Signals" data-ar="الإشارات الطبية">Medical Signals</strong><p data-en="Understand the signals used in medical devices." data-ar="تعرّفي على الإشارات المستخدمة في الأجهزة الطبية.">Understand the signals used in medical devices.</p></div>
-  <div class="feature"><div class="symbol">⚕️</div><strong data-en="Medical Technology" data-ar="التكنولوجيا الطبية">Medical Technology</strong><p data-en="Explore technologies that support healthcare." data-ar="استكشفي التقنيات التي تدعم الرعاية الصحية.">Explore technologies that support healthcare.</p></div>
+
+  <div class="feature">
+   <div class="symbol">🫀</div>
+   <strong data-en="Human Anatomy" data-ar="تشريح جسم الإنسان">Human Anatomy</strong>
+   <p data-en="Discover the structure of the human body."
+      data-ar="تركيب جسم الإنسان وأجزاؤه.">
+      Discover the structure of the human body.
+   </p>
+  </div>
+
+  <div class="feature">
+   <div class="symbol">〰️</div>
+   <strong data-en="Medical Signals" data-ar="الإشارات الطبية">Medical Signals</strong>
+   <p data-en="Understand the signals used in medical devices."
+      data-ar="الإشارات المستخدمة في الأجهزة الطبية.">
+      Understand the signals used in medical devices.
+   </p>
+  </div>
+
+  <div class="feature">
+   <div class="symbol">⚕️</div>
+   <strong data-en="Medical Technology" data-ar="التكنولوجيا الطبية">Medical Technology</strong>
+   <p data-en="Explore technologies that support healthcare."
+      data-ar="التقنيات الحديثة المستخدمة في الرعاية الصحية.">
+      Explore technologies that support healthcare.
+   </p>
+  </div>
+
  </div>
 </section>
 
 <section id="simulations">
- <h2 class="section-title" data-en="Interactive Simulations" data-ar="المحاكاة التفاعلية">Interactive Simulations</h2>
- <p class="section-sub" data-en="Explore scientific concepts through visual and practical learning experiences." data-ar="استكشفي المفاهيم العلمية من خلال تجارب تعليمية مرئية وعملية.">Explore scientific concepts through visual and practical learning experiences.</p>
+
+ <h2 class="section-title"
+  data-en="Interactive Simulations"
+  data-ar="المحاكاة التفاعلية">
+  Interactive Simulations
+ </h2>
+
+ <p class="section-sub"
+  data-en="Explore scientific concepts through visual and practical learning experiences."
+  data-ar="تجارب تعليمية مرئية لفهم المفاهيم العلمية وتطبيقاتها.">
+  Explore scientific concepts through visual and practical learning experiences.
+ </p>
+
  <div class="grid">
-  <a href="biomechanics-list.html" style="text-decoration:none;color:inherit;display:block;"><div class="item"><div class="symbol">🏃</div><h3 data-en="Biomechanics" data-ar="الميكانيك الحيوي">Biomechanics</h3><p data-en="Explore joints, movement, forces and mechanical principles in the human body." data-ar="استكشاف المفاصل والحركة والقوى والمبادئ الميكانيكية في جسم الإنسان.">Explore joints, movement, forces and mechanical principles in the human body.</p></div></a>
-  <a href="anatomy-list.html" style="text-decoration:none;color:inherit;display:block;"><div class="item"><div class="symbol">🫀</div><h3 data-en="Human Anatomy" data-ar="التشريح البشري">Human Anatomy</h3><p data-en="Explore organs, body systems, and detailed anatomical structures in 3D." data-ar="استكشاف الأعضاء وأجهزة الجسم والتراكيب التشريحية ثلاثية الأبعاد.">Explore organs, body systems, and detailed anatomical structures in 3D.</p></div></a>
-  <div class="item"><div class="symbol">🧠</div><h3 data-en="Nervous System" data-ar="الجهاز العصبي">Nervous System</h3><p data-en="Learn about the brain, nerves and their functions." data-ar="تعرّفي على الدماغ والأعصاب ووظائفها.">Learn about the brain, nerves and their functions.</p><a href="#about" data-en="Coming soon" data-ar="قريباً">Coming soon</a></div>
- 
-<a href="medical-imaging.html" style="text-decoration:none;color:inherit;display:block;">
+
+  <a href="biomechanics-list.html" style="text-decoration:none;color:inherit;display:block;">
+   <div class="item">
+    <div class="symbol">🏃</div>
+    <h3 data-en="Biomechanics" data-ar="الميكانيك الحيوي">Biomechanics</h3>
+    <p data-en="Explore joints, movement, forces and mechanical principles in the human body."
+       data-ar="المفاصل والحركة والقوى والمبادئ الميكانيكية في جسم الإنسان.">
+       Explore joints, movement, forces and mechanical principles in the human body.
+    </p>
+   </div>
+  </a>
+
+  <a href="anatomy-list.html" style="text-decoration:none;color:inherit;display:block;">
+   <div class="item">
+    <div class="symbol">🫀</div>
+    <h3 data-en="Human Anatomy" data-ar="التشريح البشري">Human Anatomy</h3>
+    <p data-en="Explore organs, body systems, and detailed anatomical structures in 3D."
+       data-ar="الأعضاء وأجهزة الجسم والتراكيب التشريحية ثلاثية الأبعاد.">
+       Explore organs, body systems, and detailed anatomical structures in 3D.
+    </p>
+   </div>
+  </a>
+
   <div class="item">
+   <div class="symbol">🧠</div>
+   <h3 data-en="Nervous System" data-ar="الجهاز العصبي">Nervous System</h3>
+   <p data-en="Learn about the brain, nerves and their functions."
+      data-ar="الدماغ والأعصاب ووظائف الجهاز العصبي.">
+      Learn about the brain, nerves and their functions.
+   </p>
+   <a href="#about" data-en="Coming soon" data-ar="قريباً">Coming soon</a>
+  </div>
+
+  <a href="medical-imaging.html" style="text-decoration:none;color:inherit;display:block;">
+   <div class="item">
     <div class="symbol">🩻</div>
     <h3 data-en="Medical Imaging" data-ar="التصوير الطبي">Medical Imaging</h3>
-    <p data-en="Discover imaging technologies and how they help diagnosis." data-ar="اكتشفي تقنيات التصوير وكيف تساعد في التشخيص.">Discover imaging technologies and how they help diagnosis.</p>
-  </div>
-</a>
+    <p data-en="Discover imaging technologies and how they help diagnosis."
+       data-ar="تقنيات التصوير الطبي ودورها في التشخيص.">
+       Discover imaging technologies and how they help diagnosis.
+    </p>
+   </div>
+  </a>
 
+ </div>
 </section>
 
 <section class="soft" id="lectures">
- <h2 class="section-title" data-en="Lectures & Resources" data-ar="المحاضرات والمصادر">Lectures & Resources</h2>
- <p class="section-sub" data-en="A place for useful study materials and simplified explanations." data-ar="مساحة للمواد الدراسية المفيدة والشروحات المبسطة.">A place for useful study materials and simplified explanations.</p>
+
+ <h2 class="section-title"
+  data-en="Lectures & Resources"
+  data-ar="المحاضرات والمصادر">
+  Lectures & Resources
+ </h2>
+
+ <p class="section-sub"
+  data-en="A place for useful study materials and simplified explanations."
+  data-ar="مواد دراسية ومصادر علمية وشروحات مبسطة.">
+  A place for useful study materials and simplified explanations.
+ </p>
+
  <div class="grid">
-  <div class="item"><div class="symbol">📚</div><h3 data-en="Lecture Notes" data-ar="ملخصات المحاضرات">Lecture Notes</h3><p data-en="Organized notes to support your learning." data-ar="ملخصات منظمة لدعم رحلتك التعليمية.">Organized notes to support your learning.</p></div>
-  <div class="item"><div class="symbol">🔬</div><h3 data-en="Scientific Topics" data-ar="مواضيع علمية">Scientific Topics</h3><p data-en="Explore important biomedical engineering subjects." data-ar="استكشفي مواضيع مهمة في هندسة الطب الحياتي.">Explore important biomedical engineering subjects.</p></div>
-  <div class="item"><div class="symbol">💡</div><h3 data-en="Learning Guides" data-ar="أدلة تعليمية">Learning Guides</h3><p data-en="Understand complex ideas in a simple way." data-ar="افهمي الأفكار المعقدة بطريقة سهلة.">Understand complex ideas in a simple way.</p></div>
+
+  <div class="item">
+   <div class="symbol">📚</div>
+   <h3 data-en="Lecture Notes" data-ar="ملخصات المحاضرات">Lecture Notes</h3>
+   <p data-en="Organized notes to support your learning."
+      data-ar="ملخصات منظمة لدعم العملية التعليمية.">
+      Organized notes to support your learning.
+   </p>
+  </div>
+
+  <div class="item">
+   <div class="symbol">🔬</div>
+   <h3 data-en="Scientific Topics" data-ar="مواضيع علمية">Scientific Topics</h3>
+   <p data-en="Explore important biomedical engineering subjects."
+      data-ar="موضوعات مهمة في هندسة الطب الحياتي.">
+      Explore important biomedical engineering subjects.
+   </p>
+  </div>
+
+  <div class="item">
+   <div class="symbol">💡</div>
+   <h3 data-en="Learning Guides" data-ar="أدلة تعليمية">Learning Guides</h3>
+   <p data-en="Understand complex ideas in a simple way."
+      data-ar="شرح المفاهيم العلمية المعقدة بطريقة مبسطة.">
+      Understand complex ideas in a simple way.
+   </p>
+  </div>
+
  </div>
 </section>
 
 <section id="about">
+
  <div class="about">
-  <h2 class="section-title" data-en="About ZMS" data-ar="عن ZMS">About ZMS</h2>
-  <p data-en="ZMS is an educational platform created to make biomedical engineering easier to explore and understand. Its goal is to connect scientific knowledge with interactive experiences and practical learning." data-ar="ZMS منصة تعليمية أُنشئت لجعل هندسة الطب الحياتي أسهل في الاستكشاف والفهم. تهدف إلى ربط المعرفة العلمية بالتجارب التفاعلية والتعلم العملي.">ZMS is an educational platform created to make biomedical engineering easier to explore and understand. Its goal is to connect scientific knowledge with interactive experiences and practical learning.</p>
+
+  <h2 class="section-title"
+   data-en="About ZMS"
+   data-ar="عن ZMS">
+   About ZMS
+  </h2>
+
+  <p
+   data-en="ZMS is an educational platform created to make biomedical engineering easier to explore and understand. Its goal is to connect scientific knowledge with interactive experiences and practical learning."
+   data-ar="ZMS منصة تعليمية تهدف إلى تسهيل فهم هندسة الطب الحياتي من خلال ربط المعرفة العلمية بالتجارب التفاعلية والتطبيقات التعليمية.">
+   ZMS is an educational platform created to make biomedical engineering easier to explore and understand. Its goal is to connect scientific knowledge with interactive experiences and practical learning.
+  </p>
+
  </div>
 </section>
+
 </main>
 
 <footer>
+
  <div class="logo">ZMS</div>
  <p>Created by Zahraa Alobaidi</p>
  <p>Biomedical Engineering Learning Platform</p>
  <p>© 2026 ZMS. All rights reserved.</p>
+
 </footer>
 
 <script>
 let currentLanguage="en";
+
 function toggleLanguage(){
+
  currentLanguage=currentLanguage==="en"?"ar":"en";
+
  document.documentElement.lang=currentLanguage;
  document.documentElement.dir=currentLanguage==="ar"?"rtl":"ltr";
+
  document.querySelectorAll("[data-en]").forEach(element=>{
   element.innerHTML=element.getAttribute("data-"+currentLanguage);
  });
- document.querySelector(".lang").textContent=currentLanguage==="en"?"عربي":"English";
+
+ document.querySelector(".lang").textContent=
+  currentLanguage==="en"?"عربي":"English";
 }
 </script>
+
 </body>
 </html>
